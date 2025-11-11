@@ -1,15 +1,9 @@
-mod infra;
-mod test_data;
-
-use fluxion::{
+use fluxion_stream::{
     combine_latest::{CombineLatestExt, CombinedState},
     sequenced::Sequenced,
     sequenced_channel::unbounded_channel,
 };
-use futures::StreamExt;
-use tokio_stream::wrappers::UnboundedReceiverStream;
-
-use crate::{
+use fluxion_test_utils::{
     infra::infrastructure::assert_no_element_emitted,
     test_data::simple_enum::{
         Order, SimpleEnum, alice, bob, charlie, diane, dog, rose, send, send_alice, send_bob,
@@ -17,6 +11,8 @@ use crate::{
         sunflower,
     },
 };
+use futures::StreamExt;
+use tokio_stream::wrappers::UnboundedReceiverStream;
 
 static FILTER: fn(&CombinedState<Sequenced<SimpleEnum>>) -> bool =
     |_: &CombinedState<Sequenced<SimpleEnum>>| true;

@@ -1,10 +1,8 @@
-use fluxion::combine_with_previous::CombineWithPreviousExt;
-use fluxion::sequenced_channel::unbounded_channel;
+use fluxion_stream::combine_with_previous::CombineWithPreviousExt;
+use fluxion_stream::sequenced_channel::unbounded_channel;
+use fluxion_test_utils::test_data::simple_enum::{alice, bob, charlie, send_alice, send_bob, send_charlie};
 use futures::StreamExt;
 use tokio_stream::wrappers::UnboundedReceiverStream;
-
-mod test_data;
-use crate::test_data::simple_enum::{alice, bob, charlie, send_alice, send_bob, send_charlie};
 
 #[tokio::test]
 async fn test_combine_with_previous_no_previous_value_emits() {

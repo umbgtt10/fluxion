@@ -1,4 +1,4 @@
-use fluxion::subscribe_async::SubscribeAsyncExt;
+use fluxion_exec::subscribe_async::SubscribeAsyncExt;
 use std::{sync::Arc, sync::Mutex as StdMutex, time::Duration};
 use tokio::{
     sync::{Mutex as TokioMutex, mpsc},

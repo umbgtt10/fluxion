@@ -1,13 +1,11 @@
 use futures::StreamExt;
 use futures::stream;
-use fluxion::merge_with::MergedStream;
+use fluxion_stream::merge_with::MergedStream;
+use fluxion_test_utils::test_data::animal::Animal;
+use fluxion_test_utils::test_data::person::Person;
 use tokio::sync::mpsc;
 use tokio::time;
 use tokio_stream::wrappers::ReceiverStream;
-
-mod test_data;
-use crate::test_data::animal::Animal;
-use crate::test_data::person::Person;
 use crate::test_data::plant::Plant;
 
 const BUFFER_SIZE: usize = 10;

@@ -1,4 +1,4 @@
-use fluxion::sequenced::Sequenced;
+use fluxion_stream::sequenced::Sequenced;
 
 #[test]
 fn test_sequenced_ordering() {

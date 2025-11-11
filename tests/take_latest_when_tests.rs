@@ -1,19 +1,16 @@
-use fluxion::{
+use fluxion_stream::{
     combine_latest::CombinedState, sequenced_channel::unbounded_channel,
     take_latest_when::TakeLatestWhenExt,
 };
-use futures::StreamExt;
-use tokio_stream::wrappers::UnboundedReceiverStream;
-
-mod infra;
-mod test_data;
-use crate::{
+use fluxion_test_utils::{
     infra::infrastructure::assert_no_element_emitted,
     test_data::simple_enum::{
         SimpleEnum, alice, bob, charlie, send_alice, send_ant, send_bob, send_cat, send_charlie,
         send_dave, send_dog,
     },
 };
+use futures::StreamExt;
+use tokio_stream::wrappers::UnboundedReceiverStream;
 
 #[tokio::test]
 async fn test_take_latest_when_empty_streams() {
