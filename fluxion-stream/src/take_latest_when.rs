@@ -3,7 +3,6 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 
 use crate::Ordered;
-use crate::combine_latest::CombinedState;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::lock_utilities::safe_lock;
 use fluxion_ordered_merge::OrderedMergeExt;
@@ -20,7 +19,7 @@ where
     fn take_latest_when<IS>(
         self,
         filter_stream: IS,
-        filter: impl Fn(&CombinedState<T::Inner>) -> bool + Send + Sync + 'static,
+        filter: impl Fn(&T::Inner) -> bool + Send + Sync + 'static,
     ) -> Pin<Box<dyn Stream<Item = T> + Send + Sync>>
     where
         IS: IntoStream<Item = T>,
@@ -50,14 +49,6 @@ where
     const fn is_complete(&self) -> bool {
         self.source_value.is_some() && self.filter_value.is_some()
     }
-
-    fn get_values(&self) -> Option<Vec<T>> {
-        if let (Some(source), Some(filter)) = (&self.source_value, &self.filter_value) {
-            Some(vec![source.clone(), filter.clone()])
-        } else {
-            None
-        }
-    }
 }
 
 type IndexedStream<T> = Pin<Box<dyn Stream<Item = (T, usize)> + Send + Sync>>;
@@ -70,7 +61,7 @@ where
     fn take_latest_when<IS>(
         self,
         filter_stream: IS,
-        filter: impl Fn(&CombinedState<T::Inner>) -> bool + Send + Sync + 'static,
+        filter: impl Fn(&T::Inner) -> bool + Send + Sync + 'static,
     ) -> Pin<Box<dyn Stream<Item = T> + Send + Sync>>
     where
         IS: IntoStream<Item = T>,
@@ -112,14 +103,15 @@ where
                         }
 
                         if state.is_complete() {
-                            let values = state.get_values()?;
-                            let combined_state = CombinedState::new(values);
-
-                            if filter(&combined_state) {
-                                state
-                                    .source_value
-                                    .clone()
-                                    .map(|source| T::with_order(source, order))
+                            if let Some(filter_val) = &state.filter_value {
+                                if filter(filter_val) {
+                                    state
+                                        .source_value
+                                        .clone()
+                                        .map(|source| T::with_order(source, order))
+                                } else {
+                                    None
+                                }
                             } else {
                                 None
                             }
