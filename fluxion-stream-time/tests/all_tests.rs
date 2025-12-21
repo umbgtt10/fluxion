@@ -2,23 +2,23 @@
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
 
-#[cfg(all(feature = "time-tokio", not(target_arch = "wasm32")))]
+#[cfg(all(feature = "runtime-tokio", not(target_arch = "wasm32")))]
 pub mod tokio;
 
 #[cfg(all(
-    feature = "time-async-std",
-    not(feature = "time-tokio"),
-    not(feature = "time-smol"),
+    feature = "runtime-async-std",
+    not(feature = "runtime-tokio"),
+    not(feature = "runtime-smol"),
     not(target_arch = "wasm32")
 ))]
 pub mod async_std;
 
 #[cfg(all(
-    feature = "time-smol",
-    not(feature = "time-tokio"),
+    feature = "runtime-smol",
+    not(feature = "runtime-tokio"),
     not(target_arch = "wasm32")
 ))]
 pub mod smol;
 
-#[cfg(all(feature = "time-wasm", target_arch = "wasm32"))]
+#[cfg(all(feature = "runtime-wasm", target_arch = "wasm32"))]
 pub mod wasm;
