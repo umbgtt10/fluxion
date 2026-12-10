@@ -95,8 +95,8 @@
                                 </a>
                             </td>
                             <td>
-                                <a href="iteration_times.svg">
-                                    <img src="iteration_times_small.svg" alt="Iteration Times" width="450" height="300" />
+                                <a href="regression.svg">
+                                    <img src="regression_small.svg" alt="Regression" width="450" height="300" />
                                 </a>
                             </td>
                         </tr>
@@ -117,40 +117,46 @@
                         </thead>
                         <tbody>
                             <tr>
+                                <td>Slope</td>
+                                <td class="ci-bound">1.6589 ms</td>
+                                <td>1.6633 ms</td>
+                                <td class="ci-bound">1.6679 ms</td>
+                            </tr>
+                            <tr>
                                 <td>Throughput</td>
-                                <td class="ci-bound">4.3051 Melem/s</td>
-                                <td>4.3172 Melem/s</td>
-                                <td class="ci-bound">4.3291 Melem/s</td>
+                                <td class="ci-bound">5.9955 Melem/s</td>
+                                <td>6.0120 Melem/s</td>
+                                <td class="ci-bound">6.0282 Melem/s</td>
                             </tr>
                             <tr>
                                 <td>R&#xb2;</td>
-                                <td class="ci-bound">0.0022593</td>
-                                <td>0.0023436</td>
-                                <td class="ci-bound">0.0022557</td>
+                                <td class="ci-bound">0.9829566</td>
+                                <td>0.9839576</td>
+                                <td class="ci-bound">0.9829053</td>
                             </tr>
                             <tr>
                                 <td>Mean</td>
-                                <td class="ci-bound">2.3099 ms</td>
-                                <td>2.3163 ms</td>
-                                <td class="ci-bound">2.3228 ms</td>
+                                <td class="ci-bound">1.6636 ms</td>
+                                <td>1.6692 ms</td>
+                                <td class="ci-bound">1.6754 ms</td>
                             </tr>
                             <tr>
                                 <td title="Standard Deviation">Std. Dev.</td>
-                                <td class="ci-bound">28.048 µs</td>
-                                <td>33.069 µs</td>
-                                <td class="ci-bound">37.487 µs</td>
+                                <td class="ci-bound">21.953 µs</td>
+                                <td>30.277 µs</td>
+                                <td class="ci-bound">38.239 µs</td>
                             </tr>
                             <tr>
                                 <td>Median</td>
-                                <td class="ci-bound">2.3080 ms</td>
-                                <td>2.3142 ms</td>
-                                <td class="ci-bound">2.3218 ms</td>
+                                <td class="ci-bound">1.6566 ms</td>
+                                <td>1.6631 ms</td>
+                                <td class="ci-bound">1.6703 ms</td>
                             </tr>
                             <tr>
                                 <td title="Median Absolute Deviation">MAD</td>
-                                <td class="ci-bound">21.927 µs</td>
-                                <td>31.619 µs</td>
-                                <td class="ci-bound">39.775 µs</td>
+                                <td class="ci-bound">16.801 µs</td>
+                                <td>22.346 µs</td>
+                                <td class="ci-bound">28.856 µs</td>
                             </tr>
                         </tbody>
                     </table>
@@ -174,6 +180,9 @@
                         <li>
                             <a href="MAD.svg">MAD</a>
                         </li>
+                        <li>
+                            <a href="slope.svg">Slope</a>
+                        </li>
                     </ul>
                 </div>
             </section>
@@ -182,8 +191,9 @@
                 <p>The plot on the left displays the average time per iteration for this benchmark. The shaded region
                     shows the estimated probability of an iteration taking a certain amount of time, while the line
                     shows the mean. Click on the plot for a larger view showing the outliers.</p>
-                <p>The plot on the right shows the average time per iteration for the samples. Each point 
-                    represents one sample.</p>
+                <p>The plot on the right shows the linear regression calculated from the measurements. Each point
+                    represents a sample, though here it shows the total time for the sample rather than time per
+                    iteration. The line is the line of best fit for these measurements.</p>
                 <p>See <a href="https://bheisler.github.io/criterion.rs/book/user_guide/command_line_output.html#additional-statistics">the
                         documentation</a> for more details on the additional statistics.</p>
             </section>
