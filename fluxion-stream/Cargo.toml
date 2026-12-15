@@ -14,7 +14,6 @@ readme = "README.md"
 [dependencies]
 fluxion-core = { workspace = true, default-features = false, features = ["alloc"] }
 futures = { workspace = true, default-features = false, features = ["alloc", "async-await"] }
-futures-util = { workspace = true, default-features = false, features = ["alloc"] }
 tokio = { workspace = true, optional = true, features = ["rt", "sync", "macros"] }
 pin-project = { workspace = true }
 fastrand = { workspace = true, default-features = false }
@@ -27,7 +26,6 @@ std = [
     "fluxion-core/std",
     "fluxion-core/alloc",
     "futures/std",
-    "futures-util/std",
     "dep:async-channel",
     "async-channel?/std",
 ]

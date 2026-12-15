@@ -23,7 +23,6 @@ parking_lot = { workspace = true, optional = true }
 embassy-time = { workspace = true, optional = true }
 async-io = { workspace = true, optional = true }
 
-wasm-bindgen = { workspace = true, optional = true }
 gloo-timers = { workspace = true, features = ["futures"], optional = true }
 js-sys = { workspace = true, optional = true }
 
@@ -33,7 +32,7 @@ std = []
 alloc = []
 
 runtime-tokio = ["std", "dep:parking_lot", "dep:tokio"]
-runtime-wasm = ["dep:wasm-bindgen", "dep:parking_lot", "dep:gloo-timers", "dep:js-sys"]
+runtime-wasm = ["dep:parking_lot", "dep:gloo-timers", "dep:js-sys"]
 runtime-embassy = ["dep:embassy-time"]
 runtime-smol = ["std", "dep:parking_lot", "dep:async-io"]
 runtime-async-std = ["std", "dep:parking_lot", "dep:async-io"]

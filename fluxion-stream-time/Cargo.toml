@@ -28,11 +28,9 @@ async-std = { workspace = true, optional = true }
 smol = { workspace = true, optional = true }
 fluxion-stream = { workspace = true, optional = true }
 fluxion-test-utils = { workspace = true, optional = true }
-tokio-stream = { workspace = true, optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 gloo-timers = { workspace = true, optional = true, features = ["futures"] }
-js-sys = { workspace = true, optional = true }
 
 [features]
 default = ["std", "runtime-tokio"]
@@ -40,11 +38,19 @@ std = ["fluxion-core/std", "futures/std"]
 alloc = ["fluxion-core/alloc"]
 
 # Runtime features
-runtime-tokio = ["std", "dep:tokio", "fluxion-runtime/runtime-tokio", "dep:fluxion-stream", "dep:fluxion-test-utils", "dep:tokio-stream"]
+runtime-tokio = ["std", "dep:tokio", "fluxion-runtime/runtime-tokio", "dep:fluxion-stream", "dep:fluxion-test-utils"]
 runtime-async-std = ["std", "dep:async-io", "fluxion-runtime/runtime-async-std", "dep:async-std", "dep:fluxion-stream", "dep:fluxion-test-utils"]
 runtime-smol = ["std", "dep:async-io", "fluxion-runtime/runtime-smol", "dep:smol", "dep:fluxion-stream", "dep:fluxion-test-utils"]
-runtime-wasm = ["std", "dep:gloo-timers", "dep:js-sys", "fluxion-runtime/runtime-wasm"]
+runtime-wasm = ["std", "dep:gloo-timers", "fluxion-runtime/runtime-wasm"]
 runtime-embassy = ["alloc", "dep:embassy-time", "fluxion-runtime/runtime-embassy"]
+
+# Each runtime's tests need crates its library does not: they are optional and
+# switched on by that runtime's feature, as cargo has no dependency of a test
+# target that a feature selects. A plain dev-dependency would switch
+# fluxion-core's multi-threaded bounds on under Embassy. The consolidation
+# (docs/PLAN-0.9.0.md, S6) takes them out of the library.
+[package.metadata.cargo-shear]
+ignored = ["tokio", "async-io", "async-std", "smol", "fluxion-stream", "fluxion-test-utils", "embassy-time", "gloo-timers"]
 
 [dev-dependencies]
 anyhow = { workspace = true }

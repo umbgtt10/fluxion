@@ -27,7 +27,7 @@ std = ["fluxion-core/std", "fluxion-stream/std", "fluxion-exec/std"]
 alloc = ["fluxion-core/alloc", "fluxion-stream/alloc", "fluxion-exec/alloc"]
 
 # Tracing support
-tracing = ["fluxion-core/tracing", "fluxion-stream/tracing", "fluxion-exec/tracing"]
+tracing = ["fluxion-stream/tracing", "fluxion-exec/tracing"]
 
 # Runtime features (each implies alloc)
 runtime-tokio = ["alloc", "fluxion-core/runtime-tokio", "fluxion-stream/runtime-tokio", "fluxion-exec/runtime-tokio"]

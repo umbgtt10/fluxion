@@ -17,7 +17,6 @@ normal = ["pin-project"]
 
 [dependencies]
 futures = { workspace = true, default-features = false, features = ["alloc"] }
-pin-project = { workspace = true }
 
 [dev-dependencies]
 criterion = { workspace = true }
