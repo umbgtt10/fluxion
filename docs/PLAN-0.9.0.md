@@ -1,0 +1,85 @@
+# Plan: fluxion 0.9.0
+
+The owner's decisions of 2026-12-15, on the assessment of that day:
+
+1. Three crates: `fluxion-core`, `fluxion-rx` (the library) and `fluxion-test-utils`.
+2. Most of the history removed, with the automatic benchmark commits that grew it.
+3. async-std kept for now.
+4. The loose material -- `.vscode`, `.ci`, `assessments`, `.prompts`, the pitch, the donation page -- cleaned up
+   into history.
+5. Two gates, as `just stage1` and `just stage2`, an xtask behind the second. Stage 1 runs all the tests. Benchmarks
+   are published on demand only. Migrating the PowerShell scripts loses no test and no validation.
+6. Everything on one branch, `consolidation-0.9.0`, released once as 0.9.0 with the final version -- the release
+   itself only on the owner's go.
+
+## The assessment, 2026-12-15
+
+| | |
+|---|---|
+| tracked files | 13,808, of which 13,199 are criterion output under `benches/baseline/` |
+| `.git` | 4.5 GB, grown by the daily `bench.yml` commit-back |
+| crates | 8, all published at 0.8.0 (2026-01-13) |
+| tests | 986 pass, 1 ignored (`cargo test --workspace`); `fluxion-core`'s alone do not compile (feature unification) |
+| stern4rust | 1,785 offences (imported-paths 906, spdx-matches-manifest 455, module-registry 226, paired-test-file 158) |
+| grout4rust | 61 |
+| shuck4rust | 751 (test-file-structure 426, fixable; arrange-act-assert 258) |
+| dry4rust | 49 exact and 36 near-duplicate groups |
+| twin4rust | 111 source files without a mirrored test file |
+| iceberg4rust | clean |
+| cargo-deny | clean |
+| cargo-shear | 15 errors, 14 warnings |
+| ripe4rust | rust 1.91.1 to 1.100.1, criterion 0.7 to 0.8, spin 0.10 to 0.12: ask |
+
+## Every validation today, and where it goes
+
+Nothing below is dropped: each line names its home under the new gates. Sources: `.ci/*.ps1` and
+`.github/workflows/ci.yml`.
+
+| check | today | home |
+|---|---|---|
+| `cargo fmt --check`, the workspace | ci.ps1, build.ps1, ci.yml | stage 1 |
+| `cargo fmt --check`, `examples/wasm-dashboard` | ci.yml | stage 1 |
+| feature gating: `fluxion-stream` compiles under tokio, smol, async-std, embassy | test_feature_gating.ps1 | stage 1, `cargo xtask feature-gating` |
+| feature gating: each runtime's docs expose its operators, and only those (stream, exec, stream-time; partition/share absent under embassy) | test_feature_gating.ps1 | stage 1, `cargo xtask feature-gating` |
+| `no_std`: `--no-default-features --features alloc`, check and build, the workspace | ci.yml | stage 1 |
+| `fluxion-core` built for `thumbv7em-none-eabihf`, `alloc` only | ci.yml (embedded job) | stage 1 |
+| clippy `-D warnings`, all targets, the four std runtimes | ci.yml, ci.ps1, build.ps1 | stage 1 |
+| clippy on `fluxion-runtime`, all targets, the four std runtimes | ci.yml | stage 1 |
+| `cargo check` and release build, all features, lib/bins/examples | ci.ps1 | stage 1 |
+| benches compile (`cargo bench --no-run`) | ci.ps1 | stage 1 |
+| `cargo doc --no-deps`, all features, doc warnings denied | ci.ps1, ci.yml | stage 1 |
+| tests, the four std runtimes (nextest) | tokio_tests.ps1, ci.yml | stage 1 |
+| doc tests | tokio_tests.ps1, ci.yml | stage 1 |
+| tests under smol and under async-std: core, stream, stream-time, exec, each alone | smol_tests.ps1, async_std_tests.ps1, ci.yml | stage 1 |
+| tests under embassy (nightly, one thread): core, stream, stream-time; runtime built for embassy | embassy_tests.ps1, ci.yml | stage 1 |
+| WASM tests under Node: core (`--no-default-features`), stream-time (`runtime-wasm`) | wasm_tests.ps1, ci.yml | stage 1 |
+| examples run: stream-aggregation, legacy-integration | build.ps1 | stage 1 |
+| example run: embassy-sensors under QEMU (Cortex-M4, mps2-an386) | build.ps1 | stage 1 |
+| README examples in sync with `fluxion/tests/example*.rs` | sync-readme-examples.ps1 (a generator) | `cargo xtask readme` writes; stage 1 checks |
+| licences, bans, sources | ci.yml (`cargo deny check licenses bans sources`) | stage 2, cargo-deny |
+| advisories | ci.ps1, ci.yml (`cargo audit`) | stage 2, cargo-deny's advisories |
+| unused dependencies | ci.ps1 (`cargo +nightly udeps`) | stage 2, cargo-shear |
+| coverage | ci.yml (llvm-cov to Codecov), coverage-html.ps1 | stage 2, crap4rust; `just coverage` on demand |
+| `cargo upgrade -a` then build and test | build.ps1 | ripe4rust rounds (`just ripe`), each unit under the gates |
+| benchmarks, compared and committed daily | bench.yml | `just bench` on demand, published only when asked |
+
+New in stage 2: the house rules (stern4rust, grout4rust, shuck4rust), dry4rust, twin4rust and iceberg4rust, each
+against a baseline recorded when the gate arrives, so the gate is green from its first day and fails only on what a
+change adds.
+
+## Slices
+
+One branch, one revertable commit per slice, stages 1 and 2 green after each from S3 on.
+
+| slice | what |
+|---|---|
+| S1 | this plan |
+| S2 | `CLAUDE.md` from `.github/copilot-instructions.md`, reconciled with the house rules |
+| S3 | `justfile` and `xtask`: stage 1 and stage 2 as above, `Cargo.lock` committed, CI running the two stages, benchmarks on demand; `.ci/` retired |
+| S4 | the loose material into `docs/history/`; `benches/baseline/` untracked |
+| S5 | mechanical cleanup: the SPDX header, imported paths, test order, unused dependencies; baselines shrink |
+| S6 | the three crates |
+| S7 | what the baselines still hold |
+| S8 | dependencies, in ripe4rust rounds |
+| S9 | the history rewrite and force push (confirmed by the owner right before) |
+| S10 | release 0.9.0 (the owner's go) |
