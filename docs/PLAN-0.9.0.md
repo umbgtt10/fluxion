@@ -103,3 +103,15 @@ One branch, one revertable commit per slice, stages 1 and 2 green after each fro
   which `-D warnings` refused as an irrefutable `if let`.
 - `Cargo.lock` is committed; the toolchain file names `llvm-tools` and both targets.
 - The PowerShell scripts are in `docs/history/ci/`.
+
+## S6, the three crates, in steps
+
+| step | what |
+|---|---|
+| S6a | `fluxion-rx` becomes the library: fluxion-stream, fluxion-stream-time, fluxion-exec, fluxion-runtime and fluxion-ordered-merge move in as the modules `stream`, `time`, `exec`, `runtime` and `ordered_merge`, their features one set, their tests and benches with them; no behaviour changes, every test kept |
+| S6b | `fluxion-core` without a runtime: `FluxionTask` moves to `fluxion-rx`; the `Fluxion` trait's thread bounds follow one feature `fluxion-rx`'s multi-threaded runtimes switch on |
+| S6c | one ordered merge: the stream operators' indexed merge built on the generic one, the permutation tests holding both |
+| S6d | the gates, the examples, the README and the docs follow: feature gating over `fluxion-rx`'s modules, `just runtimes` per crate, the baselines' entries moved with their files and nothing added |
+
+A file moved keeps its baseline entries under its new path: the re-recorded baselines are checked rule by rule and file
+by file against the old, through the move's own map from old path to new.
