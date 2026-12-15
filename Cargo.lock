@@ -632,95 +632,32 @@ dependencies = [
 ]
 
 [[package]]
-name = "fluxion-exec"
-version = "0.8.0"
-dependencies = [
- "anyhow",
- "async-trait",
- "event-listener 5.4.2",
- "fluxion-core",
- "fluxion-test-utils",
- "futures",
- "thiserror",
- "tokio",
- "tokio-stream",
- "tracing",
-]
-
-[[package]]
-name = "fluxion-ordered-merge"
-version = "0.8.0"
-dependencies = [
- "anyhow",
- "criterion",
- "fluxion-test-utils",
- "futures",
- "tokio",
-]
-
-[[package]]
-name = "fluxion-runtime"
-version = "0.8.0"
-dependencies = [
- "async-io",
- "embassy-time",
- "gloo-timers",
- "js-sys",
- "parking_lot",
- "spin",
- "tokio",
-]
-
-[[package]]
 name = "fluxion-rx"
-version = "0.8.0"
-dependencies = [
- "anyhow",
- "async-channel 2.5.0",
- "fluxion-core",
- "fluxion-exec",
- "fluxion-stream",
- "fluxion-test-utils",
- "futures",
- "tokio",
-]
-
-[[package]]
-name = "fluxion-stream"
-version = "0.8.0"
-dependencies = [
- "anyhow",
- "async-channel 2.5.0",
- "criterion",
- "fastrand",
- "fluxion-core",
- "fluxion-test-utils",
- "futures",
- "pin-project",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "fluxion-stream-time"
 version = "0.8.0"
 dependencies = [
  "anyhow",
  "async-channel 2.5.0",
  "async-io",
  "async-std",
+ "async-trait",
  "criterion",
  "embassy-executor",
  "embassy-time",
+ "event-listener 5.4.2",
+ "fastrand",
  "fluxion-core",
- "fluxion-runtime",
- "fluxion-stream",
  "fluxion-test-utils",
  "futures",
  "gloo-timers",
+ "js-sys",
+ "parking_lot",
  "pin-project",
  "smol",
+ "spin",
+ "thiserror",
  "tokio",
+ "tokio-stream",
+ "tracing",
  "wasm-bindgen-test",
 ]
 

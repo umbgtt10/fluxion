@@ -115,3 +115,32 @@ One branch, one revertable commit per slice, stages 1 and 2 green after each fro
 
 A file moved keeps its baseline entries under its new path: the re-recorded baselines are checked rule by rule and file
 by file against the old, through the move's own map from old path to new.
+
+## S6a, as built
+
+- `fluxion-rx` holds the five crates as modules: `stream`, `time`, `exec`, `runtime`, `ordered_merge`. Their sources,
+  tests and benches moved with history; their READMEs went to `docs/crates/`. Paths inside the moved code gained the
+  module (`crate::stream::...`), and the docs name `fluxion_rx::stream::...`. stream's and exec's logging macros were
+  the same: one `logging` module at the root. Two modules keep the name of their parent (`runtime::runtime`,
+  `ordered_merge::ordered_merge`), as the old crates' paths did, with clippy's `module_inception` allowed there.
+- One test target, `tests/all_tests.rs`: the README's examples, `stream`, `exec` and `ordered_merge` gated on a
+  multi-threaded runtime, as they always ran; `time` gating each runtime itself. Two stream test files that were test
+  targets of their own (`into_fluxion_stream_tests`, `types_tests`, 47 tests) are modules of it now.
+- Counted against the crates before the move: 788 tests under the default features as before (with 1 ignored, as
+  before); 655 under smol and under async-std where 598 ran; Embassy alone the same 5.
+- `fluxion-test-utils` no longer switches on `fluxion-core`'s tokio runtime: under Embassy it gave fluxion-core
+  multi-threaded bounds the time operators' single-threaded ones refused (see the open points).
+- The gates follow: feature gating, the WASM tests and the README sync over `fluxion-rx`; crap4rust over the three
+  crates; twin4rust over `xtask`, the one package mirrored whole, its two missing test files written. The baselines,
+  checked file by file and rule by rule through the move's map from old path to new: none grew (stern4rust 1330
+  entries to 1321).
+- Two doc links to `SubscribeLatestExt`, absent under Embassy, are plain text: the docs now build under every runtime.
+
+## Open points
+
+- **The smol and async-std spawn paths were never tested.** Under `runtime-smol` or `runtime-async-std`, `FluxionTask`
+  spawns with smol or async-std, unless `fluxion-core`'s `runtime-tokio` is on too, when it spawns with tokio. Every run
+  of the tests under those runtimes had it on: `fluxion-test-utils` switched it on for every crate that tested with it.
+  Without it, `subscribe_latest`'s tests hang: their callbacks sleep on tokio's timer inside work spawned on smol's or
+  async-std's executor. Stage 1 states the old setup rather than lose those runs (`just runtimes`); testing the two
+  spawn paths for real needs tests driven by each runtime's own timer.

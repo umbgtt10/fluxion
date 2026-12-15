@@ -1,0 +1,53 @@
+// Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
+// Licensed under the Apache License, Version 2.0
+// http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
+
+use criterion::{BenchmarkId, Criterion, Throughput};
+use fluxion_rx::runtime::impls::tokio::TokioTimer;
+use fluxion_rx::runtime::timer::Timer;
+use fluxion_rx::stream::IntoFluxionStream;
+use fluxion_rx::time::ThrottleExt;
+use fluxion_rx::time::TokioTimestamped;
+use futures::StreamExt;
+use std::hint::black_box;
+use std::time::Duration;
+use tokio::runtime::Builder;
+use tokio::time::advance;
+
+pub fn bench_throttle(c: &mut Criterion) {
+    let mut group = c.benchmark_group("throttle_overhead");
+    let durations = [Duration::from_millis(10), Duration::from_secs(1)];
+
+    for &duration in &durations {
+        group.throughput(Throughput::Elements(1));
+        group.bench_with_input(
+            BenchmarkId::from_parameter(format!("{:?}", duration)),
+            &duration,
+            |bencher, &duration| {
+                bencher.iter(|| {
+                    let rt = Builder::new_current_thread()
+                        .enable_time()
+                        .start_paused(true)
+                        .build()
+                        .unwrap();
+
+                    rt.block_on(async {
+                        let (tx, rx) = async_channel::unbounded();
+                        let mut stream = Box::pin(rx.into_fluxion_stream().throttle(duration));
+
+                        tx.try_send(TokioTimestamped::new(1, TokioTimer.now()))
+                            .unwrap();
+
+                        let item = stream.next().await;
+                        black_box(item);
+
+                        advance(duration).await;
+                    });
+                });
+            },
+        );
+    }
+
+    group.finish();
+}

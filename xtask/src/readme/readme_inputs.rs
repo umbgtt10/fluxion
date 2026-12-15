@@ -69,7 +69,7 @@ impl ReadmeInputs {
                     .in_use_lines(&lines.iter().map(String::as_str).collect::<Vec<&str>>());
                 let block = DependencyBlock::new(
                     vec![Dependency {
-                        name: String::from("fluxion-exec"),
+                        name: String::from("fluxion-rx"),
                         version: version.clone(),
                     }],
                     self.versioned(&versions, used),

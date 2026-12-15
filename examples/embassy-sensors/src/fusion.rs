@@ -8,12 +8,12 @@ use crate::types::{humidity::Humidity, pressure::Pressure, temperature::Temperat
 use crate::{info, warn};
 use core::time::Duration;
 use fluxion_core::{CancellationToken, StreamItem};
-use fluxion_stream::{
+use fluxion_rx::stream::{
     DistinctUntilChangedByExt, DistinctUntilChangedExt, FilterOrderedExt, IntoFluxionStream,
     MergedStream, SkipItemsExt, TapExt, WindowByCountExt,
 };
-use fluxion_stream_time::EmbassyTimestamped;
-use fluxion_stream_time::{DebounceExt, SampleExt, ThrottleExt};
+use fluxion_rx::time::EmbassyTimestamped;
+use fluxion_rx::time::{DebounceExt, SampleExt, ThrottleExt};
 use futures::StreamExt;
 
 extern crate alloc;

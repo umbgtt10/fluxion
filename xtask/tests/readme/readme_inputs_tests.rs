@@ -31,7 +31,7 @@ fn sync_names_fluxion_and_the_crates_the_examples_use() {
 }
 
 #[test]
-fn sync_names_fluxion_exec_and_what_an_exec_example_imports() {
+fn sync_names_fluxion_rx_and_what_an_exec_example_imports() {
     // Arrange
     let examples = [String::new(), String::new(), String::new()];
     let exec = vec![(
@@ -45,5 +45,5 @@ fn sync_names_fluxion_exec_and_what_an_exec_example_imports() {
     let section = inputs.sync().synced(&format!("## Quick Start\n```toml\n```\n### Basic Usage\n```rust\n```\n### Chaining Multiple Operators\n```toml\n```\n```rust\n```\n### Stateful, Builder-like Stream Merging\n```toml\n```\n```rust\n```\n{readme}"));
 
     // Assert
-    assert!(section.is_ok_and(|text| text.ends_with("**Sequential Processing:**\n**Dependencies:**\n```toml\n[dependencies]\nfluxion-exec = \"0.8.0\"\ntokio = { version = \"1.49.0\", features = [\"full\"] }\n```\n**Example:**\n```rust\nuse tokio::sync;\n\n```\n")));
+    assert!(section.is_ok_and(|text| text.ends_with("**Sequential Processing:**\n**Dependencies:**\n```toml\n[dependencies]\nfluxion-rx = \"0.8.0\"\ntokio = { version = \"1.49.0\", features = [\"full\"] }\n```\n**Example:**\n```rust\nuse tokio::sync;\n\n```\n")));
 }

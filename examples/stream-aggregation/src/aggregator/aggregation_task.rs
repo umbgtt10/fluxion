@@ -13,7 +13,7 @@ use crate::metrics_producer::MetricsProducer;
 use crate::sensor_producer::SensorProducer;
 use async_channel::{unbounded, Receiver, Sender};
 use fluxion_core::CancellationToken;
-use fluxion_exec::SubscribeLatestExt;
+use fluxion_rx::exec::SubscribeLatestExt;
 use fluxion_rx::prelude::*;
 use std::convert::Infallible;
 use tokio::task::JoinHandle;

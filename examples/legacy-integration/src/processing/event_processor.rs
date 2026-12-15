@@ -7,7 +7,7 @@ use crate::domain::{events::UnifiedEvent, repository::OrderAnalytics, Timestampe
 use crate::processing::event_handler::{print_final_analytics, process_event};
 use anyhow::Result;
 use fluxion_core::{stream_item::StreamItem, CancellationToken};
-use fluxion_exec::SubscribeExt;
+use fluxion_rx::exec::SubscribeExt;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;

@@ -5,9 +5,9 @@
 
 use super::raw_streams::Sensors;
 use super::sensor_value::SensorValue;
-use fluxion_runtime::impls::wasm::WasmTimer;
-use fluxion_runtime::timer::Timer;
-use fluxion_stream::{FluxionShared, IntoFluxionStream, ShareExt};
+use fluxion_rx::runtime::impls::wasm::WasmTimer;
+use fluxion_rx::runtime::timer::Timer;
+use fluxion_rx::stream::{FluxionShared, IntoFluxionStream, ShareExt};
 
 pub struct SensorStreams {
     _sensors: Sensors,

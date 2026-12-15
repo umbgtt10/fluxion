@@ -6,6 +6,7 @@
 pub mod crate_usage_tests;
 pub mod dependency_block_tests;
 pub mod example_source_tests;
+pub mod readme_failure_tests;
 pub mod readme_inputs_tests;
 pub mod readme_sync_tests;
 pub mod workspace_versions_tests;

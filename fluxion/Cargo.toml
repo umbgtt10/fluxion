@@ -9,36 +9,83 @@ description = "A reactive stream processing library with ordered semantics, frie
 keywords = ["stream", "reactive", "async", "ordered"]
 categories = ["asynchronous", "data-structures"]
 readme = "../README.md"
+autotests = false
 
 [dependencies]
-fluxion-core = { workspace = true, features = ["std"] }
-fluxion-stream = { workspace = true }
-fluxion-exec = { workspace = true }
-futures = { workspace = true }
-tokio = { workspace = true }
+fluxion-core = { workspace = true, default-features = false, features = ["alloc"] }
+futures = { workspace = true, default-features = false, features = ["alloc", "async-await"] }
+pin-project = { workspace = true }
+fastrand = { workspace = true, default-features = false }
+event-listener = { workspace = true, default-features = false }
+async-trait = { workspace = true }
+spin = { workspace = true, features = ["mutex", "spin_mutex"] }
+tracing = { workspace = true, optional = true }
+async-channel = { workspace = true, default-features = false, optional = true }
+parking_lot = { workspace = true, optional = true }
+embassy-time = { workspace = true, optional = true }
+async-io = { workspace = true, optional = true }
+gloo-timers = { workspace = true, features = ["futures"], optional = true }
+js-sys = { workspace = true, optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { workspace = true, optional = true, features = ["rt", "sync", "macros", "time"] }
 
 [features]
 default = ["std", "runtime-tokio"]
-
-# Standard library support
-std = ["fluxion-core/std", "fluxion-stream/std", "fluxion-exec/std"]
-
-# Base capability for no_std
-alloc = ["fluxion-core/alloc", "fluxion-stream/alloc", "fluxion-exec/alloc"]
-
-# Tracing support
-tracing = ["fluxion-stream/tracing", "fluxion-exec/tracing"]
-
-# Runtime features (each implies alloc)
-runtime-tokio = ["alloc", "fluxion-core/runtime-tokio", "fluxion-stream/runtime-tokio", "fluxion-exec/runtime-tokio"]
-runtime-smol = ["alloc", "fluxion-core/runtime-smol", "fluxion-stream/runtime-smol", "fluxion-exec/runtime-smol"]
-runtime-async-std = ["alloc", "fluxion-core/runtime-async-std", "fluxion-stream/runtime-async-std", "fluxion-exec/runtime-async-std"]
+std = [
+    "alloc",
+    "fluxion-core/std",
+    "futures/std",
+    "dep:async-channel",
+    "async-channel?/std",
+    "event-listener/std",
+]
+alloc = ["fluxion-core/alloc", "dep:async-channel"]
+tracing = ["dep:tracing"]
+runtime-tokio = ["std", "dep:tokio", "dep:parking_lot", "fluxion-core/runtime-tokio"]
+runtime-smol = ["std", "dep:parking_lot", "dep:async-io", "fluxion-core/runtime-smol"]
+runtime-async-std = ["std", "dep:parking_lot", "dep:async-io", "fluxion-core/runtime-async-std"]
+runtime-wasm = ["std", "dep:parking_lot", "dep:gloo-timers", "dep:js-sys", "fluxion-core/runtime-wasm"]
+runtime-embassy = ["alloc", "dep:embassy-time", "fluxion-core/runtime-embassy"]
 
 [dev-dependencies]
-fluxion-test-utils = { workspace = true }
-tokio = { workspace = true }
 anyhow = { workspace = true }
 async-channel = { workspace = true }
+embassy-executor = { workspace = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+fluxion-test-utils = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = ["rt", "sync", "macros", "time"] }
+tokio-stream = { workspace = true }
+criterion = { workspace = true }
+async-io = { workspace = true }
+async-std = { workspace = true }
+smol = { workspace = true }
+embassy-time = { workspace = true, features = ["std", "generic-queue-8"] }
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = { workspace = true }
+gloo-timers = { workspace = true, features = ["futures"] }
+
+[[test]]
+name = "all_tests"
+path = "tests/all_tests.rs"
+
+[[bench]]
+name = "stream"
+path = "benches/stream/benchmarks.rs"
+harness = false
+
+[[bench]]
+name = "time"
+path = "benches/time/benchmarks.rs"
+harness = false
+
+[[bench]]
+name = "ordered_merge"
+path = "benches/ordered_merge/benchmarks.rs"
+harness = false
 
 [package.metadata.docs.rs]
 all-features = true

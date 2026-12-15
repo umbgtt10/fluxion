@@ -56,16 +56,12 @@ Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the ni
 | crate | holds |
 |---|---|
 | `fluxion-core` | the traits (`HasTimestamp`, `Timestamped`), `StreamItem`, `FluxionError`, subjects |
-| `fluxion-stream` | the operators (`combine_latest`, `ordered_merge`, ...) |
-| `fluxion-stream-time` | the time operators (debounce, throttle, delay, sample, timeout) |
-| `fluxion-exec` | `subscribe`, `subscribe_latest` |
-| `fluxion-runtime` | the runtime abstraction |
-| `fluxion-ordered-merge` | a generic ordered merge |
-| `fluxion-rx` | the facade |
+| `fluxion-rx` | the library, by module: `stream` (the operators: `combine_latest`, `ordered_merge`, ...), `time` (debounce, throttle, delay, sample, timeout), `exec` (`subscribe`, `subscribe_latest`), `runtime` (the runtime abstraction), `ordered_merge` (a generic ordered merge) |
 | `fluxion-test-utils` | `Sequenced<T>` and the test fixtures |
 
-Being consolidated into three: `fluxion-core`, `fluxion-rx` (the library) and `fluxion-test-utils`
-(`docs/PLAN-0.9.0.md`).
+Its tests are one target, `fluxion/tests/all_tests.rs`, a folder a module; the README's examples are modules of it too.
+`fluxion-core` still names its runtimes and spawns `FluxionTask`, and the two ordered merges are still two: the next
+steps of `docs/PLAN-0.9.0.md` (S6b, S6c).
 
 ### HasTimestamp and Timestamped
 

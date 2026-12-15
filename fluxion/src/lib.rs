@@ -77,20 +77,35 @@
 //! - **take_latest_when** - Sample on filter condition
 //! - **emit_when** - Gate stream emissions based on conditions
 //!
-//! See [`fluxion_stream`] for the complete list.
+//! See [`stream`] for the complete list.
 //!
 //! ## Workspace Structure
 //!
-//! - [`fluxion`](crate) - Main crate (this crate), re-exports core types
+//! - [`fluxion`](crate) - Main crate (this crate)
 //! - [`fluxion_core`] - Core traits and utilities
-//! - [`fluxion_stream`] - Stream operators and combinators
-//! - `fluxion_exec` - Async execution and subscription utilities
-// fluxion_error - Error types and handling
+//! - [`stream`] - Stream operators and combinators
+//! - [`time`] - Time-based operators
+//! - [`exec`] - Async execution and subscription utilities
+//! - [`runtime`] - The runtime abstraction
+//! - [`ordered_merge`] - A generic ordered merge
 
+#![cfg_attr(not(feature = "std"), no_std)]
+#![allow(clippy::multiple_crate_versions, clippy::doc_markdown)]
+
+extern crate alloc;
+
+#[macro_use]
+mod logging;
+
+pub mod exec;
+pub mod ordered_merge;
+pub mod runtime;
+pub mod stream;
+pub mod time;
+
+pub use crate::stream::{CombinedState, WithPrevious};
 pub use fluxion_core::into_stream::IntoStream;
 pub use fluxion_core::{HasTimestamp, Timestamped};
-pub use fluxion_exec;
-pub use fluxion_stream::{CombinedState, WithPrevious};
 
 /// Prelude module for convenient imports.
 ///
@@ -100,7 +115,7 @@ pub use fluxion_stream::{CombinedState, WithPrevious};
 /// use fluxion_rx::prelude::*;
 ///
 /// // Now you have access to:
-/// // - Extension traits via fluxion_stream::prelude
+/// // - Extension traits via the stream module's prelude
 /// // - Timestamped trait
 /// // - IntoStream trait
 /// // - CombinedState, WithPrevious
@@ -108,8 +123,8 @@ pub use fluxion_stream::{CombinedState, WithPrevious};
 ///
 /// This is the recommended way to use Fluxion in most applications.
 pub mod prelude {
+    pub use crate::stream::prelude::*;
+    pub use crate::stream::{CombinedState, WithPrevious};
     pub use fluxion_core::into_stream::IntoStream;
     pub use fluxion_core::{HasTimestamp, Timestamped};
-    pub use fluxion_stream::prelude::*;
-    pub use fluxion_stream::{CombinedState, WithPrevious};
 }

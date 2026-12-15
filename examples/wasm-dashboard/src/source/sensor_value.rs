@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{HasTimestamp, Timestamped};
-use fluxion_runtime::impls::wasm::WasmInstant;
+use fluxion_rx::runtime::impls::wasm::WasmInstant;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SensorValue {

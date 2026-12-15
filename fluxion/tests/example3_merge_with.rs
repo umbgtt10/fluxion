@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_stream::MergedStream;
+use fluxion_rx::stream::MergedStream;
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream},
     sequenced::Sequenced,

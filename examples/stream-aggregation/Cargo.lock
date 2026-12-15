@@ -116,35 +116,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "fluxion-exec"
-version = "0.8.0"
-dependencies = [
- "async-trait",
- "event-listener",
- "fluxion-core",
- "futures",
-]
-
-[[package]]
 name = "fluxion-rx"
 version = "0.8.0"
 dependencies = [
- "fluxion-core",
- "fluxion-exec",
- "fluxion-stream",
- "futures",
- "tokio",
-]
-
-[[package]]
-name = "fluxion-stream"
-version = "0.8.0"
-dependencies = [
  "async-channel",
+ "async-trait",
+ "event-listener",
  "fastrand",
  "fluxion-core",
  "futures",
+ "parking_lot",
  "pin-project",
+ "spin",
  "tokio",
 ]
 
@@ -373,7 +356,6 @@ version = "0.8.0"
 dependencies = [
  "async-channel",
  "fluxion-core",
- "fluxion-exec",
  "fluxion-rx",
  "futures",
  "tokio",

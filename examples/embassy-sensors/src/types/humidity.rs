@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{HasTimestamp, Timestamped};
-use fluxion_runtime::impls::embassy::EmbassyInstant;
+use fluxion_rx::runtime::impls::embassy::EmbassyInstant;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Humidity {

@@ -33,7 +33,7 @@ jobs:
             ${{ runner.os }}-bench-
 
       - name: Run the benchmarks
-        run: cargo bench -p fluxion-core -p fluxion-stream -p fluxion-stream-time -p fluxion-ordered-merge
+        run: cargo bench -p fluxion-core -p fluxion-rx
 
       - name: Regression check against the last published report (>10% slowdown fails)
         run: |

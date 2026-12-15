@@ -52,7 +52,7 @@ builds:
 
 lints:
     cargo clippy --all-targets --workspace --features "{{std_runtimes}}" -- -D warnings
-    cargo clippy --package fluxion-runtime --all-targets --features "{{std_runtimes}}" -- -D warnings
+    cargo clippy --package fluxion-rx --all-targets --features "{{std_runtimes}}" -- -D warnings
     cargo clippy --all-features --lib --bins --examples --workspace -- -D warnings
 
 # The tests under the four host runtimes at once, and the doc tests.
@@ -61,22 +61,23 @@ tests:
     cargo test --doc --workspace --features "{{std_runtimes}}"
 
 # Each crate under one runtime alone: smol, then async-std, then Embassy on
-# nightly, one thread at a time.
+# nightly, one thread at a time -- with the default features beside it, as the
+# operators' tests ran, and alone, as the time operators' did. Under smol and
+# async-std, fluxion-core spawns through tokio, as it always did in these runs:
+# fluxion-test-utils switched its tokio runtime on. The subscriptions' tests
+# drive their callbacks with tokio's timer, which no other executor can run
+# (docs/PLAN-0.9.0.md, open points).
 runtimes:
     cargo test --package fluxion-core --features runtime-smol --no-default-features --test all_tests
-    cargo test --package fluxion-stream-time --features runtime-smol --no-default-features --test all_tests
-    cargo test --package fluxion-stream --features runtime-smol --no-default-features --test all_tests
-    cargo test --package fluxion-exec --features runtime-smol --no-default-features
+    cargo test --package fluxion-rx --features runtime-smol,fluxion-core/runtime-tokio --no-default-features --test all_tests
     cargo test --package fluxion-core --features runtime-async-std --no-default-features --test all_tests
-    cargo test --package fluxion-stream-time --features runtime-async-std --no-default-features --test all_tests
-    cargo test --package fluxion-stream --features runtime-async-std --no-default-features --test all_tests
-    cargo test --package fluxion-exec --features runtime-async-std --no-default-features
+    cargo test --package fluxion-rx --features runtime-async-std,fluxion-core/runtime-tokio --no-default-features --test all_tests
     cargo +nightly test --package fluxion-core --features runtime-embassy --test all_tests -- --test-threads=1
-    cargo +nightly test --package fluxion-stream --features runtime-embassy --test all_tests -- --test-threads=1
-    cargo +nightly test --package fluxion-stream-time --features runtime-embassy --no-default-features --test all_tests -- --test-threads=1
-    cargo +nightly build --package fluxion-runtime --no-default-features --features runtime-embassy
+    cargo +nightly test --package fluxion-rx --features runtime-embassy --test all_tests -- --test-threads=1
+    cargo +nightly test --package fluxion-rx --features runtime-embassy --no-default-features --test all_tests -- --test-threads=1
+    cargo +nightly build --package fluxion-rx --no-default-features --features runtime-embassy
 
-# fluxion-core and fluxion-stream-time compiled to WASM, tested under Node.js.
+# fluxion-core and fluxion-rx compiled to WASM, tested under Node.js.
 wasm:
     cargo xtask wasm
 
@@ -115,7 +116,7 @@ readme:
 
 # On demand only: nothing commits benchmark results back.
 bench:
-    cargo bench -p fluxion-core -p fluxion-stream -p fluxion-stream-time -p fluxion-ordered-merge
+    cargo bench -p fluxion-core -p fluxion-rx
 
 # On demand: an HTML coverage report.
 coverage:

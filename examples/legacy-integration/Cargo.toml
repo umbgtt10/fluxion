@@ -13,8 +13,6 @@ publish = false
 [dependencies]
 fluxion-rx = { path = "../../fluxion" }
 fluxion-core = { path = "../../fluxion-core", features = ["std"] }
-fluxion-stream = { path = "../../fluxion-stream" }
-fluxion-exec = { path = "../../fluxion-exec" }
 tokio = { version = "1.48", features = ["full"] }
 serde = { version = "1.0.217", features = ["derive"] }
 futures = { version = "0.3.31", default-features = false, features = ["alloc"] }

@@ -53,15 +53,17 @@ const TIME_OPERATORS: [&str; 6] = [
     "InstantTimestamped",
 ];
 const EXEC_OPERATORS: [&str; 2] = ["SubscribeExt", "SubscribeLatestExt"];
-const STREAM: &str = "fluxion-stream";
-const EXEC: &str = "fluxion-exec";
-const STREAM_TIME: &str = "fluxion-stream-time";
+// The operators, the subscriptions and the time operators, one crate since the
+// consolidation: each runtime's docs are still held to each part's list.
+const STREAM: &str = "fluxion-rx";
+const EXEC: &str = "fluxion-rx";
+const STREAM_TIME: &str = "fluxion-rx";
 const EMBASSY: &str = "runtime-embassy";
 
-// What each runtime exposes: fluxion-stream compiles under each; under every
-// runtime that spawns tasks, the stream, exec and time crates expose all their
-// operators; under Embassy, which cannot, the stream crate leaves out the ones
-// that spawn, and the time crate exposes all of its own.
+// What each runtime exposes: fluxion-rx compiles under each; under every
+// runtime that spawns tasks, the stream, exec and time modules expose all their
+// operators; under Embassy, which cannot, the stream module leaves out the ones
+// that spawn, and the time module exposes all of its own.
 pub struct FeatureChecks {
     runtimes: Vec<String>,
 }

@@ -17,7 +17,6 @@ path = "src/rabbitmq_aggregator.rs"
 [dependencies]
 fluxion-core = { path = "../../fluxion-core", features = ["std"] }
 fluxion-rx = { path = "../../fluxion" }
-fluxion-exec = { path = "../../fluxion-exec" }
 tokio = { version = "1.48", features = ["full"] }
 futures = { version = "0.3.31", default-features = false, features = ["alloc"] }
 async-channel = { version = "2.5", default-features = false }

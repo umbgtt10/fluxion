@@ -30,23 +30,12 @@ use xtask::readme::readme_failure::ReadmeFailure;
 use xtask::readme::readme_inputs::ReadmeInputs;
 
 const XTASK_PACKAGE: &str = "xtask";
-const LIBRARY_PACKAGES: [&str; 8] = [
-    "fluxion-core",
-    "fluxion-exec",
-    "fluxion-ordered-merge",
-    "fluxion-runtime",
-    "fluxion-rx",
-    "fluxion-stream",
-    "fluxion-stream-time",
-    "fluxion-test-utils",
-];
-// The crates whose every source file has a mirrored test file, the only ones
-// twin4rust can hold today: the others join as their tests are mirrored
+const LIBRARY_PACKAGES: [&str; 3] = ["fluxion-core", "fluxion-rx", "fluxion-test-utils"];
+// The packages whose every source file has a mirrored test file, the only ones
+// twin4rust can hold today: xtask, since the consolidation left no library
+// crate whole. The library crates join as their tests are mirrored
 // (docs/PLAN-0.9.0.md, S7), and the list only grows.
-const MIRRORED_PACKAGES: [&str; 2] = ["fluxion-ordered-merge", "fluxion-rx"];
-// fluxion-rx re-exports and defines no function: crap4rust has nothing to
-// measure there until the consolidation makes it the library (S6).
-const UNMEASURED_PACKAGE: &str = "fluxion-rx";
+const MIRRORED_PACKAGES: [&str; 1] = [XTASK_PACKAGE];
 const CRAP_THRESHOLD: &str = "30";
 const ICEBERG_THRESHOLD: &str = "20";
 const DRY_EXCLUDED: [&str; 4] = ["target", "xtask", "benches", "examples"];
@@ -61,11 +50,11 @@ const README_EXAMPLES: [&str; 3] = [
 const README_SECTIONS: [(&str, &str); 2] = [
     (
         "**Sequential Processing:**",
-        "fluxion-exec/tests/subscribe_example.rs",
+        "fluxion/tests/exec/subscribe_example.rs",
     ),
     (
         "**Latest-Value Processing (with auto-cancellation):**",
-        "fluxion-exec/tests/subscribe_latest_example.rs",
+        "fluxion/tests/exec/subscribe_latest_example.rs",
     ),
 ];
 const USAGE: &str = "usage: cargo xtask <stage2|feature-gating|wasm|readme [--check]>";
@@ -119,18 +108,13 @@ fn run_stage2() -> ExitCode {
         String::from(DRY_MIN_NODES),
     );
 
-    let measured: Vec<String> = library
-        .iter()
-        .filter(|package| package.as_str() != UNMEASURED_PACKAGE)
-        .cloned()
-        .collect();
     let crap = CrapSweep::new(
         &runner,
         &parser,
         manifest_path.clone(),
         String::from(CRAP_THRESHOLD),
     )
-    .gates(&measured);
+    .gates(&library);
     let mirrored: Vec<String> = MIRRORED_PACKAGES
         .iter()
         .map(|package| String::from(*package))
@@ -184,13 +168,14 @@ fn run_feature_gating() -> ExitCode {
 }
 
 // The crates that run in a browser, their tests under Node.js: fluxion-core
-// with no runtime at all, fluxion-stream-time with the WASM runtime. cargo's
+// with no runtime at all, fluxion-rx with the WASM runtime. cargo's
 // options follow the crate's path; after `--` they would reach the test binary.
 // The library's tests and the integration tests (`--lib --test *`; wasm-pack's
 // build step adds `--tests` itself), as before wasm-pack 0.15 ran doc tests
-// too: those use tokio, and run natively in stage 1. fluxion-stream-time's
-// WASM tests compile only with runtime-tokio off: with its default features on,
-// as the script this replaces left them, none ran and the run passed.
+// too: those use tokio, and run natively in stage 1. fluxion-rx's WASM tests
+// compile only with runtime-tokio off: with the default features on, as the
+// script this replaces left them, none ran and the run passed. Its README
+// examples, test targets of their own, use tokio: all_tests alone runs here.
 fn run_wasm() -> ExitCode {
     let runner = SystemCommandRunner::new();
     let root = workspace_root();
@@ -204,21 +189,19 @@ fn run_wasm() -> ExitCode {
             String::from("*"),
         ],
     );
-    let stream_time = WasmGate::new(
+    let rx = WasmGate::new(
         &runner,
-        root.join("fluxion-stream-time")
-            .to_string_lossy()
-            .into_owned(),
+        root.join("fluxion").to_string_lossy().into_owned(),
         vec![
             String::from("--no-default-features"),
             String::from("--features"),
             String::from("runtime-wasm"),
             String::from("--lib"),
             String::from("--test"),
-            String::from("*"),
+            String::from("all_tests"),
         ],
     );
-    match Stage2::new(vec![&core, &stream_time]).run() {
+    match Stage2::new(vec![&core, &rx]).run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(reason) => {
             eprintln!("\nFailed: {reason}");

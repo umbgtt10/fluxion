@@ -5,9 +5,9 @@
 
 use crate::source::SensorStreams;
 use fluxion_core::{HasTimestamp, Timestamped};
-use fluxion_stream::share::SharedBoxStream;
-use fluxion_stream::{CombineLatestExt, FluxionShared, MapOrderedExt, ShareExt};
-use fluxion_stream_time::WasmTimestamped;
+use fluxion_rx::stream::share::SharedBoxStream;
+use fluxion_rx::stream::{CombineLatestExt, FluxionShared, MapOrderedExt, ShareExt};
+use fluxion_rx::time::WasmTimestamped;
 
 pub struct CombinedStream {
     combined: FluxionShared<WasmTimestamped<u32>>,

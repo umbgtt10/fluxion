@@ -7,7 +7,7 @@ use xtask::feature_gating::compilation::Compilation;
 use xtask::feature_gating::feature_checks::FeatureChecks;
 
 #[test]
-fn compilations_build_fluxion_stream_under_each_runtime() {
+fn compilations_build_fluxion_rx_under_each_runtime() {
     // Arrange
     let checks = FeatureChecks::new();
 
@@ -19,19 +19,19 @@ fn compilations_build_fluxion_stream_under_each_runtime() {
         compilations,
         vec![
             Compilation {
-                package: String::from("fluxion-stream"),
+                package: String::from("fluxion-rx"),
                 features: String::from("runtime-tokio"),
             },
             Compilation {
-                package: String::from("fluxion-stream"),
+                package: String::from("fluxion-rx"),
                 features: String::from("runtime-smol"),
             },
             Compilation {
-                package: String::from("fluxion-stream"),
+                package: String::from("fluxion-rx"),
                 features: String::from("runtime-async-std"),
             },
             Compilation {
-                package: String::from("fluxion-stream"),
+                package: String::from("fluxion-rx"),
                 features: String::from("runtime-embassy"),
             },
         ]
@@ -50,7 +50,7 @@ fn symbols_holds_eleven_checks_and_embassy_excludes_what_spawns() {
     assert_eq!(symbols.len(), 11);
     let embassy_stream = symbols
         .iter()
-        .find(|check| check.package == "fluxion-stream" && check.features == "runtime-embassy");
+        .find(|check| check.package == "fluxion-rx" && check.features == "runtime-embassy");
     assert_eq!(
         embassy_stream.map(|check| check.unexpected.clone()),
         Some(vec![

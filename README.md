@@ -94,7 +94,7 @@ fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime
 ```rust
 use async_channel::unbounded;
 use fluxion_core::HasTimestamp;
-use fluxion_stream::prelude::*;
+use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -165,7 +165,7 @@ anyhow = "1.0.100"
 ```rust
 use async_channel::unbounded;
 use fluxion_core::Timestamped;
-use fluxion_stream::prelude::*;
+use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -233,7 +233,7 @@ anyhow = "1.0.100"
 **Example: Event Sourcing with Repository Pattern**
 
 ```rust
-use fluxion_stream::MergedStream;
+use fluxion_rx::stream::MergedStream;
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream},
     sequenced::Sequenced,
@@ -381,7 +381,7 @@ async fn test_merge_with_repository_pattern() -> anyhow::Result<()> {
 **Dependencies:**
 ```toml
 [dependencies]
-fluxion-exec = "0.8.0"
+fluxion-rx = "0.8.0"
 tokio = { version = "1.49.0", features = ["full"] }
 tokio-stream = "0.1.18"
 ```
@@ -389,7 +389,7 @@ tokio-stream = "0.1.18"
 **Example:**
 ```rust
 use fluxion_core::CancellationToken;
-use fluxion_exec::subscribe::SubscribeExt;
+use fluxion_rx::exec::subscribe::SubscribeExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::Arc;
@@ -483,7 +483,7 @@ async fn test_subscribe_example() -> anyhow::Result<()> {
 **Dependencies:**
 ```toml
 [dependencies]
-fluxion-exec = "0.8.0"
+fluxion-rx = "0.8.0"
 tokio = { version = "1.49.0", features = ["full"] }
 tokio-stream = "0.1.18"
 ```
@@ -491,7 +491,7 @@ tokio-stream = "0.1.18"
 **Example:**
 ```rust
 use fluxion_core::CancellationToken;
-use fluxion_exec::subscribe_latest::SubscribeLatestExt;
+use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::Arc;

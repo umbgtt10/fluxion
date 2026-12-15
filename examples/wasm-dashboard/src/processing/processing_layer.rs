@@ -5,8 +5,8 @@
 
 use super::{CombinedStream, ResultStreams, StreamProvider, WasmStream};
 use crate::source::{SensorValue, SourceLayer};
-use fluxion_stream::share::SharedBoxStream;
-use fluxion_stream_time::WasmTimestamped;
+use fluxion_rx::stream::share::SharedBoxStream;
+use fluxion_rx::time::WasmTimestamped;
 
 pub struct ProcessingLayer<'a> {
     source: &'a SourceLayer,
