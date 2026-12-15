@@ -19,14 +19,13 @@ fn test_debounce_basic() {
     });
 
     assert!(result.is_err(), "Expected test to panic to exit executor");
-    if let Err(e) = result {
-        if let Some(msg) = e.downcast_ref::<&str>() {
-            assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);
-        } else if let Some(msg) = e.downcast_ref::<String>() {
-            assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);
-        } else {
-            panic!("Test panicked unexpectedly");
-        }
+    let Err(e) = result;
+    if let Some(msg) = e.downcast_ref::<&str>() {
+        assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);
+    } else if let Some(msg) = e.downcast_ref::<String>() {
+        assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);
+    } else {
+        panic!("Test panicked unexpectedly");
     }
 }
 

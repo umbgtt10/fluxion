@@ -1,0 +1,6 @@
+# The house rules of shape and style. The header every .rs file carries is named
+# here rather than in the gate, so a hand-run checks what the gate checks.
+header-file = "docs/header.txt"
+
+# What was there when the gate arrived (2026-12-15): admitted, never added to.
+baseline = "stern4rust-baseline.json"

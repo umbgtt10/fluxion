@@ -22,22 +22,21 @@ fn test_throttle_basic() {
 
     // Verify the panic occurred with expected message
     assert!(result.is_err(), "Expected test to panic to exit executor");
-    if let Err(err) = result {
-        if let Some(msg) = err.downcast_ref::<&str>() {
-            assert!(
-                msg.contains("Test passed"),
-                "Expected 'Test passed' panic message, got: {}",
-                msg
-            );
-        } else if let Some(msg) = err.downcast_ref::<String>() {
-            assert!(
-                msg.contains("Test passed"),
-                "Expected 'Test passed' panic message, got: {}",
-                msg
-            );
-        } else {
-            panic!("Unexpected panic payload");
-        }
+    let Err(err) = result;
+    if let Some(msg) = err.downcast_ref::<&str>() {
+        assert!(
+            msg.contains("Test passed"),
+            "Expected 'Test passed' panic message, got: {}",
+            msg
+        );
+    } else if let Some(msg) = err.downcast_ref::<String>() {
+        assert!(
+            msg.contains("Test passed"),
+            "Expected 'Test passed' panic message, got: {}",
+            msg
+        );
+    } else {
+        panic!("Unexpected panic payload");
     }
 }
 

@@ -83,3 +83,23 @@ One branch, one revertable commit per slice, stages 1 and 2 green after each fro
 | S8 | dependencies, in ripe4rust rounds |
 | S9 | the history rewrite and force push (confirmed by the owner right before) |
 | S10 | release 0.9.0 (the owner's go) |
+
+## S3, as built
+
+- Stage 1 (`just stage1`): `format`, `consistency`, `builds`, `lints`, `tests`, `runtimes`, `wasm`, `examples`, each a
+  recipe of its own, every check of the table above in them. `cargo xtask readme --check` found the README's examples
+  stale since 2026-02-01 (the test files were cleaned up, the script not rerun): it is re-synced, its dependency blocks
+  unchanged.
+- Stage 2 (`just stage2`): the gates of the table above in `xtask`, the house rules held to `xtask` as well.
+  Baselines recorded on 2026-12-15 over the eight library crates: stern4rust 2,240 (the header rule now included),
+  grout4rust 61, shuck4rust 751, dry4rust 1 group. `xtask` carries none.
+- twin4rust has no baseline: it holds the crates that mirror every file, `fluxion-ordered-merge` and `fluxion-rx`, and
+  a crate joins the list when its tests are mirrored.
+- crap4rust measures every library crate but `fluxion-rx`, which defines no function until S6.
+- cargo-shear runs with warnings denied. `fluxion-stream-time` lists its test-only optional dependencies in its
+  `[package.metadata.cargo-shear] ignored`, with the reason; S6 takes them out.
+- `fluxion-core`'s `std` now implies `alloc`: with its default features alone, `FluxionSubject` was missing.
+- The Embassy tests of fluxion-stream-time name the one case `catch_unwind` can return there (`let Err(e) = result`),
+  which `-D warnings` refused as an irrefutable `if let`.
+- `Cargo.lock` is committed; the toolchain file names `llvm-tools` and both targets.
+- The PowerShell scripts are in `docs/history/ci/`.
