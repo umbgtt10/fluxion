@@ -9,11 +9,12 @@ use crate::process::command_runner::CommandRunner;
 use regex::Regex;
 
 const BINARY: &str = "wasm-pack";
-const ALL_PASSED: &str = r"test result: ok\. \d+ passed; 0 failed; 0 ignored";
+const ALL_PASSED: &str = r"test result: ok\. [1-9]\d* passed; 0 failed; 0 ignored";
 
 // One crate's tests compiled to WASM and run under Node.js. Passing means the
 // run succeeded and its summary says every test passed with none ignored, as
-// the CI this replaces required.
+// the CI this replaces required -- and that some ran: a run of none passed
+// that check while the crate's WASM tests were never compiled.
 pub struct WasmGate<'a> {
     runner: &'a dyn CommandRunner,
     crate_dir: String,

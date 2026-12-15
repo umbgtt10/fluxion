@@ -14,7 +14,7 @@ fn gate(runner: &FakeCommandRunner) -> WasmGate<'_> {
     WasmGate::new(
         runner,
         String::from("fluxion-core"),
-        vec![String::from("--"), String::from("--no-default-features")],
+        vec![String::from("--no-default-features")],
     )
 }
 
@@ -48,7 +48,6 @@ fn run_tests_the_crate_under_node_with_its_arguments() {
             String::from("test"),
             String::from("--node"),
             String::from("fluxion-core"),
-            String::from("--"),
             String::from("--no-default-features"),
         ]]
     );
@@ -80,6 +79,25 @@ fn run_with_an_ignored_test_fails() {
     let runner = FakeCommandRunner::new()
         .with_streaming_code(Some(0))
         .with_stdout("test result: ok. 11 passed; 0 failed; 1 ignored; 0 measured\n");
+
+    // Act
+    let result = gate(&runner).run();
+
+    // Assert
+    assert_eq!(
+        result,
+        Err(GateFailure::TestsFailed {
+            suite: String::from("fluxion-core under WASM"),
+        })
+    );
+}
+
+#[test]
+fn run_with_no_test_run_fails() {
+    // Arrange
+    let runner = FakeCommandRunner::new()
+        .with_streaming_code(Some(0))
+        .with_stdout("test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured\n");
 
     // Act
     let result = gate(&runner).run();

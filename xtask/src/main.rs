@@ -184,21 +184,39 @@ fn run_feature_gating() -> ExitCode {
 }
 
 // The crates that run in a browser, their tests under Node.js: fluxion-core
-// with no runtime at all, fluxion-stream-time with the WASM runtime.
+// with no runtime at all, fluxion-stream-time with the WASM runtime. cargo's
+// options follow the crate's path; after `--` they would reach the test binary.
+// The library's tests and the integration tests (`--lib --test *`; wasm-pack's
+// build step adds `--tests` itself), as before wasm-pack 0.15 ran doc tests
+// too: those use tokio, and run natively in stage 1. fluxion-stream-time's
+// WASM tests compile only with runtime-tokio off: with its default features on,
+// as the script this replaces left them, none ran and the run passed.
 fn run_wasm() -> ExitCode {
     let runner = SystemCommandRunner::new();
     let root = workspace_root();
     let core = WasmGate::new(
         &runner,
         root.join("fluxion-core").to_string_lossy().into_owned(),
-        vec![String::from("--"), String::from("--no-default-features")],
+        vec![
+            String::from("--no-default-features"),
+            String::from("--lib"),
+            String::from("--test"),
+            String::from("*"),
+        ],
     );
     let stream_time = WasmGate::new(
         &runner,
         root.join("fluxion-stream-time")
             .to_string_lossy()
             .into_owned(),
-        vec![String::from("--features"), String::from("runtime-wasm")],
+        vec![
+            String::from("--no-default-features"),
+            String::from("--features"),
+            String::from("runtime-wasm"),
+            String::from("--lib"),
+            String::from("--test"),
+            String::from("*"),
+        ],
     );
     match Stage2::new(vec![&core, &stream_time]).run() {
         Ok(()) => ExitCode::SUCCESS,

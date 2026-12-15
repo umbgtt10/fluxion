@@ -4,7 +4,7 @@
 
 use async_channel::Sender;
 use fluxion_core::StreamItem;
-use futures::stream::{Stream, StreamExt};
+use futures::stream::Stream;
 use std::pin::Pin;
 
 pub fn test_channel<T>() -> (Sender<T>, Pin<Box<dyn Stream<Item = StreamItem<T>> + Send>>)
