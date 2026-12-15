@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::{StreamItem, Timestamped};
@@ -14,46 +15,6 @@ use fluxion_test_utils::{
         plant_rose, TestData,
     },
 };
-
-#[tokio::test]
-async fn test_ordered_merge_filter_ordered() -> anyhow::Result<()> {
-    let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
-    let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
-
-    let mut stream = s1_rx
-        .ordered_merge(vec![s2_rx])
-        .filter_ordered(|test_data| !matches!(test_data, TestData::Animal(_)));
-
-    // Act
-    s1_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.value == person_alice()
-    ));
-
-    // Act
-    s2_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    s1_tx.unbounded_send(Sequenced::new(plant_rose()))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.value == plant_rose()
-    ));
-
-    // Act
-    s2_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.value == person_bob()
-    ));
-
-    Ok(())
-}
 
 #[tokio::test]
 async fn test_combine_latest_filter_ordered() -> anyhow::Result<()> {
@@ -141,6 +102,46 @@ async fn test_merge_with_chaining_filter_ordered() -> anyhow::Result<()> {
     assert!(matches!(
         unwrap_stream(&mut result, 500).await,
         StreamItem::Value(val) if val.value == 4
+    ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_ordered_merge_filter_ordered() -> anyhow::Result<()> {
+    let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
+    let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
+
+    let mut stream = s1_rx
+        .ordered_merge(vec![s2_rx])
+        .filter_ordered(|test_data| !matches!(test_data, TestData::Animal(_)));
+
+    // Act
+    s1_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut stream, 500).await,
+        StreamItem::Value(val) if val.value == person_alice()
+    ));
+
+    // Act
+    s2_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    s1_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut stream, 500).await,
+        StreamItem::Value(val) if val.value == plant_rose()
+    ));
+
+    // Act
+    s2_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut stream, 500).await,
+        StreamItem::Value(val) if val.value == person_bob()
     ));
 
     Ok(())

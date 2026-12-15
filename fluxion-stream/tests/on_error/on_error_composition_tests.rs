@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::{FluxionError, StreamItem};
@@ -11,85 +12,6 @@ use fluxion_test_utils::{
     test_data::{person_alice, person_bob, person_charlie, person_dave, TestData},
 };
 use std::sync::Arc;
-
-#[tokio::test]
-async fn test_on_error_in_middle_of_chain() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let early_errors = Arc::new(Mutex::new(0));
-    let late_errors = Arc::new(Mutex::new(0));
-    let early_errors_clone = early_errors.clone();
-    let late_errors_clone = late_errors.clone();
-
-    let mut stream = stream
-        .on_error(move |err| {
-            // Handle specific errors early
-            if err.to_string().contains("early") {
-                *early_errors_clone.lock() += 1;
-                true // Consume early errors
-            } else {
-                false // Propagate other errors
-            }
-        })
-        .combine_with_previous()
-        .map_ordered(|with_prev| with_prev.current)
-        .on_error(move |err| {
-            // Handle remaining errors late
-            if err.to_string().contains("late") {
-                *late_errors_clone.lock() += 1;
-                true // Consume late errors
-            } else {
-                false // Propagate unhandled errors
-            }
-        });
-
-    // Act & Assert
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
-    assert_eq!(&val.value, &person_alice());
-
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
-        "early error 1",
-    )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
-    assert_eq!(*early_errors.lock(), 1);
-    assert_eq!(*late_errors.lock(), 0);
-
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
-    assert_eq!(&val.value, &person_bob());
-
-    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
-        "late error 1",
-    )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
-    assert_eq!(*early_errors.lock(), 1);
-    assert_eq!(*late_errors.lock(), 1);
-
-    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
-        "early error 2",
-    )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
-    assert_eq!(*early_errors.lock(), 2);
-    assert_eq!(*late_errors.lock(), 1);
-
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
-    assert_eq!(&val.value, &person_charlie());
-
-    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
-        "late error 2",
-    )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
-    assert_eq!(
-        *early_errors.lock(),
-        2,
-        "Should have handled 2 early errors"
-    );
-    assert_eq!(*late_errors.lock(), 2, "Should have handled 2 late errors");
-
-    Ok(())
-}
 
 #[tokio::test]
 async fn test_on_error_chain_of_responsibility() -> anyhow::Result<()> {
@@ -190,6 +112,85 @@ async fn test_on_error_chain_of_responsibility() -> anyhow::Result<()> {
         1,
         "Should have handled 1 unknown error"
     );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_on_error_in_middle_of_chain() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let early_errors = Arc::new(Mutex::new(0));
+    let late_errors = Arc::new(Mutex::new(0));
+    let early_errors_clone = early_errors.clone();
+    let late_errors_clone = late_errors.clone();
+
+    let mut stream = stream
+        .on_error(move |err| {
+            // Handle specific errors early
+            if err.to_string().contains("early") {
+                *early_errors_clone.lock() += 1;
+                true // Consume early errors
+            } else {
+                false // Propagate other errors
+            }
+        })
+        .combine_with_previous()
+        .map_ordered(|with_prev| with_prev.current)
+        .on_error(move |err| {
+            // Handle remaining errors late
+            if err.to_string().contains("late") {
+                *late_errors_clone.lock() += 1;
+                true // Consume late errors
+            } else {
+                false // Propagate unhandled errors
+            }
+        });
+
+    // Act & Assert
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    assert_eq!(&val.value, &person_alice());
+
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
+        "early error 1",
+    )))?;
+    assert_no_element_emitted(&mut stream, 100).await;
+    assert_eq!(*early_errors.lock(), 1);
+    assert_eq!(*late_errors.lock(), 0);
+
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    assert_eq!(&val.value, &person_bob());
+
+    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
+        "late error 1",
+    )))?;
+    assert_no_element_emitted(&mut stream, 100).await;
+    assert_eq!(*early_errors.lock(), 1);
+    assert_eq!(*late_errors.lock(), 1);
+
+    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
+        "early error 2",
+    )))?;
+    assert_no_element_emitted(&mut stream, 100).await;
+    assert_eq!(*early_errors.lock(), 2);
+    assert_eq!(*late_errors.lock(), 1);
+
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    assert_eq!(&val.value, &person_charlie());
+
+    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
+        "late error 2",
+    )))?;
+    assert_no_element_emitted(&mut stream, 100).await;
+    assert_eq!(
+        *early_errors.lock(),
+        2,
+        "Should have handled 2 early errors"
+    );
+    assert_eq!(*late_errors.lock(), 2, "Should have handled 2 late errors");
 
     Ok(())
 }

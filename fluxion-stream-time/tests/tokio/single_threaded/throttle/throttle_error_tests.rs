@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_runtime::impls::tokio::TokioTimer;
@@ -15,6 +16,57 @@ use futures::StreamExt;
 use std::time::Duration;
 use tokio::spawn;
 use tokio::time::{advance, pause};
+
+#[tokio::test]
+async fn test_throttle_propagates_errors_during_throttle() -> anyhow::Result<()> {
+    // Arrange
+    let timer = TokioTimer;
+    pause();
+
+    let (tx, stream) = test_channel_with_errors::<TokioTimestamped<TestData>>();
+    let throttled = stream.throttle(Duration::from_secs(1));
+    let (result_tx, mut result_rx) = unbounded();
+
+    spawn(async move {
+        let mut stream = throttled;
+        while let Some(item) = stream.next().await {
+            let _ = result_tx.unbounded_send(item);
+        }
+    });
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
+        person_alice(),
+        timer.now(),
+    )))?;
+    let _ = recv_timeout(&mut result_rx, 1000).await;
+
+    let error = FluxionError::stream_error("error during throttle");
+    tx.unbounded_send(StreamItem::Error(error.clone()))?;
+
+    // Assert
+    assert_eq!(
+        recv_timeout(&mut result_rx, 1000)
+            .await
+            .unwrap()
+            .err()
+            .expect("Expected Error")
+            .to_string(),
+        error.to_string()
+    );
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
+        person_bob(),
+        timer.now(),
+    )))?;
+    advance(Duration::from_millis(100)).await;
+
+    // Assert
+    assert_no_recv(&mut result_rx, 100).await;
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_throttle_propagates_errors_immediately() -> anyhow::Result<()> {
@@ -64,57 +116,6 @@ async fn test_throttle_propagates_errors_immediately() -> anyhow::Result<()> {
             .value,
         person_alice()
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_throttle_propagates_errors_during_throttle() -> anyhow::Result<()> {
-    // Arrange
-    let timer = TokioTimer;
-    pause();
-
-    let (tx, stream) = test_channel_with_errors::<TokioTimestamped<TestData>>();
-    let throttled = stream.throttle(Duration::from_secs(1));
-    let (result_tx, mut result_rx) = unbounded();
-
-    spawn(async move {
-        let mut stream = throttled;
-        while let Some(item) = stream.next().await {
-            let _ = result_tx.unbounded_send(item);
-        }
-    });
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_alice(),
-        timer.now(),
-    )))?;
-    let _ = recv_timeout(&mut result_rx, 1000).await;
-
-    let error = FluxionError::stream_error("error during throttle");
-    tx.unbounded_send(StreamItem::Error(error.clone()))?;
-
-    // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000)
-            .await
-            .unwrap()
-            .err()
-            .expect("Expected Error")
-            .to_string(),
-        error.to_string()
-    );
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_bob(),
-        timer.now(),
-    )))?;
-    advance(Duration::from_millis(100)).await;
-
-    // Assert
-    assert_no_recv(&mut result_rx, 100).await;
 
     Ok(())
 }

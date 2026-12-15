@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::StreamItem;
 use fluxion_stream::prelude::*;
@@ -11,6 +12,48 @@ use fluxion_test_utils::{
     test_data::{person_alice, person_bob, person_charlie, person_dave, person_diane, TestData},
 };
 use futures::StreamExt;
+
+#[tokio::test]
+async fn test_combine_with_previous_emit_when_map_ordered() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
+    let (threshold_tx, threshold_rx) = test_channel::<Sequenced<TestData>>();
+
+    let source_stream = source_rx;
+    let threshold_stream = threshold_rx;
+
+    let filter_fn = |state: &CombinedState<TestData, u64>| -> bool {
+        let values = state.values();
+        let current_age = match &values[0] {
+            TestData::Person(p) => p.age,
+            _ => return false,
+        };
+        let threshold_age = match &values[1] {
+            TestData::Person(p) => p.age,
+            _ => return false,
+        };
+        current_age >= threshold_age
+    };
+
+    let mut stream = source_stream
+        .combine_with_previous()
+        .map_ordered(|wp| wp.current)
+        .emit_when(threshold_stream, filter_fn);
+
+    // Act
+    threshold_tx.unbounded_send(Sequenced::new(person_bob()))?; // Threshold 30
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?; // 25 - below threshold
+
+    // Assert
+    assert_no_element_emitted(&mut stream, 100).await;
+
+    source_tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - above threshold
+    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+
+    assert_eq!(result.value, person_charlie());
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_ordered_merge_combine_with_previous_emit_when() -> anyhow::Result<()> {
@@ -104,48 +147,6 @@ async fn test_ordered_merge_combine_with_previous_emit_when() -> anyhow::Result<
         &person_bob(),
         "Expected Bob (30) to be emitted when >= threshold (25)"
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_combine_with_previous_emit_when_map_ordered() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
-    let (threshold_tx, threshold_rx) = test_channel::<Sequenced<TestData>>();
-
-    let source_stream = source_rx;
-    let threshold_stream = threshold_rx;
-
-    let filter_fn = |state: &CombinedState<TestData, u64>| -> bool {
-        let values = state.values();
-        let current_age = match &values[0] {
-            TestData::Person(p) => p.age,
-            _ => return false,
-        };
-        let threshold_age = match &values[1] {
-            TestData::Person(p) => p.age,
-            _ => return false,
-        };
-        current_age >= threshold_age
-    };
-
-    let mut stream = source_stream
-        .combine_with_previous()
-        .map_ordered(|wp| wp.current)
-        .emit_when(threshold_stream, filter_fn);
-
-    // Act
-    threshold_tx.unbounded_send(Sequenced::new(person_bob()))?; // Threshold 30
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?; // 25 - below threshold
-
-    // Assert
-    assert_no_element_emitted(&mut stream, 100).await;
-
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - above threshold
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
-
-    assert_eq!(result.value, person_charlie());
 
     Ok(())
 }

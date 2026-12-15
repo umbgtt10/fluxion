@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_stream::prelude::*;
@@ -9,6 +10,131 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
     test_data::{animal_dog, person_alice, person_bob, TestData},
 };
+
+#[tokio::test]
+async fn test_filter_then_partition_error_propagation() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let persons_only = stream.filter_ordered(|data| matches!(data, TestData::Person(_)));
+    let (mut adults, mut young) = persons_only.partition(|data| match data {
+        TestData::Person(p) => p.age >= 30,
+        _ => false,
+    });
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // age 25 - young
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?; // age 30 - adult
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
+        "filter chain error",
+    )))?;
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
+        &person_alice()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
+        &person_bob()
+    );
+    assert!(matches!(
+        unwrap_stream(&mut adults, 500).await,
+        StreamItem::Error(_)
+    ));
+    assert!(matches!(
+        unwrap_stream(&mut young, 500).await,
+        StreamItem::Error(_)
+    ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_then_partition_error_propagation() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let ages = stream.map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
+        TestData::Person(p) => Sequenced::new(p.age),
+        _ => Sequenced::new(0),
+    });
+    let (mut adults, mut young) = ages.partition(|&age| age >= 30);
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
+        "map chain error",
+    )))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).into_inner(),
+        25
+    );
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).into_inner(),
+        30
+    );
+    assert!(matches!(
+        unwrap_stream(&mut young, 500).await,
+        StreamItem::Error(_)
+    ));
+    assert!(matches!(
+        unwrap_stream(&mut adults, 500).await,
+        StreamItem::Error(_)
+    ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_partition_error_terminates_downstream_chains() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+
+    let mut persons_chain = persons
+        .map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
+            TestData::Person(p) => Sequenced::new(p.age),
+            _ => Sequenced::new(0),
+        })
+        .filter_ordered(|&age| age >= 25);
+
+    let mut animals_chain = animals
+        .map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
+            TestData::Animal(a) => Sequenced::new(a.legs),
+            _ => Sequenced::new(0),
+        })
+        .filter_ordered(|&legs| legs > 2);
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // age 25
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?; // 4 legs
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
+        "chain termination",
+    )))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut persons_chain, 500).await)).into_inner(),
+        25
+    );
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut animals_chain, 500).await)).into_inner(),
+        4
+    );
+    assert!(matches!(
+        unwrap_stream(&mut persons_chain, 500).await,
+        StreamItem::Error(_)
+    ));
+    assert!(matches!(
+        unwrap_stream(&mut animals_chain, 500).await,
+        StreamItem::Error(_)
+    ));
+    assert_stream_ended(&mut persons_chain, 500).await;
+    assert_stream_ended(&mut animals_chain, 500).await;
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_partition_then_filter_ordered_error_propagation() -> anyhow::Result<()> {
@@ -93,81 +219,6 @@ async fn test_partition_then_map_ordered_error_propagation() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_filter_then_partition_error_propagation() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let persons_only = stream.filter_ordered(|data| matches!(data, TestData::Person(_)));
-    let (mut adults, mut young) = persons_only.partition(|data| match data {
-        TestData::Person(p) => p.age >= 30,
-        _ => false,
-    });
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // age 25 - young
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?; // age 30 - adult
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
-        "filter chain error",
-    )))?;
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
-        &person_alice()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
-        &person_bob()
-    );
-    assert!(matches!(
-        unwrap_stream(&mut adults, 500).await,
-        StreamItem::Error(_)
-    ));
-    assert!(matches!(
-        unwrap_stream(&mut young, 500).await,
-        StreamItem::Error(_)
-    ));
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_map_then_partition_error_propagation() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let ages = stream.map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
-        TestData::Person(p) => Sequenced::new(p.age),
-        _ => Sequenced::new(0),
-    });
-    let (mut adults, mut young) = ages.partition(|&age| age >= 30);
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
-        "map chain error",
-    )))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).into_inner(),
-        25
-    );
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).into_inner(),
-        30
-    );
-    assert!(matches!(
-        unwrap_stream(&mut young, 500).await,
-        StreamItem::Error(_)
-    ));
-    assert!(matches!(
-        unwrap_stream(&mut adults, 500).await,
-        StreamItem::Error(_)
-    ));
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_partition_then_scan_ordered_error_propagation() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -214,56 +265,6 @@ async fn test_partition_then_scan_ordered_error_propagation() -> anyhow::Result<
         unwrap_stream(&mut legs_sum, 500).await,
         StreamItem::Error(_)
     ));
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_partition_error_terminates_downstream_chains() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
-
-    let mut persons_chain = persons
-        .map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
-            TestData::Person(p) => Sequenced::new(p.age),
-            _ => Sequenced::new(0),
-        })
-        .filter_ordered(|&age| age >= 25);
-
-    let mut animals_chain = animals
-        .map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
-            TestData::Animal(a) => Sequenced::new(a.legs),
-            _ => Sequenced::new(0),
-        })
-        .filter_ordered(|&legs| legs > 2);
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // age 25
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?; // 4 legs
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
-        "chain termination",
-    )))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut persons_chain, 500).await)).into_inner(),
-        25
-    );
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut animals_chain, 500).await)).into_inner(),
-        4
-    );
-    assert!(matches!(
-        unwrap_stream(&mut persons_chain, 500).await,
-        StreamItem::Error(_)
-    ));
-    assert!(matches!(
-        unwrap_stream(&mut animals_chain, 500).await,
-        StreamItem::Error(_)
-    ));
-    assert_stream_ended(&mut persons_chain, 500).await;
-    assert_stream_ended(&mut animals_chain, 500).await;
 
     Ok(())
 }

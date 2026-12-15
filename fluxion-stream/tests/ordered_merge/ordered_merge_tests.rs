@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{HasTimestamp, Timestamped};
 use fluxion_stream::OrderedStreamExt;
@@ -11,6 +12,56 @@ use fluxion_test_utils::test_data::{
     plant_oak, plant_rose, plant_sunflower, TestData,
 };
 use tokio::spawn;
+
+#[tokio::test]
+async fn test_ordered_merge_does_not_wait_for_all_streams() -> anyhow::Result<()> {
+    // Arrange
+    let (tx1, s1) = test_channel::<Sequenced<TestData>>();
+    let (_tx2, s2) = test_channel::<Sequenced<TestData>>();
+
+    let mut merged = s1.ordered_merge(vec![s2]);
+
+    // Act
+    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
+
+    // Assert
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_alice())
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_ordered_merge_duplicate_timestamps() -> anyhow::Result<()> {
+    // Arrange
+    let (tx1, s1) = test_channel::<Sequenced<TestData>>();
+    let (tx2, s2) = test_channel::<Sequenced<TestData>>();
+
+    let mut merged = s1.ordered_merge(vec![s2]);
+
+    // Act
+    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 1))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(animal_spider(), 2))?;
+
+    // Assert
+    let first = unwrap_stream(&mut merged, 200).await.into_inner();
+    let second = unwrap_stream(&mut merged, 200).await.into_inner();
+    let third = unwrap_stream(&mut merged, 200).await.into_inner();
+    let fourth = unwrap_stream(&mut merged, 200).await.into_inner();
+
+    assert!(first == person_alice() || first == animal_dog());
+    assert!(second == person_alice() || second == animal_dog());
+    assert_ne!(first, second);
+
+    assert!(third == person_bob() || third == animal_spider());
+    assert!(fourth == person_bob() || fourth == animal_spider());
+    assert_ne!(third, fourth);
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_ordered_merge_empty_streams() -> anyhow::Result<()> {
@@ -30,7 +81,7 @@ async fn test_ordered_merge_empty_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_timestamp_ordering() -> anyhow::Result<()> {
+async fn test_ordered_merge_ends_when_all_closed() -> anyhow::Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel::<Sequenced<TestData>>();
@@ -38,25 +89,73 @@ async fn test_ordered_merge_timestamp_ordering() -> anyhow::Result<()> {
     let mut merged = s1.ordered_merge(vec![s2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_charlie(), 3))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_dave(), 4))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
     tx2.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
 
+    let _ = unwrap_stream(&mut merged, 200).await;
+    let _ = unwrap_stream(&mut merged, 200).await;
+
+    drop(tx1);
+    drop(tx2);
+
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut merged, 200).await.into_inner(),
-        person_alice()
+    assert_stream_ended(&mut merged, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_ordered_merge_large_volume() -> anyhow::Result<()> {
+    // Arrange
+    let (tx1, s1) = test_channel::<Sequenced<i32>>();
+    let (tx2, s2) = test_channel::<Sequenced<i32>>();
+
+    let mut merged = s1.ordered_merge(vec![s2]);
+
+    // Act
+    for i in 0..1000 {
+        tx1.unbounded_send(Sequenced::with_timestamp(i * 2, (i * 2) as u64))?;
+        tx2.unbounded_send(Sequenced::with_timestamp(i * 2 + 1, (i * 2 + 1) as u64))?;
+    }
+
+    // Assert
+    for expected in 0..2000 {
+        let item = unwrap_stream(&mut merged, 200).await;
+        assert_eq!(item.into_inner(), expected);
+    }
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_ordered_merge_mixed_types_in_enum() -> anyhow::Result<()> {
+    // Arrange
+    let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
+    let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
+    let (plant_tx, plant_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut merged = person_stream.ordered_merge(vec![animal_stream, plant_stream]);
+
+    // Act
+    person_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
+    plant_tx.unbounded_send(Sequenced::with_timestamp(plant_rose(), 3))?;
+    person_tx.unbounded_send(Sequenced::with_timestamp(person_bob(), 4))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_bird(), 5))?;
+    plant_tx.unbounded_send(Sequenced::with_timestamp(plant_sunflower(), 6))?;
+
+    // Assert
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_alice())
     );
-    assert_eq!(
-        unwrap_stream(&mut merged, 200).await.into_inner(),
-        person_bob()
+    assert!(matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &animal_dog()));
+    assert!(matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &plant_rose()));
+    assert!(matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_bob()));
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &animal_bird())
     );
     assert!(
-        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_charlie())
-    );
-    assert!(
-        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_dave())
+        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &plant_sunflower())
     );
 
     Ok(())
@@ -98,30 +197,6 @@ async fn test_ordered_merge_multiple_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_ends_when_all_closed() -> anyhow::Result<()> {
-    // Arrange
-    let (tx1, s1) = test_channel::<Sequenced<TestData>>();
-    let (tx2, s2) = test_channel::<Sequenced<TestData>>();
-
-    let mut merged = s1.ordered_merge(vec![s2]);
-
-    // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
-
-    let _ = unwrap_stream(&mut merged, 200).await;
-    let _ = unwrap_stream(&mut merged, 200).await;
-
-    drop(tx1);
-    drop(tx2);
-
-    // Assert
-    assert_stream_ended(&mut merged, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_ordered_merge_one_stream_closes_early() -> anyhow::Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
@@ -149,60 +224,6 @@ async fn test_ordered_merge_one_stream_closes_early() -> anyhow::Result<()> {
 
     drop(tx2);
     assert_stream_ended(&mut merged, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_ordered_merge_duplicate_timestamps() -> anyhow::Result<()> {
-    // Arrange
-    let (tx1, s1) = test_channel::<Sequenced<TestData>>();
-    let (tx2, s2) = test_channel::<Sequenced<TestData>>();
-
-    let mut merged = s1.ordered_merge(vec![s2]);
-
-    // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 1))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_spider(), 2))?;
-
-    // Assert
-    let first = unwrap_stream(&mut merged, 200).await.into_inner();
-    let second = unwrap_stream(&mut merged, 200).await.into_inner();
-    let third = unwrap_stream(&mut merged, 200).await.into_inner();
-    let fourth = unwrap_stream(&mut merged, 200).await.into_inner();
-
-    assert!(first == person_alice() || first == animal_dog());
-    assert!(second == person_alice() || second == animal_dog());
-    assert_ne!(first, second);
-
-    assert!(third == person_bob() || third == animal_spider());
-    assert!(fourth == person_bob() || fourth == animal_spider());
-    assert_ne!(third, fourth);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_ordered_merge_large_volume() -> anyhow::Result<()> {
-    // Arrange
-    let (tx1, s1) = test_channel::<Sequenced<i32>>();
-    let (tx2, s2) = test_channel::<Sequenced<i32>>();
-
-    let mut merged = s1.ordered_merge(vec![s2]);
-
-    // Act
-    for i in 0..1000 {
-        tx1.unbounded_send(Sequenced::with_timestamp(i * 2, (i * 2) as u64))?;
-        tx2.unbounded_send(Sequenced::with_timestamp(i * 2 + 1, (i * 2 + 1) as u64))?;
-    }
-
-    // Assert
-    for expected in 0..2000 {
-        let item = unwrap_stream(&mut merged, 200).await;
-        assert_eq!(item.into_inner(), expected);
-    }
 
     Ok(())
 }
@@ -267,53 +288,33 @@ async fn test_ordered_merge_preserves_timestamp_metadata() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_ordered_merge_does_not_wait_for_all_streams() -> anyhow::Result<()> {
+async fn test_ordered_merge_timestamp_ordering() -> anyhow::Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
-    let (_tx2, s2) = test_channel::<Sequenced<TestData>>();
+    let (tx2, s2) = test_channel::<Sequenced<TestData>>();
 
     let mut merged = s1.ordered_merge(vec![s2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(person_charlie(), 3))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(person_dave(), 4))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
 
     // Assert
-    assert!(
-        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_alice())
+    assert_eq!(
+        unwrap_stream(&mut merged, 200).await.into_inner(),
+        person_alice()
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_ordered_merge_mixed_types_in_enum() -> anyhow::Result<()> {
-    // Arrange
-    let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
-    let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
-    let (plant_tx, plant_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut merged = person_stream.ordered_merge(vec![animal_stream, plant_stream]);
-
-    // Act
-    person_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
-    plant_tx.unbounded_send(Sequenced::with_timestamp(plant_rose(), 3))?;
-    person_tx.unbounded_send(Sequenced::with_timestamp(person_bob(), 4))?;
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_bird(), 5))?;
-    plant_tx.unbounded_send(Sequenced::with_timestamp(plant_sunflower(), 6))?;
-
-    // Assert
-    assert!(
-        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_alice())
-    );
-    assert!(matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &animal_dog()));
-    assert!(matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &plant_rose()));
-    assert!(matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_bob()));
-    assert!(
-        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &animal_bird())
+    assert_eq!(
+        unwrap_stream(&mut merged, 200).await.into_inner(),
+        person_bob()
     );
     assert!(
-        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &plant_sunflower())
+        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_charlie())
+    );
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 200).await.into_inner(), v if v == &person_dave())
     );
 
     Ok(())

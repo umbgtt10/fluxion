@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Composition tests for `FluxionShared` with other operators.
 
@@ -15,6 +16,102 @@ use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream, unwrap_value},
     sequenced::Sequenced,
 };
+
+#[tokio::test]
+async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, rx) = test_channel::<Sequenced<TestData>>();
+    let source = rx;
+
+    let shared = source.share();
+
+    // Two subscribers both using combine_with_previous
+    let mut sub1 = shared.subscribe().unwrap().combine_with_previous();
+    let mut sub2 = shared.subscribe().unwrap().combine_with_previous();
+
+    // Act - send two items
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert sub1 - first item has no previous
+    let first1 = unwrap_value(Some(unwrap_stream(&mut sub1, 500).await));
+    assert!(!first1.has_previous());
+    assert!(matches!(
+        first1.current.into_inner(),
+        TestData::Person(ref p) if p.name == "Alice"
+    ));
+
+    // Assert sub1 - second item has Alice as previous
+    let second1 = unwrap_value(Some(unwrap_stream(&mut sub1, 500).await));
+    assert!(second1.has_previous());
+    assert!(matches!(
+        second1.current.into_inner(),
+        TestData::Person(ref p) if p.name == "Bob"
+    ));
+    assert!(matches!(
+        second1.previous.unwrap().into_inner(),
+        TestData::Person(ref p) if p.name == "Alice"
+    ));
+
+    // Assert sub2 sees the same pattern independently
+    let first2 = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
+    assert!(!first2.has_previous());
+
+    let second2 = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
+    assert!(second2.has_previous());
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, rx) = test_channel::<Sequenced<TestData>>();
+    let source = rx;
+
+    let shared = source.share();
+
+    // Two subscribers both using distinct_until_changed - each tracks state independently
+    let mut sub1 = shared.subscribe().unwrap().distinct_until_changed();
+    let mut sub2 = shared.subscribe().unwrap().distinct_until_changed();
+
+    // Act - send sequence with duplicates: Alice, Alice, Bob, Bob, Alice
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_alice()))?; // back to Alice - should emit
+
+    // Assert sub1 - receives Alice, Bob, Alice (duplicates filtered)
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Alice"
+    ));
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Bob"
+    ));
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Alice"
+    ));
+
+    // Assert sub2 - receives the same pattern independently
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Alice"
+    ));
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Bob"
+    ));
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Alice"
+    ));
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn shared_with_filter_ordered_each_subscriber_filters_independently() -> anyhow::Result<()> {
@@ -103,47 +200,65 @@ async fn shared_with_map_ordered_transforms_per_subscriber() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> anyhow::Result<()> {
+async fn shared_with_mixed_combine_latest_combines_subscribers() -> anyhow::Result<()> {
     // Arrange
-    let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    let source = rx;
+    let (tx1, rx1) = test_channel::<Sequenced<TestData>>();
+    let (tx2, rx2) = test_channel::<Sequenced<TestData>>();
+    let source = rx1;
+    let stream = rx2;
 
     let shared = source.share();
 
-    // Two subscribers both using combine_with_previous
-    let mut sub1 = shared.subscribe().unwrap().combine_with_previous();
-    let mut sub2 = shared.subscribe().unwrap().combine_with_previous();
+    // Two subscribers from the same shared source, combined with combine_latest
+    let mut combined = shared
+        .subscribe()
+        .unwrap()
+        .combine_latest(vec![stream], |_| true);
 
-    // Act - send two items
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    // Act - send items
+    tx1.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx2.unbounded_send(Sequenced::new(person_alice()))?;
 
-    // Assert sub1 - first item has no previous
-    let first1 = unwrap_value(Some(unwrap_stream(&mut sub1, 500).await));
-    assert!(!first1.has_previous());
-    assert!(matches!(
-        first1.current.into_inner(),
-        TestData::Person(ref p) if p.name == "Alice"
-    ));
+    // Assert - combine_latest emits when both have values
+    // After Alice is sent, both subscribers receive it, so we get (Alice, Alice)
+    assert_eq!(
+        unwrap_stream(&mut combined, 500)
+            .await
+            .unwrap()
+            .clone()
+            .into_inner()
+            .values()
+            .clone(),
+        vec![person_charlie(), person_alice()]
+    );
 
-    // Assert sub1 - second item has Alice as previous
-    let second1 = unwrap_value(Some(unwrap_stream(&mut sub1, 500).await));
-    assert!(second1.has_previous());
-    assert!(matches!(
-        second1.current.into_inner(),
-        TestData::Person(ref p) if p.name == "Bob"
-    ));
-    assert!(matches!(
-        second1.previous.unwrap().into_inner(),
-        TestData::Person(ref p) if p.name == "Alice"
-    ));
+    tx2.unbounded_send(Sequenced::new(person_bob()))?;
 
-    // Assert sub2 sees the same pattern independently
-    let first2 = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
-    assert!(!first2.has_previous());
+    // After Bob is sent, we get a combination with Bob on one side
+    assert_eq!(
+        unwrap_stream(&mut combined, 500)
+            .await
+            .unwrap()
+            .clone()
+            .into_inner()
+            .values()
+            .clone(),
+        vec![person_charlie(), person_bob()]
+    );
 
-    let second2 = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
-    assert!(second2.has_previous());
+    tx1.unbounded_send(Sequenced::new(person_diane()))?;
+
+    // After Bob is sent, we get a combination with Bob on one side
+    assert_eq!(
+        unwrap_stream(&mut combined, 500)
+            .await
+            .unwrap()
+            .clone()
+            .into_inner()
+            .values()
+            .clone(),
+        vec![person_diane(), person_bob()]
+    );
 
     Ok(())
 }
@@ -210,70 +325,6 @@ async fn shared_with_scan_ordered_accumulates_per_subscriber() -> anyhow::Result
         .await
         .unwrap();
     assert_eq!(result.into_inner(), 3);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn shared_with_mixed_combine_latest_combines_subscribers() -> anyhow::Result<()> {
-    // Arrange
-    let (tx1, rx1) = test_channel::<Sequenced<TestData>>();
-    let (tx2, rx2) = test_channel::<Sequenced<TestData>>();
-    let source = rx1;
-    let stream = rx2;
-
-    let shared = source.share();
-
-    // Two subscribers from the same shared source, combined with combine_latest
-    let mut combined = shared
-        .subscribe()
-        .unwrap()
-        .combine_latest(vec![stream], |_| true);
-
-    // Act - send items
-    tx1.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx2.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert - combine_latest emits when both have values
-    // After Alice is sent, both subscribers receive it, so we get (Alice, Alice)
-    assert_eq!(
-        unwrap_stream(&mut combined, 500)
-            .await
-            .unwrap()
-            .clone()
-            .into_inner()
-            .values()
-            .clone(),
-        vec![person_charlie(), person_alice()]
-    );
-
-    tx2.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // After Bob is sent, we get a combination with Bob on one side
-    assert_eq!(
-        unwrap_stream(&mut combined, 500)
-            .await
-            .unwrap()
-            .clone()
-            .into_inner()
-            .values()
-            .clone(),
-        vec![person_charlie(), person_bob()]
-    );
-
-    tx1.unbounded_send(Sequenced::new(person_diane()))?;
-
-    // After Bob is sent, we get a combination with Bob on one side
-    assert_eq!(
-        unwrap_stream(&mut combined, 500)
-            .await
-            .unwrap()
-            .clone()
-            .into_inner()
-            .values()
-            .clone(),
-        vec![person_diane(), person_bob()]
-    );
 
     Ok(())
 }
@@ -384,56 +435,6 @@ async fn shared_with_transient_filtered_combine_latest_combines_subscribers() ->
             .clone(),
         vec![person_bob(), person_bob()]
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    let source = rx;
-
-    let shared = source.share();
-
-    // Two subscribers both using distinct_until_changed - each tracks state independently
-    let mut sub1 = shared.subscribe().unwrap().distinct_until_changed();
-    let mut sub2 = shared.subscribe().unwrap().distinct_until_changed();
-
-    // Act - send sequence with duplicates: Alice, Alice, Bob, Bob, Alice
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // back to Alice - should emit
-
-    // Assert sub1 - receives Alice, Bob, Alice (duplicates filtered)
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Alice"
-    ));
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Bob"
-    ));
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Alice"
-    ));
-
-    // Assert sub2 - receives the same pattern independently
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Alice"
-    ));
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Bob"
-    ));
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Alice"
-    ));
 
     Ok(())
 }

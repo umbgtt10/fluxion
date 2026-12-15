@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::StreamItem;
 use fluxion_runtime::impls::tokio::TokioTimer;
@@ -18,15 +19,15 @@ use tokio::spawn;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_timeout_chained_with_map() -> anyhow::Result<()> {
+async fn test_timeout_before_map_ordered() -> anyhow::Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
 
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
     let pipeline = stream
-        .map_ordered(|item| TokioTimestamped::new(item.value, item.timestamp))
-        .timeout(Duration::from_millis(100));
+        .timeout(Duration::from_millis(100))
+        .map_ordered(|item| TokioTimestamped::new(item.value, item.timestamp));
     let (result_tx, mut result_rx) = unbounded();
 
     spawn(async move {
@@ -49,10 +50,14 @@ async fn test_timeout_chained_with_map() -> anyhow::Result<()> {
     );
 
     // Act
-    advance(Duration::from_millis(100)).await;
+    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 100).await;
+    assert_eq!(
+        recv_timeout(&mut result_rx, 1000).await.unwrap(),
+        person_bob()
+    );
 
     Ok(())
 }
@@ -116,6 +121,46 @@ async fn test_timeout_chained_with_combine_with_previous() -> anyhow::Result<()>
 }
 
 #[tokio::test]
+async fn test_timeout_chained_with_map() -> anyhow::Result<()> {
+    // Arrange
+    let timer = TokioTimer;
+    pause();
+
+    let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+    let pipeline = stream
+        .map_ordered(|item| TokioTimestamped::new(item.value, item.timestamp))
+        .timeout(Duration::from_millis(100));
+    let (result_tx, mut result_rx) = unbounded();
+
+    spawn(async move {
+        let mut stream = pipeline;
+        while let Some(item) = stream.next().await {
+            if let StreamItem::Value(val) = item {
+                result_tx.unbounded_send(val.value).unwrap();
+            }
+        }
+    });
+
+    // Act
+    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    advance(Duration::from_millis(50)).await;
+
+    // Assert
+    assert_eq!(
+        recv_timeout(&mut result_rx, 1000).await.unwrap(),
+        person_alice()
+    );
+
+    // Act
+    advance(Duration::from_millis(100)).await;
+
+    // Assert
+    assert_no_recv(&mut result_rx, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_timeout_chained_with_scan_ordered() -> anyhow::Result<()> {
     // Arrange
     let timer = TokioTimer;
@@ -163,50 +208,6 @@ async fn test_timeout_chained_with_scan_ordered() -> anyhow::Result<()> {
 
     // Assert
     assert_no_recv(&mut result_rx, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_timeout_before_map_ordered() -> anyhow::Result<()> {
-    // Arrange
-    let timer = TokioTimer;
-    pause();
-
-    let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
-    let pipeline = stream
-        .timeout(Duration::from_millis(100))
-        .map_ordered(|item| TokioTimestamped::new(item.value, item.timestamp));
-    let (result_tx, mut result_rx) = unbounded();
-
-    spawn(async move {
-        let mut stream = pipeline;
-        while let Some(item) = stream.next().await {
-            if let StreamItem::Value(val) = item {
-                result_tx.unbounded_send(val.value).unwrap();
-            }
-        }
-    });
-
-    // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
-    advance(Duration::from_millis(50)).await;
-
-    // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_alice()
-    );
-
-    // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
-    advance(Duration::from_millis(50)).await;
-
-    // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_bob()
-    );
 
     Ok(())
 }

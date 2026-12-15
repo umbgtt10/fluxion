@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_stream::TapExt;
@@ -11,43 +12,26 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 #[tokio::test]
-async fn test_tap_passes_through_errors() -> anyhow::Result<()> {
+async fn test_tap_error_preserves_message() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.tap(|_| {});
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        person_alice()
-    );
-
-    // Act
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
+    let error_message = "specific error message to preserve";
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(error_message)))?;
 
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 500).await,
-        StreamItem::Error(_)
+        StreamItem::Error(e) if e.to_string().contains(error_message)
     ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        person_bob()
-    );
 
     Ok(())
 }
 
 #[tokio::test]
-async fn test_tap_not_called_for_errors() -> anyhow::Result<()> {
+async fn test_tap_interleaved_values_and_errors() -> anyhow::Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -60,13 +44,17 @@ async fn test_tap_not_called_for_errors() -> anyhow::Result<()> {
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
     unwrap_stream(&mut result, 500).await;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 1")))?;
     unwrap_stream(&mut result, 500).await;
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
     unwrap_stream(&mut result, 500).await;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 2")))?;
+    unwrap_stream(&mut result, 500).await;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    unwrap_stream(&mut result, 500).await;
 
     // Assert
-    assert_eq!(counter.load(Ordering::SeqCst), 2);
+    assert_eq!(counter.load(Ordering::SeqCst), 3);
 
     Ok(())
 }
@@ -108,7 +96,7 @@ async fn test_tap_multiple_errors_pass_through() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_interleaved_values_and_errors() -> anyhow::Result<()> {
+async fn test_tap_not_called_for_errors() -> anyhow::Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -121,36 +109,13 @@ async fn test_tap_interleaved_values_and_errors() -> anyhow::Result<()> {
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
     unwrap_stream(&mut result, 500).await;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 1")))?;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
     unwrap_stream(&mut result, 500).await;
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
     unwrap_stream(&mut result, 500).await;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 2")))?;
-    unwrap_stream(&mut result, 500).await;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
-    unwrap_stream(&mut result, 500).await;
 
     // Assert
-    assert_eq!(counter.load(Ordering::SeqCst), 3);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_tap_error_preserves_message() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let mut result = stream.tap(|_| {});
-
-    // Act
-    let error_message = "specific error message to preserve";
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(error_message)))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
-        StreamItem::Error(e) if e.to_string().contains(error_message)
-    ));
+    assert_eq!(counter.load(Ordering::SeqCst), 2);
 
     Ok(())
 }
@@ -174,6 +139,42 @@ async fn test_tap_only_errors() -> anyhow::Result<()> {
 
     // Assert
     assert_eq!(counter.load(Ordering::SeqCst), 0);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_tap_passes_through_errors() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let mut result = stream.tap(|_| {});
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        person_alice()
+    );
+
+    // Act
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 500).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        person_bob()
+    );
 
     Ok(())
 }

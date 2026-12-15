@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, FluxionSubject, HasTimestamp, StreamItem};
 use fluxion_stream::{
@@ -13,6 +14,34 @@ use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_dog, animal_spider, person_alice, person_bob, person_charlie, plant_rose, TestData,
 };
+
+#[tokio::test]
+async fn subject_at_end_forwarding_chain_propagates_error() -> anyhow::Result<()> {
+    let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
+    let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
+
+    let mut combined = rx.combine_latest(vec![subject.subscribe().unwrap()], |_| true);
+
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(plant_rose())))?;
+    subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    assert!(matches!(
+        unwrap_stream(&mut combined, 200).await,
+        StreamItem::Value(ref combined_state) if {
+            let values = combined_state.values();
+            values.len() == 2 &&
+                matches!(values[0], TestData::Plant(ref p) if p.species == "Rose") &&
+                matches!(values[1], TestData::Person(ref p) if p.name == "Alice")
+        }
+    ));
+
+    subject.send(StreamItem::Error(FluxionError::stream_error("sink fail")))?;
+    assert!(matches!(
+        unwrap_stream(&mut combined, 200).await,
+        StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "sink fail"
+    ));
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn subject_at_start_complex_chain_propagates_error() -> anyhow::Result<()> {
@@ -92,34 +121,6 @@ async fn subject_in_middle_gate_error_terminates_stream() -> anyhow::Result<()> 
         unwrap_stream(&mut stream, 200).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "gate boom"
     ));
-    Ok(())
-}
-
-#[tokio::test]
-async fn subject_at_end_forwarding_chain_propagates_error() -> anyhow::Result<()> {
-    let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
-    let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
-
-    let mut combined = rx.combine_latest(vec![subject.subscribe().unwrap()], |_| true);
-
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(plant_rose())))?;
-    subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    assert!(matches!(
-        unwrap_stream(&mut combined, 200).await,
-        StreamItem::Value(ref combined_state) if {
-            let values = combined_state.values();
-            values.len() == 2 &&
-                matches!(values[0], TestData::Plant(ref p) if p.species == "Rose") &&
-                matches!(values[1], TestData::Person(ref p) if p.name == "Alice")
-        }
-    ));
-
-    subject.send(StreamItem::Error(FluxionError::stream_error("sink fail")))?;
-    assert!(matches!(
-        unwrap_stream(&mut combined, 200).await,
-        StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "sink fail"
-    ));
-
     Ok(())
 }
 

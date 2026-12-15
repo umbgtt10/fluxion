@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_runtime::impls::tokio::TokioTimer;
 use fluxion_runtime::timer::Timer;
@@ -53,7 +54,7 @@ async fn test_debounce_emits_after_quiet_period() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_resets_on_new_value() -> anyhow::Result<()> {
+async fn test_debounce_emits_pending_on_stream_end() -> anyhow::Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -63,30 +64,18 @@ async fn test_debounce_resets_on_new_value() -> anyhow::Result<()> {
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
-    advance(Duration::from_millis(300)).await;
-
-    // Assert
-    assert_no_element_emitted(&mut debounced, 0).await;
-
-    // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut debounced, 0).await;
-
-    // Act
-    advance(Duration::from_millis(300)).await;
-
-    // Assert
-    assert_no_element_emitted(&mut debounced, 0).await;
-
-    // Act
     advance(Duration::from_millis(200)).await;
+
+    // Assert
+    assert_no_element_emitted(&mut debounced, 0).await;
+
+    // Act
+    drop(tx);
 
     // Assert
     assert_eq!(
         unwrap_stream(&mut debounced, 100).await.unwrap().value,
-        person_bob()
+        person_alice()
     );
 
     Ok(())
@@ -125,7 +114,7 @@ async fn test_debounce_multiple_resets() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_emits_pending_on_stream_end() -> anyhow::Result<()> {
+async fn test_debounce_resets_on_new_value() -> anyhow::Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -135,18 +124,30 @@ async fn test_debounce_emits_pending_on_stream_end() -> anyhow::Result<()> {
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
-    advance(Duration::from_millis(200)).await;
+    advance(Duration::from_millis(300)).await;
 
     // Assert
     assert_no_element_emitted(&mut debounced, 0).await;
 
     // Act
-    drop(tx);
+    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut debounced, 0).await;
+
+    // Act
+    advance(Duration::from_millis(300)).await;
+
+    // Assert
+    assert_no_element_emitted(&mut debounced, 0).await;
+
+    // Act
+    advance(Duration::from_millis(200)).await;
 
     // Assert
     assert_eq!(
         unwrap_stream(&mut debounced, 100).await.unwrap().value,
-        person_alice()
+        person_bob()
     );
 
     Ok(())

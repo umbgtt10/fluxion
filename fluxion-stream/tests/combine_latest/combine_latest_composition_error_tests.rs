@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_stream::{CombineLatestExt, CombineWithPreviousExt, FilterOrderedExt, MapOrderedExt};
@@ -11,14 +12,14 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_map_ordered_then_combine_latest_propagates_error() -> anyhow::Result<()> {
+async fn test_combine_with_previous_then_combine_latest_propagates_error() -> anyhow::Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
 
     let mut result = stream1
-        .map_ordered(|x| x)
-        .combine_latest(vec![stream2], |_| true);
+        .combine_with_previous()
+        .combine_latest(vec![stream2.combine_with_previous()], |_| true);
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
@@ -31,7 +32,9 @@ async fn test_map_ordered_then_combine_latest_propagates_error() -> anyhow::Resu
     ));
 
     // Act
-    tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Map error")))?;
+    tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error(
+        "Previous error",
+    )))?;
 
     // Assert
     assert!(matches!(
@@ -77,14 +80,14 @@ async fn test_filter_ordered_then_combine_latest_propagates_error() -> anyhow::R
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_then_combine_latest_propagates_error() -> anyhow::Result<()> {
+async fn test_map_ordered_then_combine_latest_propagates_error() -> anyhow::Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
 
     let mut result = stream1
-        .combine_with_previous()
-        .combine_latest(vec![stream2.combine_with_previous()], |_| true);
+        .map_ordered(|x| x)
+        .combine_latest(vec![stream2], |_| true);
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
@@ -97,9 +100,7 @@ async fn test_combine_with_previous_then_combine_latest_propagates_error() -> an
     ));
 
     // Act
-    tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error(
-        "Previous error",
-    )))?;
+    tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Map error")))?;
 
     // Assert
     assert!(matches!(

@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::StreamItem;
 use fluxion_stream::prelude::*;
@@ -15,33 +16,39 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_start_with_then_take_items() -> anyhow::Result<()> {
+async fn test_map_ordered_then_take_items() -> anyhow::Result<()> {
     // Arrange
-    let (tx, stream) = test_channel::<Sequenced<_>>();
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
-    let initial = vec![
-        StreamItem::Value(Sequenced::new(person_alice())),
-        StreamItem::Value(Sequenced::new(person_bob())),
-    ];
-
-    let mut result = stream.start_with(initial).take_items(3);
+    let mut result = stream
+        .map_ordered(|item| {
+            let name = match item.value {
+                TestData::Person(p) => p.name,
+                TestData::Animal(a) => a.species,
+                TestData::Plant(p) => p.species,
+            };
+            Sequenced::new(name)
+        })
+        .take_items(3);
 
     // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
     tx.unbounded_send(Sequenced::new(person_dave()))?;
 
     // Assert
     assert_eq!(
         unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        person_alice()
+        "Alice"
     );
     assert_eq!(
         unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        person_bob()
+        "Bob"
     );
     assert_eq!(
         unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        person_charlie()
+        "Charlie"
     );
     assert_stream_ended(&mut result, 100).await;
 
@@ -117,39 +124,33 @@ async fn test_start_with_skip_items_take_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_then_take_items() -> anyhow::Result<()> {
+async fn test_start_with_then_take_items() -> anyhow::Result<()> {
     // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let (tx, stream) = test_channel::<Sequenced<_>>();
 
-    let mut result = stream
-        .map_ordered(|item| {
-            let name = match item.value {
-                TestData::Person(p) => p.name,
-                TestData::Animal(a) => a.species,
-                TestData::Plant(p) => p.species,
-            };
-            Sequenced::new(name)
-        })
-        .take_items(3);
+    let initial = vec![
+        StreamItem::Value(Sequenced::new(person_alice())),
+        StreamItem::Value(Sequenced::new(person_bob())),
+    ];
+
+    let mut result = stream.start_with(initial).take_items(3);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
     tx.unbounded_send(Sequenced::new(person_dave()))?;
 
     // Assert
     assert_eq!(
         unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        "Alice"
+        person_alice()
     );
     assert_eq!(
         unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        "Bob"
+        person_bob()
     );
     assert_eq!(
         unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        "Charlie"
+        person_charlie()
     );
     assert_stream_ended(&mut result, 100).await;
 

@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{HasTimestamp, Timestamped};
 use fluxion_runtime::impls::tokio::{TokioRuntime, TokioTimer};
@@ -8,55 +9,6 @@ use fluxion_runtime::timer::Timer;
 use fluxion_stream_time::InstantTimestamped;
 use std::cmp::Ordering;
 use std::f64::consts::PI;
-
-#[test]
-fn test_instant_timestamped_new() {
-    let timer = TokioTimer;
-    let instant = timer.now();
-    let item: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant);
-
-    assert_eq!(item.value, 42);
-    assert_eq!(item.timestamp, instant);
-}
-
-#[test]
-fn test_instant_timestamped_has_timestamp() {
-    let timer = TokioTimer;
-    let instant = timer.now();
-    let item: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant);
-
-    assert_eq!(item.timestamp(), instant);
-}
-
-#[test]
-fn test_instant_timestamped_into_inner() {
-    let timer = TokioTimer;
-    let instant = timer.now();
-    let item: InstantTimestamped<String, TokioRuntime> =
-        InstantTimestamped::new("test".to_string(), instant);
-
-    let inner = item.into_inner();
-    assert_eq!(inner, "test");
-}
-
-#[test]
-fn test_instant_timestamped_with_timestamp() {
-    let timer = TokioTimer;
-    let instant1 = timer.now();
-    let instant2 = timer.now();
-
-    let item: InstantTimestamped<i32, TokioRuntime> =
-        InstantTimestamped::with_timestamp(42, instant1);
-
-    assert_eq!(item.value, 42);
-    assert_eq!(item.timestamp, instant1);
-
-    // Test replacing timestamp
-    let item2: InstantTimestamped<i32, TokioRuntime> =
-        InstantTimestamped::with_timestamp(100, instant2);
-    assert_eq!(item2.value, 100);
-    assert_eq!(item2.timestamp, instant2);
-}
 
 #[test]
 fn test_instant_timestamped_clone() {
@@ -79,61 +31,6 @@ fn test_instant_timestamped_debug() {
     assert!(debug_str.contains("InstantTimestamped"));
     assert!(debug_str.contains("value"));
     assert!(debug_str.contains("42"));
-}
-
-#[test]
-fn test_instant_timestamped_equality() {
-    let timer = TokioTimer;
-    let instant1 = timer.now();
-    std::thread::sleep(std::time::Duration::from_millis(1));
-    let instant2 = timer.now();
-
-    let item1: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant1);
-    let item2: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant1);
-    let item3: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant2);
-    let item4: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(100, instant1);
-
-    // Same value and timestamp
-    assert_eq!(item1, item2);
-
-    // Different timestamp
-    assert_ne!(item1, item3);
-
-    // Different value
-    assert_ne!(item1, item4);
-}
-
-#[test]
-fn test_instant_timestamped_ordering() {
-    let timer = TokioTimer;
-    let instant1 = timer.now();
-    std::thread::sleep(std::time::Duration::from_millis(1));
-    let instant2 = timer.now();
-
-    let item1: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(100, instant1);
-    let item2: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant2);
-
-    // Ordering based on timestamp, not value
-    assert_eq!(item1.partial_cmp(&item2), Some(Ordering::Less));
-    assert_eq!(item2.partial_cmp(&item1), Some(Ordering::Greater));
-    assert_eq!(item1.cmp(&item2), Ordering::Less);
-    assert_eq!(item2.cmp(&item1), Ordering::Greater);
-
-    assert!(item1 < item2);
-    assert!(item2 > item1);
-}
-
-#[test]
-fn test_instant_timestamped_ordering_same_timestamp() {
-    let timer = TokioTimer;
-    let instant = timer.now();
-
-    let item1: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant);
-    let item2: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(100, instant);
-
-    // Same timestamp = equal ordering
-    assert_eq!(item1.partial_cmp(&item2), Some(Ordering::Equal));
-    assert_eq!(item1.cmp(&item2), Ordering::Equal);
 }
 
 #[test]
@@ -179,17 +76,88 @@ fn test_instant_timestamped_deref_with_complex_type() {
 }
 
 #[test]
-fn test_instant_timestamped_with_option() {
+fn test_instant_timestamped_equality() {
+    let timer = TokioTimer;
+    let instant1 = timer.now();
+    std::thread::sleep(std::time::Duration::from_millis(1));
+    let instant2 = timer.now();
+
+    let item1: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant1);
+    let item2: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant1);
+    let item3: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant2);
+    let item4: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(100, instant1);
+
+    // Same value and timestamp
+    assert_eq!(item1, item2);
+
+    // Different timestamp
+    assert_ne!(item1, item3);
+
+    // Different value
+    assert_ne!(item1, item4);
+}
+
+#[test]
+fn test_instant_timestamped_has_timestamp() {
+    let timer = TokioTimer;
+    let instant = timer.now();
+    let item: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant);
+
+    assert_eq!(item.timestamp(), instant);
+}
+
+#[test]
+fn test_instant_timestamped_into_inner() {
+    let timer = TokioTimer;
+    let instant = timer.now();
+    let item: InstantTimestamped<String, TokioRuntime> =
+        InstantTimestamped::new("test".to_string(), instant);
+
+    let inner = item.into_inner();
+    assert_eq!(inner, "test");
+}
+
+#[test]
+fn test_instant_timestamped_new() {
+    let timer = TokioTimer;
+    let instant = timer.now();
+    let item: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant);
+
+    assert_eq!(item.value, 42);
+    assert_eq!(item.timestamp, instant);
+}
+
+#[test]
+fn test_instant_timestamped_ordering() {
+    let timer = TokioTimer;
+    let instant1 = timer.now();
+    std::thread::sleep(std::time::Duration::from_millis(1));
+    let instant2 = timer.now();
+
+    let item1: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(100, instant1);
+    let item2: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant2);
+
+    // Ordering based on timestamp, not value
+    assert_eq!(item1.partial_cmp(&item2), Some(Ordering::Less));
+    assert_eq!(item2.partial_cmp(&item1), Some(Ordering::Greater));
+    assert_eq!(item1.cmp(&item2), Ordering::Less);
+    assert_eq!(item2.cmp(&item1), Ordering::Greater);
+
+    assert!(item1 < item2);
+    assert!(item2 > item1);
+}
+
+#[test]
+fn test_instant_timestamped_ordering_same_timestamp() {
     let timer = TokioTimer;
     let instant = timer.now();
 
-    let item1: InstantTimestamped<Option<i32>, TokioRuntime> =
-        InstantTimestamped::new(Some(42), instant);
-    let item2: InstantTimestamped<Option<i32>, TokioRuntime> =
-        InstantTimestamped::new(None, instant);
+    let item1: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant);
+    let item2: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(100, instant);
 
-    assert_eq!(*item1, Some(42));
-    assert_eq!(*item2, None);
+    // Same timestamp = equal ordering
+    assert_eq!(item1.partial_cmp(&item2), Some(Ordering::Equal));
+    assert_eq!(item1.cmp(&item2), Ordering::Equal);
 }
 
 #[test]
@@ -237,4 +205,37 @@ fn test_instant_timestamped_vector_sorting() {
     assert_eq!(items[0].value, 1);
     assert_eq!(items[1].value, 2);
     assert_eq!(items[2].value, 3);
+}
+
+#[test]
+fn test_instant_timestamped_with_option() {
+    let timer = TokioTimer;
+    let instant = timer.now();
+
+    let item1: InstantTimestamped<Option<i32>, TokioRuntime> =
+        InstantTimestamped::new(Some(42), instant);
+    let item2: InstantTimestamped<Option<i32>, TokioRuntime> =
+        InstantTimestamped::new(None, instant);
+
+    assert_eq!(*item1, Some(42));
+    assert_eq!(*item2, None);
+}
+
+#[test]
+fn test_instant_timestamped_with_timestamp() {
+    let timer = TokioTimer;
+    let instant1 = timer.now();
+    let instant2 = timer.now();
+
+    let item: InstantTimestamped<i32, TokioRuntime> =
+        InstantTimestamped::with_timestamp(42, instant1);
+
+    assert_eq!(item.value, 42);
+    assert_eq!(item.timestamp, instant1);
+
+    // Test replacing timestamp
+    let item2: InstantTimestamped<i32, TokioRuntime> =
+        InstantTimestamped::with_timestamp(100, instant2);
+    assert_eq!(item2.value, 100);
+    assert_eq!(item2.timestamp, instant2);
 }

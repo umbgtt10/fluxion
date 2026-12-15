@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_stream::{CombineWithPreviousExt, FilterOrderedExt, MapOrderedExt};
@@ -9,130 +10,6 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
 };
 use futures::StreamExt;
-
-#[tokio::test]
-async fn test_filter_ordered_propagates_errors() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
-
-    let mut result = stream.filter_ordered(|x| x % 2 == 0);
-
-    // Act:
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(1, 1)))?;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(2, 2)))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == 2
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(3, 3)))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(4, 4)))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 4
-    ));
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_filter_ordered_predicate_after_error() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
-
-    let mut result = stream.filter_ordered(|x| *x > 18);
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(10, 1)))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(15, 2)))?;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(20, 3)))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 20
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(25, 4)))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 25
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(30, 5)))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 30
-    ));
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_filter_ordered_error_at_start() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
-
-    let mut result = stream.filter_ordered(|x| *x > 1);
-
-    // Act
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(2, 2)))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 2
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(3, 3)))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 3
-    ));
-
-    Ok(())
-}
 
 #[tokio::test]
 async fn test_filter_ordered_all_filtered_except_error() -> anyhow::Result<()> {
@@ -198,6 +75,130 @@ async fn test_filter_ordered_chain_with_map_after_error() -> anyhow::Result<()> 
 
     // Assert
     assert!(matches!(result.next().await.unwrap(), StreamItem::Value(ref v) if v.value == 4));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_filter_ordered_error_at_start() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
+
+    let mut result = stream.filter_ordered(|x| *x > 1);
+
+    // Act
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(2, 2)))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 2
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(3, 3)))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 3
+    ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_filter_ordered_predicate_after_error() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
+
+    let mut result = stream.filter_ordered(|x| *x > 18);
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(10, 1)))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(15, 2)))?;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(20, 3)))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 20
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(25, 4)))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 25
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(30, 5)))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 30
+    ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_filter_ordered_propagates_errors() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
+
+    let mut result = stream.filter_ordered(|x| x % 2 == 0);
+
+    // Act:
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(1, 1)))?;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(2, 2)))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(v) if v.value == 2
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(3, 3)))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(4, 4)))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 4
+    ));
 
     Ok(())
 }

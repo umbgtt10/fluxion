@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::StreamItem;
 use fluxion_stream::StartWithExt;
@@ -9,6 +10,29 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
     test_data::{person_alice, person_bob, person_charlie},
 };
+
+#[tokio::test]
+async fn test_start_with_empty_initial_values() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<_>>();
+
+    let initial = vec![];
+    let mut result = stream.start_with(initial);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    drop(tx);
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        person_alice()
+    );
+
+    assert_stream_ended(&mut result, 100).await;
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_start_with_prepends_initial_values() -> anyhow::Result<()> {
@@ -38,29 +62,6 @@ async fn test_start_with_prepends_initial_values() -> anyhow::Result<()> {
         unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
         person_charlie()
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_start_with_empty_initial_values() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<_>>();
-
-    let initial = vec![];
-    let mut result = stream.start_with(initial);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    drop(tx);
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        person_alice()
-    );
-
-    assert_stream_ended(&mut result, 100).await;
 
     Ok(())
 }

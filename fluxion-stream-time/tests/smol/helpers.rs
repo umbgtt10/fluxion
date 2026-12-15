@@ -1,12 +1,26 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use async_channel::Sender;
 use fluxion_core::StreamItem;
 use fluxion_stream_time::SmolTimestamped;
 use futures::stream::Stream;
 use std::pin::Pin;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Person {
+    pub name: String,
+    pub age: u32,
+}
+
+pub fn person_alice() -> Person {
+    Person {
+        name: "Alice".to_string(),
+        age: 30,
+    }
+}
 
 pub fn test_channel<T>() -> (
     Sender<SmolTimestamped<T>>,
@@ -20,19 +34,6 @@ where
         rx.recv().await.ok().map(|v| (StreamItem::Value(v), rx))
     });
     (tx, Box::pin(stream))
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Person {
-    pub name: String,
-    pub age: u32,
-}
-
-pub fn person_alice() -> Person {
-    Person {
-        name: "Alice".to_string(),
-        age: 30,
-    }
 }
 
 #[allow(dead_code)]

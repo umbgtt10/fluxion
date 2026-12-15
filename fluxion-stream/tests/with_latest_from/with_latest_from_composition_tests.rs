@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{HasTimestamp, Timestamped};
 use fluxion_stream::prelude::*;
@@ -17,6 +18,115 @@ use fluxion_test_utils::{
 };
 
 static FILTER: fn(&TestData) -> bool = |_| true;
+
+#[tokio::test]
+async fn test_filter_ordered_with_latest_from() -> anyhow::Result<()> {
+    // Arrange
+    let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
+    let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();
+
+    let name_combiner = |state: &CombinedState<TestData, u64>| -> TestWrapper<String> {
+        let person_name = match &state.values()[0] {
+            TestData::Person(p) => p.name.clone(),
+            _ => String::from("Unknown"),
+        };
+        let secondary_info = match &state.values()[1] {
+            TestData::Animal(a) => format!("with animal {} ({} legs)", a.species, a.legs),
+            TestData::Person(p) => format!("with person {} (age {})", p.name, p.age),
+            TestData::Plant(p) => format!("with plant {} (height {})", p.species, p.height),
+        };
+        TestWrapper::new(
+            format!("{} {}", person_name, secondary_info),
+            state.timestamp(),
+        )
+    };
+
+    let mut stream = primary_rx
+        .filter_ordered(|test_data| matches!(test_data, TestData::Person(_)))
+        .with_latest_from(secondary_rx, name_combiner);
+
+    // Act
+    secondary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    primary_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let combined_name = result.clone().into_inner();
+    assert_eq!(combined_name, "Alice with animal Dog (4 legs)");
+
+    // Act
+    secondary_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
+    // Assert
+    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let combined_name = result.clone().into_inner();
+    assert_eq!(combined_name, "Charlie with person Bob (age 30)");
+
+    // Act
+    primary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    assert_no_element_emitted(&mut stream, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_ordered_merge_into_with_latest_from() -> anyhow::Result<()> {
+    // Arrange
+    let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
+    let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
+    let (s3_tx, s3_rx) = test_channel::<Sequenced<TestData>>();
+
+    let mut stream = s1_rx.ordered_merge(vec![s2_rx]).with_latest_from(
+        s3_rx,
+        |state: &CombinedState<TestData, u64>| -> Sequenced<String> {
+            let values = state.values();
+            let primary_name = match &values[0] {
+                TestData::Person(p) => p.name.clone(),
+                TestData::Animal(a) => a.species.clone(),
+                _ => "Unknown".to_string(),
+            };
+            let secondary_name = match &values[1] {
+                TestData::Person(p) => p.name.clone(),
+                _ => "Unknown".to_string(),
+            };
+            Sequenced::new(format!("{} with {}", primary_name, secondary_name))
+        },
+    );
+
+    // Act
+    s3_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    s1_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        "Bob with Alice"
+    );
+
+    // Act
+    s2_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        "Dog with Alice"
+    );
+
+    // Act
+    s3_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    s1_tx.unbounded_send(Sequenced::new(person_dave()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        "Dave with Charlie"
+    );
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_take_latest_when_with_latest_from_custom_selector() -> anyhow::Result<()> {
@@ -76,59 +186,6 @@ async fn test_take_latest_when_with_latest_from_custom_selector() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn test_filter_ordered_with_latest_from() -> anyhow::Result<()> {
-    // Arrange
-    let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
-    let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();
-
-    let name_combiner = |state: &CombinedState<TestData, u64>| -> TestWrapper<String> {
-        let person_name = match &state.values()[0] {
-            TestData::Person(p) => p.name.clone(),
-            _ => String::from("Unknown"),
-        };
-        let secondary_info = match &state.values()[1] {
-            TestData::Animal(a) => format!("with animal {} ({} legs)", a.species, a.legs),
-            TestData::Person(p) => format!("with person {} (age {})", p.name, p.age),
-            TestData::Plant(p) => format!("with plant {} (height {})", p.species, p.height),
-        };
-        TestWrapper::new(
-            format!("{} {}", person_name, secondary_info),
-            state.timestamp(),
-        )
-    };
-
-    let mut stream = primary_rx
-        .filter_ordered(|test_data| matches!(test_data, TestData::Person(_)))
-        .with_latest_from(secondary_rx, name_combiner);
-
-    // Act
-    secondary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    primary_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
-    let combined_name = result.clone().into_inner();
-    assert_eq!(combined_name, "Alice with animal Dog (4 legs)");
-
-    // Act
-    secondary_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-
-    // Assert
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
-    let combined_name = result.clone().into_inner();
-    assert_eq!(combined_name, "Charlie with person Bob (age 30)");
-
-    // Act
-    primary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    assert_no_element_emitted(&mut stream, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_with_latest_from_composition_end_of_chain() -> anyhow::Result<()> {
     let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
     let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();
@@ -177,62 +234,6 @@ async fn test_with_latest_from_composition_end_of_chain() -> anyhow::Result<()> 
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
         "Combined age: 68"
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_ordered_merge_into_with_latest_from() -> anyhow::Result<()> {
-    // Arrange
-    let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
-    let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
-    let (s3_tx, s3_rx) = test_channel::<Sequenced<TestData>>();
-
-    let mut stream = s1_rx.ordered_merge(vec![s2_rx]).with_latest_from(
-        s3_rx,
-        |state: &CombinedState<TestData, u64>| -> Sequenced<String> {
-            let values = state.values();
-            let primary_name = match &values[0] {
-                TestData::Person(p) => p.name.clone(),
-                TestData::Animal(a) => a.species.clone(),
-                _ => "Unknown".to_string(),
-            };
-            let secondary_name = match &values[1] {
-                TestData::Person(p) => p.name.clone(),
-                _ => "Unknown".to_string(),
-            };
-            Sequenced::new(format!("{} with {}", primary_name, secondary_name))
-        },
-    );
-
-    // Act
-    s3_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    s1_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
-        "Bob with Alice"
-    );
-
-    // Act
-    s2_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
-        "Dog with Alice"
-    );
-
-    // Act
-    s3_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    s1_tx.unbounded_send(Sequenced::new(person_dave()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
-        "Dave with Charlie"
     );
 
     Ok(())

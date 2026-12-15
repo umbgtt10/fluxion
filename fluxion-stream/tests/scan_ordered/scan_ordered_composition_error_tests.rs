@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_stream::{FilterOrderedExt, MapOrderedExt, ScanOrderedExt};
@@ -11,19 +12,18 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_map_ordered_error_propagation_into_scan_ordered() -> anyhow::Result<()> {
+async fn test_chained_scan_ordered_error_propagation() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<Person>>();
 
     let mut result = stream
-        .map_ordered(|val: Sequenced<Person>| {
-            let mut p = val.into_inner();
-            p.age *= 2;
-            Sequenced::new(p)
-        })
-        .scan_ordered(0, |sum: &mut u32, val: &Person| {
-            *sum += val.age;
+        .scan_ordered::<Sequenced<u32>, _, _>(0, |sum: &mut u32, value: &Person| {
+            *sum += value.age;
             *sum
+        })
+        .scan_ordered(0, |count: &mut i32, _sum: &u32| {
+            *count += 1;
+            *count
         });
 
     // Act
@@ -34,8 +34,8 @@ async fn test_map_ordered_error_propagation_into_scan_ordered() -> anyhow::Resul
 
     // Assert
     assert!(matches!(
-        unwrap_stream::<Sequenced<u32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 20
+        unwrap_stream::<Sequenced<i32>, _>(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 1
     ));
 
     // Act
@@ -49,14 +49,26 @@ async fn test_map_ordered_error_propagation_into_scan_ordered() -> anyhow::Resul
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Bob".to_string(), 5),
+        Person::new("Bob".to_string(), 20),
         3,
     )))?;
 
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 30
+        StreamItem::Value(ref v) if v.value == 2
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
+        Person::new("Charlie".to_string(), 30),
+        4,
+    )))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 3
     ));
 
     Ok(())
@@ -121,18 +133,19 @@ async fn test_filter_ordered_error_propagation_into_scan_ordered() -> anyhow::Re
 }
 
 #[tokio::test]
-async fn test_chained_scan_ordered_error_propagation() -> anyhow::Result<()> {
+async fn test_map_ordered_error_propagation_into_scan_ordered() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<Person>>();
 
     let mut result = stream
-        .scan_ordered::<Sequenced<u32>, _, _>(0, |sum: &mut u32, value: &Person| {
-            *sum += value.age;
-            *sum
+        .map_ordered(|val: Sequenced<Person>| {
+            let mut p = val.into_inner();
+            p.age *= 2;
+            Sequenced::new(p)
         })
-        .scan_ordered(0, |count: &mut i32, _sum: &u32| {
-            *count += 1;
-            *count
+        .scan_ordered(0, |sum: &mut u32, val: &Person| {
+            *sum += val.age;
+            *sum
         });
 
     // Act
@@ -143,8 +156,8 @@ async fn test_chained_scan_ordered_error_propagation() -> anyhow::Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream::<Sequenced<i32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 1
+        unwrap_stream::<Sequenced<u32>, _>(&mut result, 100).await,
+        StreamItem::Value(ref v) if v.value == 20
     ));
 
     // Act
@@ -158,26 +171,14 @@ async fn test_chained_scan_ordered_error_propagation() -> anyhow::Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Bob".to_string(), 20),
+        Person::new("Bob".to_string(), 5),
         3,
     )))?;
 
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 2
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Charlie".to_string(), 30),
-        4,
-    )))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 3
+        StreamItem::Value(ref v) if v.value == 30
     ));
 
     Ok(())

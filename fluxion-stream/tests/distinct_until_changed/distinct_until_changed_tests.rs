@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::HasTimestamp;
 use fluxion_stream::prelude::*;
@@ -12,6 +13,59 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
     test_data::{person_alice, person_bob, person_charlie, TestData},
 };
+
+#[tokio::test]
+async fn test_distinct_until_changed_alternating() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut distinct = stream.distinct_until_changed();
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner(),
+        person_alice()
+    );
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner(),
+        person_bob()
+    );
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner(),
+        person_alice()
+    );
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner(),
+        person_bob()
+    );
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner(),
+        person_alice()
+    );
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_distinct_until_changed_basic() -> anyhow::Result<()> {
@@ -128,92 +182,6 @@ async fn test_distinct_until_changed_boolean_toggle() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_many_duplicates() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut distinct = stream.distinct_until_changed();
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    for _ in 0..100 {
-        tx.unbounded_send(Sequenced::new(person_alice()))?;
-    }
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        person_alice()
-    );
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        person_bob()
-    );
-    assert_no_element_emitted(&mut distinct, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_distinct_until_changed_alternating() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut distinct = stream.distinct_until_changed();
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        person_alice()
-    );
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        person_bob()
-    );
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        person_alice()
-    );
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        person_bob()
-    );
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        person_alice()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_distinct_until_changed_different_types() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
@@ -267,6 +235,21 @@ async fn test_distinct_until_changed_different_types() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
+async fn test_distinct_until_changed_empty_stream() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut distinct = stream.distinct_until_changed();
+
+    // Act
+    drop(tx);
+
+    // Assert
+    assert_stream_ended(&mut distinct, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_distinct_until_changed_fresh_timestamps() -> anyhow::Result<()> {
     use std::time::Duration;
 
@@ -298,6 +281,63 @@ async fn test_distinct_until_changed_fresh_timestamps() -> anyhow::Result<()> {
         ts2 > ts1,
         "Expected fresh timestamp on distinct value emission"
     );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_distinct_until_changed_many_duplicates() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut distinct = stream.distinct_until_changed();
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    for _ in 0..100 {
+        tx.unbounded_send(Sequenced::new(person_alice()))?;
+    }
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner(),
+        person_alice()
+    );
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner(),
+        person_bob()
+    );
+    assert_no_element_emitted(&mut distinct, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_distinct_until_changed_single_value() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut distinct = stream.distinct_until_changed();
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner(),
+        person_alice()
+    );
+
+    drop(tx);
+    assert_stream_ended(&mut distinct, 100).await;
 
     Ok(())
 }
@@ -360,45 +400,6 @@ async fn test_distinct_until_changed_with_filter_ordered() -> anyhow::Result<()>
             .into_inner(),
         animal_dog()
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_distinct_until_changed_empty_stream() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut distinct = stream.distinct_until_changed();
-
-    // Act
-    drop(tx);
-
-    // Assert
-    assert_stream_ended(&mut distinct, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_distinct_until_changed_single_value() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut distinct = stream.distinct_until_changed();
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        person_alice()
-    );
-
-    drop(tx);
-    assert_stream_ended(&mut distinct, 100).await;
 
     Ok(())
 }

@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem, SubjectError};
 use fluxion_stream::prelude::*;
@@ -20,6 +21,175 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
     Arc,
 };
+
+#[tokio::test]
+async fn drop_closes_subject_and_cancels_task() {
+    // Arrange
+    let (tx, rx) = test_channel::<Sequenced<TestData>>();
+    let source = rx;
+
+    let shared = source.share();
+    let mut sub = shared.subscribe().unwrap();
+
+    // Drop the shared (should close subject)
+    drop(shared);
+
+    // Try to send - should work (sender not connected to shared)
+    let _ = tx.unbounded_send(Sequenced::new(person_diane()));
+
+    // Subscriber should complete (subject closed)
+    assert_stream_ended(&mut sub, 500).await;
+}
+
+#[tokio::test]
+async fn each_subscriber_can_chain_independently() {
+    // Arrange
+    let (tx, rx) = test_channel::<Sequenced<TestData>>();
+    let source = rx;
+
+    let shared = source.share();
+
+    // Each subscriber chains differently
+    // Filter: only people older than 30
+    let mut filtered = shared
+        .subscribe()
+        .unwrap()
+        .filter_ordered(|data| matches!(data, TestData::Person(p) if p.age > 30));
+
+    // Map: add 10 years to age
+    let mut mapped = shared.subscribe().unwrap().map_ordered(|data| {
+        let updated = match data.into_inner() {
+            TestData::Person(p) => TestData::Person(Person::new(p.name, p.age + 10)),
+            other => other,
+        };
+        Sequenced::new(updated)
+    });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice())).unwrap(); // Alice(25): filtered out, mapped to 35
+    tx.unbounded_send(Sequenced::new(person_charlie())).unwrap(); // Charlie(35): passes filter, mapped to 45
+
+    // Assert - filtered subscriber only sees Charlie (age > 30)
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut filtered, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Charlie" && p.age == 35
+    ));
+
+    // Assert - mapped subscriber sees both with +10 years
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut mapped, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Alice" && p.age == 35
+    ));
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut mapped, 500).await)).into_inner(),
+        TestData::Person(ref p) if p.name == "Charlie" && p.age == 45
+    ));
+}
+
+#[tokio::test]
+async fn empty_source_stream_completes_subscribers_immediately() {
+    // Arrange
+    let (tx, rx) = test_channel::<Sequenced<TestData>>();
+    drop(tx); // Source completes immediately with no items
+
+    let source = rx;
+    let shared = source.share();
+
+    // Subscribe after source is already closed
+    let mut sub = shared.subscribe().unwrap();
+
+    // Assert - subscriber completes without receiving any items
+    assert_stream_ended(&mut sub, 500).await;
+}
+
+#[tokio::test]
+async fn high_subscriber_count_broadcasts_correctly() {
+    // Arrange
+    let (tx, rx) = test_channel::<Sequenced<TestData>>();
+    let source = rx;
+
+    let shared = source.share();
+
+    // Create many subscribers
+    const SUBSCRIBER_COUNT: usize = 50;
+    let mut subscribers: Vec<_> = (0..SUBSCRIBER_COUNT)
+        .map(|_| shared.subscribe().unwrap())
+        .collect();
+
+    // Act - send items
+    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+
+    // Assert - all subscribers receive both items
+    for (i, sub) in subscribers.iter_mut().enumerate() {
+        let first = unwrap_value(Some(unwrap_stream(sub, 500).await)).into_inner();
+        assert_eq!(
+            first,
+            person_alice(),
+            "Subscriber {i} did not receive Alice"
+        );
+
+        let second = unwrap_value(Some(unwrap_stream(sub, 500).await)).into_inner();
+        assert_eq!(second, person_bob(), "Subscriber {i} did not receive Bob");
+    }
+
+    // Verify subscriber count
+    assert_eq!(shared.subscriber_count(), SUBSCRIBER_COUNT);
+}
+
+#[tokio::test]
+async fn is_closed_reflects_state() {
+    // Arrange
+    let (tx, rx) = test_channel::<Sequenced<TestData>>();
+    let source = rx;
+
+    let shared = source.share();
+    let mut sub = shared.subscribe().unwrap();
+
+    // Assert - initially open
+    assert!(!shared.is_closed());
+
+    // Act - complete the source
+    drop(tx);
+
+    // Wait for stream to close by checking subscriber completes
+    assert_stream_ended(&mut sub, 500).await;
+
+    // Assert - now closed
+    assert!(shared.is_closed());
+}
+
+#[tokio::test]
+async fn late_subscriber_does_not_receive_past_items() {
+    // Arrange
+    let (tx, rx) = test_channel::<Sequenced<TestData>>();
+    let source = rx;
+
+    let shared = source.share();
+
+    // Need an initial subscriber to consume items, otherwise they're buffered
+    let mut _consumer = shared.subscribe().unwrap();
+
+    // Send before late subscriber subscribes
+    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+
+    // Consume items to ensure they're processed
+    let _ = unwrap_stream(&mut _consumer, 500).await;
+    let _ = unwrap_stream(&mut _consumer, 500).await;
+
+    // Late subscriber
+    let mut late_sub = shared.subscribe().unwrap();
+
+    // Send after subscribing
+    tx.unbounded_send(Sequenced::new(person_charlie())).unwrap();
+
+    // Assert - late subscriber only sees Charlie
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut late_sub, 500).await)).into_inner(),
+        person_charlie()
+    );
+}
 
 #[tokio::test]
 async fn share_broadcasts_to_multiple_subscribers() {
@@ -96,154 +266,6 @@ async fn share_propagates_errors_to_all_subscribers() {
 }
 
 #[tokio::test]
-async fn late_subscriber_does_not_receive_past_items() {
-    // Arrange
-    let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    let source = rx;
-
-    let shared = source.share();
-
-    // Need an initial subscriber to consume items, otherwise they're buffered
-    let mut _consumer = shared.subscribe().unwrap();
-
-    // Send before late subscriber subscribes
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
-    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
-
-    // Consume items to ensure they're processed
-    let _ = unwrap_stream(&mut _consumer, 500).await;
-    let _ = unwrap_stream(&mut _consumer, 500).await;
-
-    // Late subscriber
-    let mut late_sub = shared.subscribe().unwrap();
-
-    // Send after subscribing
-    tx.unbounded_send(Sequenced::new(person_charlie())).unwrap();
-
-    // Assert - late subscriber only sees Charlie
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut late_sub, 500).await)).into_inner(),
-        person_charlie()
-    );
-}
-
-#[tokio::test]
-async fn subscriber_count_tracks_active_subscribers() {
-    // Arrange
-    let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    let source = rx;
-
-    let shared = source.share();
-
-    // Assert - no subscribers initially
-    assert_eq!(shared.subscriber_count(), 0);
-
-    // Add subscribers
-    let mut sub1 = shared.subscribe().unwrap();
-    assert_eq!(shared.subscriber_count(), 1);
-
-    let sub2 = shared.subscribe().unwrap();
-    assert_eq!(shared.subscriber_count(), 2);
-
-    // Drop one subscriber and send to trigger cleanup
-    drop(sub2);
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
-
-    // Consume to trigger cleanup
-    let _ = unwrap_stream(&mut sub1, 500).await;
-
-    // Count decreases after cleanup
-    assert_eq!(shared.subscriber_count(), 1);
-}
-
-#[tokio::test]
-async fn is_closed_reflects_state() {
-    // Arrange
-    let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    let source = rx;
-
-    let shared = source.share();
-    let mut sub = shared.subscribe().unwrap();
-
-    // Assert - initially open
-    assert!(!shared.is_closed());
-
-    // Act - complete the source
-    drop(tx);
-
-    // Wait for stream to close by checking subscriber completes
-    assert_stream_ended(&mut sub, 500).await;
-
-    // Assert - now closed
-    assert!(shared.is_closed());
-}
-
-#[tokio::test]
-async fn subscribe_after_close_returns_error() {
-    // Arrange
-    let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    let source = rx;
-
-    let shared = source.share();
-    let mut sub = shared.subscribe().unwrap();
-
-    // Close by dropping sender and wait for it to propagate
-    drop(tx);
-    assert_stream_ended(&mut sub, 500).await;
-
-    // Act
-    let result = shared.subscribe();
-
-    // Assert
-    assert!(matches!(result, Err(SubjectError::Closed)));
-}
-
-#[tokio::test]
-async fn each_subscriber_can_chain_independently() {
-    // Arrange
-    let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    let source = rx;
-
-    let shared = source.share();
-
-    // Each subscriber chains differently
-    // Filter: only people older than 30
-    let mut filtered = shared
-        .subscribe()
-        .unwrap()
-        .filter_ordered(|data| matches!(data, TestData::Person(p) if p.age > 30));
-
-    // Map: add 10 years to age
-    let mut mapped = shared.subscribe().unwrap().map_ordered(|data| {
-        let updated = match data.into_inner() {
-            TestData::Person(p) => TestData::Person(Person::new(p.name, p.age + 10)),
-            other => other,
-        };
-        Sequenced::new(updated)
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap(); // Alice(25): filtered out, mapped to 35
-    tx.unbounded_send(Sequenced::new(person_charlie())).unwrap(); // Charlie(35): passes filter, mapped to 45
-
-    // Assert - filtered subscriber only sees Charlie (age > 30)
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut filtered, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Charlie" && p.age == 35
-    ));
-
-    // Assert - mapped subscriber sees both with +10 years
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut mapped, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Alice" && p.age == 35
-    ));
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut mapped, 500).await)).into_inner(),
-        TestData::Person(ref p) if p.name == "Charlie" && p.age == 45
-    ));
-}
-
-#[tokio::test]
 async fn source_operators_run_once_per_emission() {
     // Arrange
     let call_count = Arc::new(AtomicUsize::new(0));
@@ -281,7 +303,7 @@ async fn source_operators_run_once_per_emission() {
 }
 
 #[tokio::test]
-async fn drop_closes_subject_and_cancels_task() {
+async fn subscribe_after_close_returns_error() {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;
@@ -289,30 +311,44 @@ async fn drop_closes_subject_and_cancels_task() {
     let shared = source.share();
     let mut sub = shared.subscribe().unwrap();
 
-    // Drop the shared (should close subject)
-    drop(shared);
-
-    // Try to send - should work (sender not connected to shared)
-    let _ = tx.unbounded_send(Sequenced::new(person_diane()));
-
-    // Subscriber should complete (subject closed)
+    // Close by dropping sender and wait for it to propagate
+    drop(tx);
     assert_stream_ended(&mut sub, 500).await;
+
+    // Act
+    let result = shared.subscribe();
+
+    // Assert
+    assert!(matches!(result, Err(SubjectError::Closed)));
 }
 
 #[tokio::test]
-async fn empty_source_stream_completes_subscribers_immediately() {
+async fn subscriber_count_tracks_active_subscribers() {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    drop(tx); // Source completes immediately with no items
-
     let source = rx;
+
     let shared = source.share();
 
-    // Subscribe after source is already closed
-    let mut sub = shared.subscribe().unwrap();
+    // Assert - no subscribers initially
+    assert_eq!(shared.subscriber_count(), 0);
 
-    // Assert - subscriber completes without receiving any items
-    assert_stream_ended(&mut sub, 500).await;
+    // Add subscribers
+    let mut sub1 = shared.subscribe().unwrap();
+    assert_eq!(shared.subscriber_count(), 1);
+
+    let sub2 = shared.subscribe().unwrap();
+    assert_eq!(shared.subscriber_count(), 2);
+
+    // Drop one subscriber and send to trigger cleanup
+    drop(sub2);
+    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+
+    // Consume to trigger cleanup
+    let _ = unwrap_stream(&mut sub1, 500).await;
+
+    // Count decreases after cleanup
+    assert_eq!(shared.subscriber_count(), 1);
 }
 
 #[tokio::test]
@@ -357,39 +393,4 @@ async fn subscriber_dropped_mid_stream_does_not_affect_others() {
         unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
         person_charlie()
     );
-}
-
-#[tokio::test]
-async fn high_subscriber_count_broadcasts_correctly() {
-    // Arrange
-    let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    let source = rx;
-
-    let shared = source.share();
-
-    // Create many subscribers
-    const SUBSCRIBER_COUNT: usize = 50;
-    let mut subscribers: Vec<_> = (0..SUBSCRIBER_COUNT)
-        .map(|_| shared.subscribe().unwrap())
-        .collect();
-
-    // Act - send items
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
-    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
-
-    // Assert - all subscribers receive both items
-    for (i, sub) in subscribers.iter_mut().enumerate() {
-        let first = unwrap_value(Some(unwrap_stream(sub, 500).await)).into_inner();
-        assert_eq!(
-            first,
-            person_alice(),
-            "Subscriber {i} did not receive Alice"
-        );
-
-        let second = unwrap_value(Some(unwrap_stream(sub, 500).await)).into_inner();
-        assert_eq!(second, person_bob(), "Subscriber {i} did not receive Bob");
-    }
-
-    // Verify subscriber count
-    assert_eq!(shared.subscriber_count(), SUBSCRIBER_COUNT);
 }

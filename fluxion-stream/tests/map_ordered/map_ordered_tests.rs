@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_stream::combine_with_previous::CombineWithPreviousExt;
 use fluxion_stream::prelude::*;
@@ -44,6 +45,231 @@ async fn test_map_ordered_basic_transformation() -> anyhow::Result<()> {
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
         "Previous: Some(\"Person[name=Bob, age=30]\"), Current: Person[name=Charlie, age=35]"
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_ordered_boolean_logic() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
+        // Returns true if age increased from previous
+        let current_age = match &stream_item.current.value {
+            TestData::Person(p) => p.age,
+            _ => 0,
+        };
+        Sequenced::new(stream_item.previous.as_ref().is_some_and(|prev| {
+            if let TestData::Person(p) = &prev.value {
+                current_age > p.age
+            } else {
+                false
+            }
+        }))
+    });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    // Assert
+    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    // Assert
+    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    // Assert
+    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    // Assert
+    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    // Assert
+    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_ordered_empty_stream() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream
+        .combine_with_previous()
+        .map_ordered(|stream_item| Sequenced::new(stream_item.current.value.to_string()));
+
+    // Act
+    drop(tx); // Close the stream
+
+    // Assert
+    assert_stream_ended(&mut result, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_ordered_extract_age_difference() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream
+        .combine_with_previous()
+        .map_ordered(|stream_item| -> Sequenced<i32> {
+            let current_age = match &stream_item.current.value {
+                TestData::Person(p) => p.age as i32,
+                _ => 0,
+            };
+            let previous_age = stream_item
+                .previous
+                .as_ref()
+                .and_then(|prev| match &prev.value {
+                    TestData::Person(p) => Some(p.age as i32),
+                    _ => None,
+                });
+            Sequenced::new(current_age - previous_age.unwrap_or(current_age))
+        });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        0
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        5
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        -2
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        7
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_ordered_multiple_transformations() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
+        // First transformation: extract age
+        Sequenced::new(match &stream_item.current.value {
+            TestData::Person(p) => p.age,
+            _ => 0,
+        })
+    });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        25
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        30
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        35
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_ordered_preserves_ordering() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
+        // Extract name from current
+        Sequenced::new(match &stream_item.current.value {
+            TestData::Person(p) => p.name.clone(),
+            _ => String::from("Unknown"),
+        })
+    });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        "Alice"
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        "Bob"
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        "Charlie"
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        "Dave"
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_ordered_single_value() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream
+        .combine_with_previous()
+        .map_ordered(|stream_item| Sequenced::new(stream_item.current.value.to_string()));
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        "Person[name=Alice, age=25]"
     );
 
     Ok(())
@@ -122,184 +348,6 @@ async fn test_map_ordered_to_struct() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_extract_age_difference() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream
-        .combine_with_previous()
-        .map_ordered(|stream_item| -> Sequenced<i32> {
-            let current_age = match &stream_item.current.value {
-                TestData::Person(p) => p.age as i32,
-                _ => 0,
-            };
-            let previous_age = stream_item
-                .previous
-                .as_ref()
-                .and_then(|prev| match &prev.value {
-                    TestData::Person(p) => Some(p.age as i32),
-                    _ => None,
-                });
-            Sequenced::new(current_age - previous_age.unwrap_or(current_age))
-        });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        0
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        5
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        -2
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        7
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_map_ordered_single_value() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream
-        .combine_with_previous()
-        .map_ordered(|stream_item| Sequenced::new(stream_item.current.value.to_string()));
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        "Person[name=Alice, age=25]"
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_map_ordered_empty_stream() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream
-        .combine_with_previous()
-        .map_ordered(|stream_item| Sequenced::new(stream_item.current.value.to_string()));
-
-    // Act
-    drop(tx); // Close the stream
-
-    // Assert
-    assert_stream_ended(&mut result, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_map_ordered_preserves_ordering() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
-        // Extract name from current
-        Sequenced::new(match &stream_item.current.value {
-            TestData::Person(p) => p.name.clone(),
-            _ => String::from("Unknown"),
-        })
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        "Alice"
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        "Bob"
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        "Charlie"
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        "Dave"
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_map_ordered_multiple_transformations() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
-        // First transformation: extract age
-        Sequenced::new(match &stream_item.current.value {
-            TestData::Person(p) => p.age,
-            _ => 0,
-        })
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        25
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        30
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        35
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_map_ordered_with_complex_closure() -> anyhow::Result<()> {
     // Arrange
     #[derive(Debug, PartialEq, Clone, Ord, PartialOrd, Eq)]
@@ -372,53 +420,6 @@ async fn test_map_ordered_with_complex_closure() -> anyhow::Result<()> {
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
         PersonSummary::new(String::from("Bob"), "adult", false)
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_map_ordered_boolean_logic() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
-        // Returns true if age increased from previous
-        let current_age = match &stream_item.current.value {
-            TestData::Person(p) => p.age,
-            _ => 0,
-        };
-        Sequenced::new(stream_item.previous.as_ref().is_some_and(|prev| {
-            if let TestData::Person(p) = &prev.value {
-                current_age > p.age
-            } else {
-                false
-            }
-        }))
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    // Assert
-    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    // Assert
-    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    // Assert
-    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    // Assert
-    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    // Assert
-    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
 
     Ok(())
 }

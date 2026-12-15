@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_test_utils::helpers::{
@@ -18,13 +19,38 @@ async fn test_assert_no_element_emitted() {
 }
 
 #[tokio::test]
-#[should_panic = "Timeout: No item received within 100 ms"]
-async fn test_unwrap_stream_timeout() {
+#[should_panic = "Expected stream to end but it returned a value"]
+async fn test_assert_stream_ended_returns_value() {
+    // Arrange
+    let (tx, mut stream) = test_channel::<i32>();
+
+    // Act
+    tx.unbounded_send(42).unwrap();
+
+    // Assert
+    assert_stream_ended(&mut stream, 500).await;
+}
+
+#[tokio::test]
+async fn test_assert_stream_ended_success() {
+    // Arrange
+    let (tx, mut stream) = test_channel::<i32>();
+
+    // Act
+    drop(tx);
+
+    // Assert
+    assert_stream_ended(&mut stream, 500).await;
+}
+
+#[tokio::test]
+#[should_panic = "Timeout: Stream did not end within 100 ms"]
+async fn test_assert_stream_ended_timeout() {
     // Arrange
     let (_tx, mut stream) = test_channel::<i32>();
 
     // Act & Assert
-    unwrap_stream(&mut stream, 100).await;
+    assert_stream_ended(&mut stream, 100).await;
 }
 
 #[tokio::test]
@@ -57,36 +83,11 @@ async fn test_unwrap_stream_error_injected() {
 }
 
 #[tokio::test]
-async fn test_assert_stream_ended_success() {
-    // Arrange
-    let (tx, mut stream) = test_channel::<i32>();
-
-    // Act
-    drop(tx);
-
-    // Assert
-    assert_stream_ended(&mut stream, 500).await;
-}
-
-#[tokio::test]
-#[should_panic = "Expected stream to end but it returned a value"]
-async fn test_assert_stream_ended_returns_value() {
-    // Arrange
-    let (tx, mut stream) = test_channel::<i32>();
-
-    // Act
-    tx.unbounded_send(42).unwrap();
-
-    // Assert
-    assert_stream_ended(&mut stream, 500).await;
-}
-
-#[tokio::test]
-#[should_panic = "Timeout: Stream did not end within 100 ms"]
-async fn test_assert_stream_ended_timeout() {
+#[should_panic = "Timeout: No item received within 100 ms"]
+async fn test_unwrap_stream_timeout() {
     // Arrange
     let (_tx, mut stream) = test_channel::<i32>();
 
     // Act & Assert
-    assert_stream_ended(&mut stream, 100).await;
+    unwrap_stream(&mut stream, 100).await;
 }

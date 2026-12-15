@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::{FluxionError, StreamItem};
@@ -11,140 +12,6 @@ use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{person_alice, person_bob, TestData};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
-
-#[tokio::test]
-async fn test_tap_after_filter_ordered_with_errors() -> anyhow::Result<()> {
-    // Arrange
-    let counter = Arc::new(AtomicUsize::new(0));
-    let counter_clone = counter.clone();
-
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let mut result = stream
-        .filter_ordered(|item| matches!(item, TestData::Person(_)))
-        .tap(move |_| {
-            counter_clone.fetch_add(1, Ordering::SeqCst);
-        });
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &person_alice()
-    );
-
-    // Act
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &person_bob()
-    );
-
-    assert_eq!(counter.load(Ordering::SeqCst), 2);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_tap_before_filter_ordered_with_errors() -> anyhow::Result<()> {
-    // Arrange
-    let counter = Arc::new(AtomicUsize::new(0));
-    let counter_clone = counter.clone();
-
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let mut result = stream
-        .tap(move |_| {
-            counter_clone.fetch_add(1, Ordering::SeqCst);
-        })
-        .filter_ordered(|item| matches!(item, TestData::Person(_)));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &person_alice()
-    );
-
-    // Act
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &person_bob()
-    );
-
-    assert_eq!(counter.load(Ordering::SeqCst), 2);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_tap_with_map_ordered_and_errors() -> anyhow::Result<()> {
-    // Arrange
-    let observed = Arc::new(Mutex::new(Vec::new()));
-    let observed_clone = observed.clone();
-
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let mut result = stream
-        .tap(move |value| {
-            observed_clone.lock().push(value.clone());
-        })
-        .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
-                TestData::Person(p) => TestData::Person(Person {
-                    name: format!("Mapped: {}", p.name),
-                    ..p
-                }),
-                other => other,
-            })
-        });
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-
-    // Assert
-    assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        TestData::Person(p) if p.name.starts_with("Mapped: ")
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
-        StreamItem::Error(_)
-    ));
-
-    assert_eq!(*observed.lock(), [person_alice()]);
-
-    Ok(())
-}
 
 #[tokio::test]
 async fn test_chained_taps_with_errors() -> anyhow::Result<()> {
@@ -247,6 +114,96 @@ async fn test_complex_pipeline_with_multiple_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
+async fn test_tap_after_filter_ordered_with_errors() -> anyhow::Result<()> {
+    // Arrange
+    let counter = Arc::new(AtomicUsize::new(0));
+    let counter_clone = counter.clone();
+
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let mut result = stream
+        .filter_ordered(|item| matches!(item, TestData::Person(_)))
+        .tap(move |_| {
+            counter_clone.fetch_add(1, Ordering::SeqCst);
+        });
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &person_alice()
+    );
+
+    // Act
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 500).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &person_bob()
+    );
+
+    assert_eq!(counter.load(Ordering::SeqCst), 2);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_tap_before_filter_ordered_with_errors() -> anyhow::Result<()> {
+    // Arrange
+    let counter = Arc::new(AtomicUsize::new(0));
+    let counter_clone = counter.clone();
+
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let mut result = stream
+        .tap(move |_| {
+            counter_clone.fetch_add(1, Ordering::SeqCst);
+        })
+        .filter_ordered(|item| matches!(item, TestData::Person(_)));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &person_alice()
+    );
+
+    // Act
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 500).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &person_bob()
+    );
+
+    assert_eq!(counter.load(Ordering::SeqCst), 2);
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_tap_error_preserves_through_composition() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -261,6 +218,50 @@ async fn test_tap_error_preserves_through_composition() -> anyhow::Result<()> {
         unwrap_stream(&mut result, 500).await,
         StreamItem::Error(e) if e.to_string().contains(error_message)
     ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_tap_with_map_ordered_and_errors() -> anyhow::Result<()> {
+    // Arrange
+    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observed_clone = observed.clone();
+
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let mut result = stream
+        .tap(move |value| {
+            observed_clone.lock().push(value.clone());
+        })
+        .map_ordered(|item: Sequenced<TestData>| {
+            Sequenced::new(match item.value {
+                TestData::Person(p) => TestData::Person(Person {
+                    name: format!("Mapped: {}", p.name),
+                    ..p
+                }),
+                other => other,
+            })
+        });
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
+    // Assert
+    assert!(matches!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        TestData::Person(p) if p.name.starts_with("Mapped: ")
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 500).await,
+        StreamItem::Error(_)
+    ));
+
+    assert_eq!(*observed.lock(), [person_alice()]);
 
     Ok(())
 }

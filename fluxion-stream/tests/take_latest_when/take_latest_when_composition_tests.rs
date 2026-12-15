@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::Timestamped;
 use fluxion_stream::prelude::*;
@@ -73,6 +74,42 @@ async fn test_combine_latest_take_latest_when() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
+async fn test_filter_ordered_take_latest_when() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_rx) = test_channel::<Sequenced<TestData>>();
+
+    let mut stream = source_rx
+        .filter_ordered(|test_data| matches!(test_data, TestData::Person(_)))
+        .take_latest_when(filter_rx, FILTER);
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        person_bob()
+    );
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    source_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        person_charlie()
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_ordered_merge_take_latest_when() -> anyhow::Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
@@ -125,42 +162,6 @@ async fn test_ordered_merge_take_latest_when() -> anyhow::Result<()> {
 
     // Assert
     assert_no_element_emitted(&mut composed, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_filter_ordered_take_latest_when() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_rx) = test_channel::<Sequenced<TestData>>();
-
-    let mut stream = source_rx
-        .filter_ordered(|test_data| matches!(test_data, TestData::Person(_)))
-        .take_latest_when(filter_rx, FILTER);
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
-        person_bob()
-    );
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    source_tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
-        person_charlie()
-    );
 
     Ok(())
 }

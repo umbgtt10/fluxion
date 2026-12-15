@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{HasTimestamp, Timestamped};
 use fluxion_stream::with_latest_from::WithLatestFromExt;
@@ -60,6 +61,115 @@ async fn test_with_latest_from_basic() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
+async fn test_with_latest_from_both_streams_close_before_emission() -> anyhow::Result<()> {
+    // Arrange
+    let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
+    let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result = animal_stream.with_latest_from(person_stream, result_selector);
+
+    // Act
+    drop(animal_tx);
+    drop(person_tx);
+
+    // Assert
+    assert_stream_ended(&mut result, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_with_latest_from_custom_selector() -> anyhow::Result<()> {
+    // Arrange
+    let (animal_tx, animal_stream) = test_channel();
+    let (person_tx, person_stream) = test_channel();
+
+    let custom_selector = |state: &CombinedState<TestData, u64>| {
+        let description = format!("{:?}", state.values()[0]);
+        TestWrapper::new(description, state.timestamp())
+    };
+
+    let mut result = animal_stream.with_latest_from(person_stream, custom_selector);
+
+    // Act
+    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+
+    // Assert
+    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+        .value()
+        .contains("Cat"));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_with_latest_from_large_number_of_emissions() -> anyhow::Result<()> {
+    // Arrange
+    let (animal_tx, animal_stream) = test_channel();
+    let (person_tx, person_stream) = test_channel();
+
+    let mut result = animal_stream.with_latest_from(person_stream, result_selector);
+
+    // Act
+    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    for i in 0..100 {
+        animal_tx.unbounded_send(Sequenced::new(animal(format!("Animal{}", i), 4)))?;
+    }
+
+    // Assert
+    for i in 0..100 {
+        let element = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+        assert_eq!(element.clone().into_inner().values()[1], person_alice());
+        if let TestData::Animal(ref animal) = element.clone().into_inner().values()[0] {
+            assert_eq!(animal.species, format!("Animal{}", i));
+        } else {
+            panic!("Expected Animal");
+        }
+    }
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_with_latest_from_multiple_concurrent_streams() -> anyhow::Result<()> {
+    // Arrange
+    let (animal_tx1, animal_stream1) = test_channel();
+    let (person_tx1, person_stream1) = test_channel();
+    let (animal_tx2, animal_stream2) = test_channel();
+    let (person_tx2, person_stream2) = test_channel();
+
+    let stream1 = animal_stream1.with_latest_from(person_stream1, result_selector);
+    let stream2 = animal_stream2.with_latest_from(person_stream2, result_selector);
+
+    let mut stream1 = stream1;
+    let mut stream2 = stream2;
+
+    // Act
+    person_tx1.unbounded_send(Sequenced::new(person_alice()))?;
+    animal_tx1.unbounded_send(Sequenced::new(animal_cat()))?;
+    person_tx2.unbounded_send(Sequenced::new(person_bob()))?;
+    animal_tx2.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut stream1, 500).await))
+            .into_inner()
+            .values(),
+        &[animal_cat(), person_alice()]
+    );
+
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut stream2, 500).await))
+            .into_inner()
+            .values(),
+        &[animal_dog(), person_bob()]
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_with_latest_from_ordering_preserved() -> anyhow::Result<()> {
     // Arrange
     let (primary_tx, primary_stream) = test_channel();
@@ -94,43 +204,32 @@ async fn test_with_latest_from_ordering_preserved() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_with_latest_from_custom_selector() -> anyhow::Result<()> {
+async fn test_with_latest_from_primary_completes_early() -> anyhow::Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
     let (person_tx, person_stream) = test_channel();
 
-    let custom_selector = |state: &CombinedState<TestData, u64>| {
-        let description = format!("{:?}", state.values()[0]);
-        TestWrapper::new(description, state.timestamp())
-    };
-
-    let mut result = animal_stream.with_latest_from(person_stream, custom_selector);
+    let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_alice()))?;
     animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
 
     // Assert
-    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await))
-        .value()
-        .contains("Cat"));
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_with_latest_from_secondary_emits_first_no_output() -> anyhow::Result<()> {
-    // Arrange
-    let (animal_tx, animal_stream) = test_channel();
-    let (_person_tx, person_stream) = test_channel();
-
-    let mut result = animal_stream.with_latest_from(person_stream, result_selector);
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+            .into_inner()
+            .values(),
+        &[animal_cat(), person_alice()]
+    );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    drop(animal_tx);
+    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    drop(person_tx);
 
     // Assert
-    assert!(result.next().now_or_never().is_none());
+    assert_stream_ended(&mut result, 500).await;
 
     Ok(())
 }
@@ -171,78 +270,18 @@ async fn test_with_latest_from_secondary_completes_early() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_with_latest_from_primary_completes_early() -> anyhow::Result<()> {
+async fn test_with_latest_from_secondary_emits_first_no_output() -> anyhow::Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
-    let (person_tx, person_stream) = test_channel();
+    let (_person_tx, person_stream) = test_channel();
 
     let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
     animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
 
     // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
-            .into_inner()
-            .values(),
-        &[animal_cat(), person_alice()]
-    );
-
-    // Act
-    drop(animal_tx);
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    drop(person_tx);
-
-    // Assert
-    assert_stream_ended(&mut result, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_with_latest_from_large_number_of_emissions() -> anyhow::Result<()> {
-    // Arrange
-    let (animal_tx, animal_stream) = test_channel();
-    let (person_tx, person_stream) = test_channel();
-
-    let mut result = animal_stream.with_latest_from(person_stream, result_selector);
-
-    // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    for i in 0..100 {
-        animal_tx.unbounded_send(Sequenced::new(animal(format!("Animal{}", i), 4)))?;
-    }
-
-    // Assert
-    for i in 0..100 {
-        let element = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
-        assert_eq!(element.clone().into_inner().values()[1], person_alice());
-        if let TestData::Animal(ref animal) = element.clone().into_inner().values()[0] {
-            assert_eq!(animal.species, format!("Animal{}", i));
-        } else {
-            panic!("Expected Animal");
-        }
-    }
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_with_latest_from_both_streams_close_before_emission() -> anyhow::Result<()> {
-    // Arrange
-    let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
-    let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result = animal_stream.with_latest_from(person_stream, result_selector);
-
-    // Act
-    drop(animal_tx);
-    drop(person_tx);
-
-    // Assert
-    assert_stream_ended(&mut result, 500).await;
+    assert!(result.next().now_or_never().is_none());
 
     Ok(())
 }
@@ -275,44 +314,6 @@ async fn test_with_latest_from_secondary_updates_latest() -> anyhow::Result<()> 
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await))
-            .into_inner()
-            .values(),
-        &[animal_dog(), person_bob()]
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_with_latest_from_multiple_concurrent_streams() -> anyhow::Result<()> {
-    // Arrange
-    let (animal_tx1, animal_stream1) = test_channel();
-    let (person_tx1, person_stream1) = test_channel();
-    let (animal_tx2, animal_stream2) = test_channel();
-    let (person_tx2, person_stream2) = test_channel();
-
-    let stream1 = animal_stream1.with_latest_from(person_stream1, result_selector);
-    let stream2 = animal_stream2.with_latest_from(person_stream2, result_selector);
-
-    let mut stream1 = stream1;
-    let mut stream2 = stream2;
-
-    // Act
-    person_tx1.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx1.unbounded_send(Sequenced::new(animal_cat()))?;
-    person_tx2.unbounded_send(Sequenced::new(person_bob()))?;
-    animal_tx2.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream1, 500).await))
-            .into_inner()
-            .values(),
-        &[animal_cat(), person_alice()]
-    );
-
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream2, 500).await))
             .into_inner()
             .values(),
         &[animal_dog(), person_bob()]

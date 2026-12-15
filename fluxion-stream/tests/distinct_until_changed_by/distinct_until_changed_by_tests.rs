@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::HasTimestamp;
 use fluxion_stream::DistinctUntilChangedByExt;
@@ -13,78 +14,21 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_field_comparison() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_alternating() -> anyhow::Result<()> {
     // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
-        (TestData::Person(p1), TestData::Person(p2)) => p1.age == p2.age,
-        _ => false,
-    });
+    let (tx, stream) = test_channel::<Sequenced<i32>>();
+    let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    for i in 0..10 {
+        tx.unbounded_send(Sequenced::new(i % 2))?;
 
-    // Assert
-    let person = unwrap_stream(&mut distinct, 500)
-        .await
-        .unwrap()
-        .into_inner();
-    if let TestData::Person(p) = person {
-        assert_eq!(p.age, 25);
-        assert_eq!(p.name, "Alice");
-    } else {
-        panic!("Expected Person");
-    }
-
-    // Act
-    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
-        "Alice Updated".to_string(),
-        25,
-    ))))?;
-
-    // Assert
-    assert_no_element_emitted(&mut distinct, 100).await;
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    let person = unwrap_stream(&mut distinct, 500)
-        .await
-        .unwrap()
-        .into_inner();
-    if let TestData::Person(p) = person {
-        assert_eq!(p.age, 30);
-    } else {
-        panic!("Expected Person");
-    }
-
-    // Act
-    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
-        "Bob v2".to_string(),
-        30,
-    ))))?;
-
-    // Assert
-    assert_no_element_emitted(&mut distinct, 100).await;
-
-    // Act
-    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
-        "Alice v3".to_string(),
-        25,
-    ))))?;
-
-    // Assert
-    let person = unwrap_stream(&mut distinct, 500)
-        .await
-        .unwrap()
-        .into_inner();
-    if let TestData::Person(p) = person {
-        assert_eq!(p.age, 25);
-        assert_eq!(p.name, "Alice v3");
-    } else {
-        panic!("Expected Person");
+        // Assert
+        let value = unwrap_stream(&mut distinct, 500)
+            .await
+            .unwrap()
+            .into_inner();
+        assert_eq!(value, i % 2);
     }
 
     Ok(())
@@ -185,85 +129,6 @@ async fn test_distinct_until_changed_by_case_insensitive() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_threshold() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    // Only emit if age difference is >= 5 years
-    let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
-        (TestData::Person(p1), TestData::Person(p2)) => (p1.age as i32 - p2.age as i32).abs() < 5,
-        _ => false,
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
-        "Alice".to_string(),
-        20,
-    ))))?;
-    // Assert
-    let person = unwrap_stream(&mut distinct, 500)
-        .await
-        .unwrap()
-        .into_inner();
-    if let TestData::Person(p) = person {
-        assert_eq!(p.age, 20);
-    } else {
-        panic!("Expected Person");
-    }
-
-    // Act
-    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
-        "Bob".to_string(),
-        22,
-    ))))?;
-    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
-        "Carol".to_string(),
-        24,
-    ))))?;
-
-    // Assert
-    assert_no_element_emitted(&mut distinct, 100).await;
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // Age 30
-
-    // Assert
-    let person = unwrap_stream(&mut distinct, 500)
-        .await
-        .unwrap()
-        .into_inner();
-    if let TestData::Person(p) = person {
-        assert_eq!(p.age, 30);
-    } else {
-        panic!("Expected Person");
-    }
-
-    // Act
-    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
-        "Eve".to_string(),
-        33,
-    ))))?;
-
-    // Assert
-    assert_no_element_emitted(&mut distinct, 100).await;
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_diane()))?; // Age 40
-
-    // Assert
-    let person = unwrap_stream(&mut distinct, 500)
-        .await
-        .unwrap()
-        .into_inner();
-    if let TestData::Person(p) = person {
-        assert_eq!(p.age, 40);
-    } else {
-        panic!("Expected Person");
-    }
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_distinct_until_changed_by_custom_logic() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<i32>>();
@@ -339,61 +204,79 @@ async fn test_distinct_until_changed_by_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_single_value() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_field_comparison() -> anyhow::Result<()> {
     // Arrange
-    let (tx, stream) = test_channel::<Sequenced<i32>>();
-    let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
+        (TestData::Person(p1), TestData::Person(p2)) => p1.age == p2.age,
+        _ => false,
+    });
 
     // Act
-    tx.unbounded_send(Sequenced::new(42))?;
-    drop(tx);
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut distinct, 500)
-            .await
-            .unwrap()
-            .into_inner(),
-        42
-    );
-    assert_stream_ended(&mut distinct, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_distinct_until_changed_by_preserves_timestamps() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<i32>>();
-    let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
+    let person = unwrap_stream(&mut distinct, 500)
+        .await
+        .unwrap()
+        .into_inner();
+    if let TestData::Person(p) = person {
+        assert_eq!(p.age, 25);
+        assert_eq!(p.name, "Alice");
+    } else {
+        panic!("Expected Person");
+    }
 
     // Act
-    tx.unbounded_send(Sequenced::with_timestamp(1, 100))?;
-
-    // Assert
-    let first = unwrap_stream(&mut distinct, 500).await.unwrap();
-    assert_eq!(first.timestamp(), 100);
-
-    // Act
-    tx.unbounded_send(Sequenced::with_timestamp(1, 200))?;
+    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
+        "Alice Updated".to_string(),
+        25,
+    ))))?;
 
     // Assert
     assert_no_element_emitted(&mut distinct, 100).await;
 
     // Act
-    tx.unbounded_send(Sequenced::with_timestamp(2, 300))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    let second = unwrap_stream(&mut distinct, 500).await.unwrap();
-    assert_eq!(second.timestamp(), 300);
-    assert_eq!(second.into_inner(), 2);
+    let person = unwrap_stream(&mut distinct, 500)
+        .await
+        .unwrap()
+        .into_inner();
+    if let TestData::Person(p) = person {
+        assert_eq!(p.age, 30);
+    } else {
+        panic!("Expected Person");
+    }
 
     // Act
-    tx.unbounded_send(Sequenced::with_timestamp(3, 400))?;
+    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
+        "Bob v2".to_string(),
+        30,
+    ))))?;
 
     // Assert
-    let third = unwrap_stream(&mut distinct, 500).await.unwrap();
-    assert_eq!(third.timestamp(), 400);
+    assert_no_element_emitted(&mut distinct, 100).await;
+
+    // Act
+    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
+        "Alice v3".to_string(),
+        25,
+    ))))?;
+
+    // Assert
+    let person = unwrap_stream(&mut distinct, 500)
+        .await
+        .unwrap()
+        .into_inner();
+    if let TestData::Person(p) = person {
+        assert_eq!(p.age, 25);
+        assert_eq!(p.name, "Alice v3");
+    } else {
+        panic!("Expected Person");
+    }
 
     Ok(())
 }
@@ -479,21 +362,139 @@ async fn test_distinct_until_changed_by_many_duplicates() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_alternating() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_preserves_timestamps() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<i32>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
 
     // Act
-    for i in 0..10 {
-        tx.unbounded_send(Sequenced::new(i % 2))?;
+    tx.unbounded_send(Sequenced::with_timestamp(1, 100))?;
 
-        // Assert
-        let value = unwrap_stream(&mut distinct, 500)
+    // Assert
+    let first = unwrap_stream(&mut distinct, 500).await.unwrap();
+    assert_eq!(first.timestamp(), 100);
+
+    // Act
+    tx.unbounded_send(Sequenced::with_timestamp(1, 200))?;
+
+    // Assert
+    assert_no_element_emitted(&mut distinct, 100).await;
+
+    // Act
+    tx.unbounded_send(Sequenced::with_timestamp(2, 300))?;
+
+    // Assert
+    let second = unwrap_stream(&mut distinct, 500).await.unwrap();
+    assert_eq!(second.timestamp(), 300);
+    assert_eq!(second.into_inner(), 2);
+
+    // Act
+    tx.unbounded_send(Sequenced::with_timestamp(3, 400))?;
+
+    // Assert
+    let third = unwrap_stream(&mut distinct, 500).await.unwrap();
+    assert_eq!(third.timestamp(), 400);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_distinct_until_changed_by_single_value() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<i32>>();
+    let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(42))?;
+    drop(tx);
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut distinct, 500)
             .await
             .unwrap()
-            .into_inner();
-        assert_eq!(value, i % 2);
+            .into_inner(),
+        42
+    );
+    assert_stream_ended(&mut distinct, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_distinct_until_changed_by_threshold() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    // Only emit if age difference is >= 5 years
+    let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
+        (TestData::Person(p1), TestData::Person(p2)) => (p1.age as i32 - p2.age as i32).abs() < 5,
+        _ => false,
+    });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
+        "Alice".to_string(),
+        20,
+    ))))?;
+    // Assert
+    let person = unwrap_stream(&mut distinct, 500)
+        .await
+        .unwrap()
+        .into_inner();
+    if let TestData::Person(p) = person {
+        assert_eq!(p.age, 20);
+    } else {
+        panic!("Expected Person");
+    }
+
+    // Act
+    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
+        "Bob".to_string(),
+        22,
+    ))))?;
+    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
+        "Carol".to_string(),
+        24,
+    ))))?;
+
+    // Assert
+    assert_no_element_emitted(&mut distinct, 100).await;
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?; // Age 30
+
+    // Assert
+    let person = unwrap_stream(&mut distinct, 500)
+        .await
+        .unwrap()
+        .into_inner();
+    if let TestData::Person(p) = person {
+        assert_eq!(p.age, 30);
+    } else {
+        panic!("Expected Person");
+    }
+
+    // Act
+    tx.unbounded_send(Sequenced::new(TestData::Person(Person::new(
+        "Eve".to_string(),
+        33,
+    ))))?;
+
+    // Assert
+    assert_no_element_emitted(&mut distinct, 100).await;
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_diane()))?; // Age 40
+
+    // Assert
+    let person = unwrap_stream(&mut distinct, 500)
+        .await
+        .unwrap()
+        .into_inner();
+    if let TestData::Person(p) = person {
+        assert_eq!(p.age, 40);
+    } else {
+        panic!("Expected Person");
     }
 
     Ok(())

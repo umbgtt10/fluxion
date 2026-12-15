@@ -1,8 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
-
-use std::time::Duration;
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_stream::PartitionExt;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value};
@@ -11,7 +10,106 @@ use fluxion_test_utils::test_data::{
     animal_bird, animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie,
     person_dave, person_diane, plant_fern, plant_rose, plant_sunflower, TestData,
 };
+use std::time::Duration;
 use tokio::time::sleep;
+
+#[tokio::test]
+async fn test_partition_age_threshold() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel();
+    let (mut over_30, mut under_or_equal_30) = stream.partition(|data| match data {
+        TestData::Person(p) => p.age > 30,
+        _ => false,
+    });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?; // 30 - under or equal
+    tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - over
+    tx.unbounded_send(Sequenced::new(person_diane()))?; // 40 - over
+    tx.unbounded_send(Sequenced::new(person_bob()))?; // 25 - under
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut under_or_equal_30, 500).await)).value,
+        &person_alice()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut over_30, 500).await)).value,
+        &person_charlie()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut over_30, 500).await)).value,
+        &person_diane()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut under_or_equal_30, 500).await)).value,
+        &person_bob()
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_partition_all_to_false() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel();
+    let (mut true_stream, mut false_stream) = stream.partition(|_: &TestData| false);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    drop(tx);
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
+        &person_alice()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
+        &person_bob()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
+        &animal_dog()
+    );
+    assert_stream_ended(&mut false_stream, 500).await;
+    assert_stream_ended(&mut true_stream, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_partition_all_to_true() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel();
+    let (mut true_stream, mut false_stream) = stream.partition(|_: &TestData| true);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    drop(tx);
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
+        &person_alice()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
+        &person_bob()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
+        &animal_dog()
+    );
+    assert_stream_ended(&mut true_stream, 500).await;
+    assert_stream_ended(&mut false_stream, 500).await;
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_partition_basic_predicate() -> anyhow::Result<()> {
@@ -84,156 +182,6 @@ async fn test_partition_by_animal_legs() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_age_threshold() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel();
-    let (mut over_30, mut under_or_equal_30) = stream.partition(|data| match data {
-        TestData::Person(p) => p.age > 30,
-        _ => false,
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // 30 - under or equal
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - over
-    tx.unbounded_send(Sequenced::new(person_diane()))?; // 40 - over
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // 25 - under
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut under_or_equal_30, 500).await)).value,
-        &person_alice()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut over_30, 500).await)).value,
-        &person_charlie()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut over_30, 500).await)).value,
-        &person_diane()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut under_or_equal_30, 500).await)).value,
-        &person_bob()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_partition_empty_stream() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let (mut true_stream, mut false_stream) = stream.partition(|_| true);
-
-    // Act
-    drop(tx); // Close the channel
-
-    // Assert
-    assert_stream_ended(&mut true_stream, 500).await;
-    assert_stream_ended(&mut false_stream, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_partition_all_to_true() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel();
-    let (mut true_stream, mut false_stream) = stream.partition(|_: &TestData| true);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    drop(tx);
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
-        &person_alice()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
-        &person_bob()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
-        &animal_dog()
-    );
-    assert_stream_ended(&mut true_stream, 500).await;
-    assert_stream_ended(&mut false_stream, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_partition_all_to_false() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel();
-    let (mut true_stream, mut false_stream) = stream.partition(|_: &TestData| false);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    drop(tx);
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
-        &person_alice()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
-        &person_bob()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
-        &animal_dog()
-    );
-    assert_stream_ended(&mut false_stream, 500).await;
-    assert_stream_ended(&mut true_stream, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_partition_preserves_temporal_order() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let (mut adults, mut young) = stream.partition(|data| match data {
-        TestData::Person(p) => p.age >= 30,
-        _ => false,
-    });
-
-    // Act
-    tx.unbounded_send((person_bob(), 1).into())?; // age 30, adult, seq 1
-    tx.unbounded_send((person_alice(), 2).into())?; // age 25, young, seq 2
-    tx.unbounded_send((person_charlie(), 3).into())?; // age 35, adult, seq 3
-    tx.unbounded_send((person_dave(), 4).into())?; // age 28, young, seq 4
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
-        person_bob()
-    );
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
-        person_alice()
-    );
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
-        person_charlie()
-    );
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
-        person_dave()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_partition_by_type() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
@@ -276,38 +224,6 @@ async fn test_partition_by_type() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_plant_height_threshold() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel();
-    let height_threshold = 100;
-    let (mut tall_plants, mut short_plants) = stream.partition(move |data| match data {
-        TestData::Plant(p) => p.height >= height_threshold,
-        _ => false,
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(plant_rose()))?; // height 15 - short
-    tx.unbounded_send(Sequenced::new(plant_sunflower()))?; // height 180 - tall
-    tx.unbounded_send(Sequenced::new(plant_fern()))?; // height 150 - tall
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut short_plants, 500).await)).value,
-        &plant_rose()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut tall_plants, 500).await)).value,
-        &plant_sunflower()
-    );
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut tall_plants, 500).await)).value,
-        &plant_fern()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_partition_completes_both_on_close() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
@@ -326,6 +242,78 @@ async fn test_partition_completes_both_on_close() -> anyhow::Result<()> {
     // Both should now be ended
     assert_stream_ended(&mut persons, 500).await;
     assert_stream_ended(&mut non_persons, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_partition_drop_both_streams_gracefully() -> anyhow::Result<()> {
+    // Arrange
+    // This tests that dropping both streams doesn't panic or leak resources
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let (persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
+
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Drop both partition streams - task should be cancelled gracefully
+    drop(persons);
+    drop(non_persons);
+
+    // Give the task time to notice cancellation and clean up
+    sleep(Duration::from_millis(50)).await;
+
+    // Test passes if no panic occurred - resources are cleaned up properly
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_partition_drop_one_stream_early() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel();
+    let (mut persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
+
+    // Drop the non_persons stream immediately
+    drop(non_persons);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(animal_dog()))?; // Goes to dropped stream - should be discarded
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(animal_cat()))?; // Goes to dropped stream - should be discarded
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    drop(tx);
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        &person_alice()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        &person_bob()
+    );
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        &person_charlie()
+    );
+    assert_stream_ended(&mut persons, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_partition_empty_stream() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let (mut true_stream, mut false_stream) = stream.partition(|_| true);
+
+    // Act
+    drop(tx); // Close the channel
+
+    // Assert
+    assert_stream_ended(&mut true_stream, 500).await;
+    assert_stream_ended(&mut false_stream, 500).await;
 
     Ok(())
 }
@@ -368,57 +356,69 @@ async fn test_partition_multiple_types_complex() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_drop_one_stream_early() -> anyhow::Result<()> {
+async fn test_partition_plant_height_threshold() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
-
-    // Drop the non_persons stream immediately
-    drop(non_persons);
+    let height_threshold = 100;
+    let (mut tall_plants, mut short_plants) = stream.partition(move |data| match data {
+        TestData::Plant(p) => p.height >= height_threshold,
+        _ => false,
+    });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?; // Goes to dropped stream - should be discarded
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_cat()))?; // Goes to dropped stream - should be discarded
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    drop(tx);
+    tx.unbounded_send(Sequenced::new(plant_rose()))?; // height 15 - short
+    tx.unbounded_send(Sequenced::new(plant_sunflower()))?; // height 180 - tall
+    tx.unbounded_send(Sequenced::new(plant_fern()))?; // height 150 - tall
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
-        &person_alice()
+        &unwrap_value(Some(unwrap_stream(&mut short_plants, 500).await)).value,
+        &plant_rose()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
-        &person_bob()
+        &unwrap_value(Some(unwrap_stream(&mut tall_plants, 500).await)).value,
+        &plant_sunflower()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
-        &person_charlie()
+        &unwrap_value(Some(unwrap_stream(&mut tall_plants, 500).await)).value,
+        &plant_fern()
     );
-    assert_stream_ended(&mut persons, 500).await;
 
     Ok(())
 }
 
 #[tokio::test]
-async fn test_partition_drop_both_streams_gracefully() -> anyhow::Result<()> {
+async fn test_partition_preserves_temporal_order() -> anyhow::Result<()> {
     // Arrange
-    // This tests that dropping both streams doesn't panic or leak resources
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let (persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let (mut adults, mut young) = stream.partition(|data| match data {
+        TestData::Person(p) => p.age >= 30,
+        _ => false,
+    });
 
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    // Act
+    tx.unbounded_send((person_bob(), 1).into())?; // age 30, adult, seq 1
+    tx.unbounded_send((person_alice(), 2).into())?; // age 25, young, seq 2
+    tx.unbounded_send((person_charlie(), 3).into())?; // age 35, adult, seq 3
+    tx.unbounded_send((person_dave(), 4).into())?; // age 28, young, seq 4
 
-    // Drop both partition streams - task should be cancelled gracefully
-    drop(persons);
-    drop(non_persons);
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
+        person_bob()
+    );
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
+        person_alice()
+    );
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
+        person_charlie()
+    );
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
+        person_dave()
+    );
 
-    // Give the task time to notice cancellation and clean up
-    sleep(Duration::from_millis(50)).await;
-
-    // Test passes if no panic occurred - resources are cleaned up properly
     Ok(())
 }

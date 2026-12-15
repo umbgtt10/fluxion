@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{HasTimestamp, StreamItem};
 use fluxion_stream::ScanOrderedExt;
@@ -11,44 +12,90 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_scan_ordered_count_people() -> anyhow::Result<()> {
+async fn test_scan_ordered_average_age() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut counts = stream.scan_ordered(0, |count: &mut i32, _: &TestData| {
-        *count += 1;
-        *count
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    // Assert
-    let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
-        .await
-        .unwrap();
-    assert_eq!(result.into_inner(), 1);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    // Assert
-    let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
-        .await
-        .unwrap();
-    assert_eq!(result.into_inner(), 2);
+    let mut averages =
+        stream.scan_ordered((0u32, 0u32), |state: &mut (u32, u32), data: &TestData| {
+            if let TestData::Person(p) = data {
+                state.0 += p.age;
+                state.1 += 1;
+            }
+            if state.1 > 0 {
+                state.0 / state.1
+            } else {
+                0
+            }
+        });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(person_alice()))?; // age 25
+    let result = unwrap_value(Some(
+        unwrap_stream::<Sequenced<u32>, _>(&mut averages, 500).await,
+    ));
+
     // Assert
-    let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
-        .await
-        .unwrap();
-    assert_eq!(result.into_inner(), 3);
+    assert_eq!(result.into_inner(), 25);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
+    let result = unwrap_stream(&mut averages, 500).await.unwrap();
+
+    // Assert
+    assert_eq!(result.into_inner(), 27); // (25+30)/2
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
+    let result = unwrap_stream(&mut averages, 500).await.unwrap();
+
+    // Assert
+    assert_eq!(result.into_inner(), 30); // (25+30+35)/3
 
     // Act
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut counts, 100).await;
+    assert_stream_ended(&mut averages, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_scan_ordered_build_roster() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut roster = stream.scan_ordered(String::new(), |acc, data| {
+        if !acc.is_empty() {
+            acc.push_str(", ");
+        }
+        acc.push_str(&data.to_string());
+        acc.clone()
+    });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    let result = unwrap_value(Some(
+        unwrap_stream::<Sequenced<String>, _>(&mut roster, 500).await,
+    ));
+
+    // Assert
+    assert_eq!(result.into_inner(), "Person[name=Alice, age=25]");
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    let result = unwrap_stream(&mut roster, 500).await.unwrap();
+
+    // Assert
+    assert_eq!(
+        result.into_inner(),
+        "Person[name=Alice, age=25], Person[name=Bob, age=30]"
+    );
+
+    // Act
+    drop(tx);
+
+    // Assert
+    assert_stream_ended(&mut roster, 100).await;
 
     Ok(())
 }
@@ -98,48 +145,62 @@ async fn test_scan_ordered_collect_names() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_total_age() -> anyhow::Result<()> {
+async fn test_scan_ordered_count_people() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut total_ages = stream.scan_ordered(0u32, |total, data| {
-        if let TestData::Person(p) = data {
-            *total += p.age;
-        }
-        *total
+
+    let mut counts = stream.scan_ordered(0, |count: &mut i32, _: &TestData| {
+        *count += 1;
+        *count
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // age 25
-    let result = unwrap_value(Some(
-        unwrap_stream::<Sequenced<u32>, _>(&mut total_ages, 500).await,
-    ));
-
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
     // Assert
-    assert_eq!(result.into_inner(), 25);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
-    let result = unwrap_stream::<Sequenced<u32>, _>(&mut total_ages, 500)
+    let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
         .await
         .unwrap();
-
-    // Assert
-    assert_eq!(result.into_inner(), 55);
+    assert_eq!(result.into_inner(), 1);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
-    let result = unwrap_stream::<Sequenced<u32>, _>(&mut total_ages, 500)
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    // Assert
+    let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
         .await
         .unwrap();
+    assert_eq!(result.into_inner(), 2);
 
+    // Act
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
     // Assert
-    assert_eq!(result.into_inner(), 90);
+    let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
+        .await
+        .unwrap();
+    assert_eq!(result.into_inner(), 3);
 
     // Act
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut total_ages, 100).await;
+    assert_stream_ended(&mut counts, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_scan_ordered_empty_stream() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut counts = stream.scan_ordered(0, |count, _| {
+        *count += 1;
+        *count
+    });
+
+    // Act
+    drop(tx);
+
+    // Assert
+    assert_stream_ended::<_, StreamItem<Sequenced<i32>>>(&mut counts, 100).await;
 
     Ok(())
 }
@@ -223,19 +284,60 @@ async fn test_scan_ordered_min_max_age() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_empty_stream() -> anyhow::Result<()> {
+async fn test_scan_ordered_multiple_people() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut counts = stream.scan_ordered(0, |count, _| {
-        *count += 1;
-        *count
+    let mut history = stream.scan_ordered(Vec::<TestData>::new(), |list, data| {
+        list.push(data.clone());
+        list.clone()
     });
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    let result = unwrap_value(Some(
+        unwrap_stream::<Sequenced<Vec<TestData>>, _>(&mut history, 500).await,
+    ));
+
+    // Assert
+    assert_eq!(result.into_inner(), vec![person_alice()]);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    let result = unwrap_stream(&mut history, 500).await.unwrap();
+
+    // Assert
+    assert_eq!(result.into_inner(), vec![person_alice(), person_bob()]);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    let result = unwrap_stream(&mut history, 500).await.unwrap();
+
+    // Assert
+    assert_eq!(
+        result.into_inner(),
+        vec![person_alice(), person_bob(), person_charlie()]
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    let result = unwrap_stream(&mut history, 500).await.unwrap();
+
+    // Assert
+    assert_eq!(
+        result.into_inner(),
+        vec![
+            person_alice(),
+            person_bob(),
+            person_charlie(),
+            person_dave()
+        ]
+    );
 
     // Act
     drop(tx);
 
     // Assert
-    assert_stream_ended::<_, StreamItem<Sequenced<i32>>>(&mut counts, 100).await;
+    assert_stream_ended(&mut history, 100).await;
 
     Ok(())
 }
@@ -303,66 +405,20 @@ async fn test_scan_ordered_timestamp_preservation() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_build_roster() -> anyhow::Result<()> {
+async fn test_scan_ordered_total_age() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut roster = stream.scan_ordered(String::new(), |acc, data| {
-        if !acc.is_empty() {
-            acc.push_str(", ");
+    let mut total_ages = stream.scan_ordered(0u32, |total, data| {
+        if let TestData::Person(p) = data {
+            *total += p.age;
         }
-        acc.push_str(&data.to_string());
-        acc.clone()
+        *total
     });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    let result = unwrap_value(Some(
-        unwrap_stream::<Sequenced<String>, _>(&mut roster, 500).await,
-    ));
-
-    // Assert
-    assert_eq!(result.into_inner(), "Person[name=Alice, age=25]");
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    let result = unwrap_stream(&mut roster, 500).await.unwrap();
-
-    // Assert
-    assert_eq!(
-        result.into_inner(),
-        "Person[name=Alice, age=25], Person[name=Bob, age=30]"
-    );
-
-    // Act
-    drop(tx);
-
-    // Assert
-    assert_stream_ended(&mut roster, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_scan_ordered_average_age() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut averages =
-        stream.scan_ordered((0u32, 0u32), |state: &mut (u32, u32), data: &TestData| {
-            if let TestData::Person(p) = data {
-                state.0 += p.age;
-                state.1 += 1;
-            }
-            if state.1 > 0 {
-                state.0 / state.1
-            } else {
-                0
-            }
-        });
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?; // age 25
     let result = unwrap_value(Some(
-        unwrap_stream::<Sequenced<u32>, _>(&mut averages, 500).await,
+        unwrap_stream::<Sequenced<u32>, _>(&mut total_ages, 500).await,
     ));
 
     // Assert
@@ -370,82 +426,27 @@ async fn test_scan_ordered_average_age() -> anyhow::Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
-    let result = unwrap_stream(&mut averages, 500).await.unwrap();
+    let result = unwrap_stream::<Sequenced<u32>, _>(&mut total_ages, 500)
+        .await
+        .unwrap();
 
     // Assert
-    assert_eq!(result.into_inner(), 27); // (25+30)/2
+    assert_eq!(result.into_inner(), 55);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
-    let result = unwrap_stream(&mut averages, 500).await.unwrap();
+    let result = unwrap_stream::<Sequenced<u32>, _>(&mut total_ages, 500)
+        .await
+        .unwrap();
 
     // Assert
-    assert_eq!(result.into_inner(), 30); // (25+30+35)/3
+    assert_eq!(result.into_inner(), 90);
 
     // Act
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut averages, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_scan_ordered_multiple_people() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut history = stream.scan_ordered(Vec::<TestData>::new(), |list, data| {
-        list.push(data.clone());
-        list.clone()
-    });
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    let result = unwrap_value(Some(
-        unwrap_stream::<Sequenced<Vec<TestData>>, _>(&mut history, 500).await,
-    ));
-
-    // Assert
-    assert_eq!(result.into_inner(), vec![person_alice()]);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    let result = unwrap_stream(&mut history, 500).await.unwrap();
-
-    // Assert
-    assert_eq!(result.into_inner(), vec![person_alice(), person_bob()]);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    let result = unwrap_stream(&mut history, 500).await.unwrap();
-
-    // Assert
-    assert_eq!(
-        result.into_inner(),
-        vec![person_alice(), person_bob(), person_charlie()]
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    let result = unwrap_stream(&mut history, 500).await.unwrap();
-
-    // Assert
-    assert_eq!(
-        result.into_inner(),
-        vec![
-            person_alice(),
-            person_bob(),
-            person_charlie(),
-            person_dave()
-        ]
-    );
-
-    // Act
-    drop(tx);
-
-    // Assert
-    assert_stream_ended(&mut history, 100).await;
+    assert_stream_ended(&mut total_ages, 100).await;
 
     Ok(())
 }

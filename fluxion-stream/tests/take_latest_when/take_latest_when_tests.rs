@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_stream::take_latest_when::TakeLatestWhenExt;
 use fluxion_test_utils::{
@@ -11,433 +12,6 @@ use fluxion_test_utils::{
         person_charlie, person_dave, TestData,
     },
 };
-
-#[tokio::test]
-async fn test_take_latest_when_empty_streams() -> anyhow::Result<()> {
-    // Arrange
-    let filter_fn = |_: &TestData| -> bool { true };
-
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    // Act
-    drop(source_tx);
-    drop(filter_tx);
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Assert
-    assert_stream_ended(&mut result, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_filter_not_satisfied_does_not_emit() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => false,
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_filter_satisfied_emits() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => {
-                panic!(
-                    "Expected the filter stream to emit an Animal value. But it emitted: {filter_val:?} instead!"
-                );
-            }
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_alice()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_multiple_emissions_filter_satisfied() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => panic!(
-                "Expected the filter stream to emit an Animal value. But it emitted: {filter_val:?} instead!",
-            ),
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    let first_item = unwrap_stream(&mut result, 500).await.unwrap();
-    assert_eq!(first_item.value, person_alice());
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_bob()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_multiple_emissions_filter_not_satisfied() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => panic!(
-                "Expected the filter stream to emit an Animal value. But it emitted: {filter_val:?} instead!",
-            ),
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_charlie()
-    );
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    source_tx.unbounded_send(Sequenced::new(person_dave()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_filter_toggle_emissions() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => panic!(
-                "Expected the filter stream to emit an Animal value. But it emitted: {filter_val:?} instead!",
-            ),
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_alice()
-    );
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_bob()
-    );
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_charlie()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_filter_stream_closes_no_further_emits() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => false,
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_alice()
-    );
-
-    // Act
-    drop(filter_tx);
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_source_publishes_before_filter() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => false,
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_alice()
-    );
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_bob()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_multiple_source_updates_while_filter_false() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => false,
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_dave()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_dave()
-    );
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person_alice()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_latest_when_buffer_does_not_grow_unbounded() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let filter_fn = |filter_val: &TestData| -> bool {
-        match filter_val {
-            TestData::Animal(animal) => animal.legs > 5,
-            _ => false,
-        }
-    };
-
-    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    for i in 0u32..10000u32 {
-        source_tx.unbounded_send(Sequenced::new(person(format!("Person{i}"), i)))?;
-    }
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person(String::from("Person9999"), 9999u32)
-    );
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    for i in 10000u32..20000u32 {
-        source_tx.unbounded_send(Sequenced::new(person(format!("Person{i}"), i)))?;
-    }
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
-        person(String::from("Person19999"), 19999u32)
-    );
-    assert_no_element_emitted(&mut result, 100).await;
-
-    Ok(())
-}
 
 #[tokio::test]
 async fn test_take_latest_when_boundary_empty_string_zero_values() -> anyhow::Result<()> {
@@ -527,6 +101,107 @@ async fn test_take_latest_when_boundary_maximum_concurrent_streams() -> anyhow::
 }
 
 #[tokio::test]
+async fn test_take_latest_when_buffer_does_not_grow_unbounded() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => false,
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    for i in 0u32..10000u32 {
+        source_tx.unbounded_send(Sequenced::new(person(format!("Person{i}"), i)))?;
+    }
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person(String::from("Person9999"), 9999u32)
+    );
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    for i in 10000u32..20000u32 {
+        source_tx.unbounded_send(Sequenced::new(person(format!("Person{i}"), i)))?;
+    }
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person(String::from("Person19999"), 19999u32)
+    );
+    assert_no_element_emitted(&mut result, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_latest_when_empty_streams() -> anyhow::Result<()> {
+    // Arrange
+    let filter_fn = |_: &TestData| -> bool { true };
+
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    // Act
+    drop(source_tx);
+    drop(filter_tx);
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Assert
+    assert_stream_ended(&mut result, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_latest_when_filter_not_satisfied_does_not_emit() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => false,
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
 #[should_panic(expected = "Filter panicked")]
 async fn test_take_latest_when_filter_panics() {
     // Arrange
@@ -548,4 +223,330 @@ async fn test_take_latest_when_filter_panics() {
 
     // Assert
     let _ = unwrap_stream(&mut result, 100).await;
+}
+
+#[tokio::test]
+async fn test_take_latest_when_filter_satisfied_emits() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => {
+                panic!(
+                    "Expected the filter stream to emit an Animal value. But it emitted: {filter_val:?} instead!"
+                );
+            }
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_alice()
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_latest_when_filter_stream_closes_no_further_emits() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => false,
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_alice()
+    );
+
+    // Act
+    drop(filter_tx);
+    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_latest_when_filter_toggle_emissions() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => panic!(
+                "Expected the filter stream to emit an Animal value. But it emitted: {filter_val:?} instead!",
+            ),
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_alice()
+    );
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_bob()
+    );
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_charlie()
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_latest_when_multiple_emissions_filter_not_satisfied() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => panic!(
+                "Expected the filter stream to emit an Animal value. But it emitted: {filter_val:?} instead!",
+            ),
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_charlie()
+    );
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(person_dave()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_latest_when_multiple_emissions_filter_satisfied() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => panic!(
+                "Expected the filter stream to emit an Animal value. But it emitted: {filter_val:?} instead!",
+            ),
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    let first_item = unwrap_stream(&mut result, 500).await.unwrap();
+    assert_eq!(first_item.value, person_alice());
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_bob()
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_latest_when_multiple_source_updates_while_filter_false() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => false,
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_dave()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_dave()
+    );
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_alice()
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_latest_when_source_publishes_before_filter() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let filter_fn = |filter_val: &TestData| -> bool {
+        match filter_val {
+            TestData::Animal(animal) => animal.legs > 5,
+            _ => false,
+        }
+    };
+
+    let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_alice()
+    );
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut result, 500).await.unwrap().value,
+        person_bob()
+    );
+
+    Ok(())
 }

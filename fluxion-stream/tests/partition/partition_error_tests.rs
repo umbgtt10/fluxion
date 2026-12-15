@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_stream::PartitionExt;
@@ -11,33 +12,6 @@ use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_dog, animal_spider, person_alice, person_bob, TestData,
 };
-
-#[tokio::test]
-async fn test_partition_propagates_error_to_both_streams() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (mut persons, mut non_persons) =
-        stream.partition(|data| matches!(data, TestData::Person(_)));
-
-    // Act
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut persons, 500).await,
-        StreamItem::Error(_)
-    ));
-
-    assert!(matches!(
-        unwrap_stream(&mut non_persons, 500).await,
-        StreamItem::Error(_)
-    ));
-
-    assert_stream_ended(&mut persons, 500).await;
-    assert_stream_ended(&mut non_persons, 500).await;
-
-    Ok(())
-}
 
 #[tokio::test]
 async fn test_partition_error_after_values() -> anyhow::Result<()> {
@@ -107,6 +81,40 @@ async fn test_partition_error_message_preserved() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
+async fn test_partition_error_terminates_routing() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let (mut persons, mut non_persons) =
+        stream.partition(|data| matches!(data, TestData::Person(_)));
+
+    // Act - send error
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
+        "termination error",
+    )))?;
+
+    // Try to send more (these should be ignored by subjects since they're closed)
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut persons, 500).await,
+        StreamItem::Error(_)
+    ));
+
+    assert!(matches!(
+        unwrap_stream(&mut non_persons, 500).await,
+        StreamItem::Error(_)
+    ));
+
+    // Both ended after error
+    assert_stream_ended(&mut persons, 500).await;
+    assert_stream_ended(&mut non_persons, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_partition_mixed_values_and_error() -> anyhow::Result<()> {
     // Arrange - partition by type (Person vs others)
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -156,20 +164,14 @@ async fn test_partition_mixed_values_and_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_error_terminates_routing() -> anyhow::Result<()> {
+async fn test_partition_propagates_error_to_both_streams() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (mut persons, mut non_persons) =
         stream.partition(|data| matches!(data, TestData::Person(_)));
 
-    // Act - send error
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
-        "termination error",
-    )))?;
-
-    // Try to send more (these should be ignored by subjects since they're closed)
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+    // Act
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
 
     // Assert
     assert!(matches!(
@@ -182,7 +184,6 @@ async fn test_partition_error_terminates_routing() -> anyhow::Result<()> {
         StreamItem::Error(_)
     ));
 
-    // Both ended after error
     assert_stream_ended(&mut persons, 500).await;
     assert_stream_ended(&mut non_persons, 500).await;
 

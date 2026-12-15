@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_stream::take_while_with::TakeWhileExt;
 use fluxion_test_utils::helpers::{
@@ -10,6 +11,51 @@ use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_cat, animal_dog, person_alice, person_bob, person_charlie, TestData,
 };
+
+#[tokio::test]
+async fn test_take_while_always_true() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result =
+        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        animal_cat()
+    );
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        animal_dog()
+    );
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        person_alice()
+    );
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_take_while_basic() -> anyhow::Result<()> {
@@ -69,51 +115,6 @@ async fn test_take_while_basic() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_always_true() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result =
-        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        animal_cat()
-    );
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        animal_dog()
-    );
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        person_alice()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_take_while_complex_predicate() -> anyhow::Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
@@ -152,61 +153,6 @@ async fn test_take_while_complex_predicate() -> anyhow::Result<()> {
     filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
     source_tx.unbounded_send(Sequenced::new(person_alice()))?;
     source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_while_interleaved_updates() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result =
-        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        animal_cat()
-    );
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        animal_dog()
-    );
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        person_alice()
-    );
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
     // Assert
     assert_no_element_emitted(&mut result, 100).await;
@@ -295,6 +241,98 @@ async fn test_take_while_filter_changes_back_to_true() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
+async fn test_take_while_filter_updates_without_source() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result =
+        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        animal_cat()
+    );
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        animal_dog()
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_while_interleaved_updates() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result =
+        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        animal_cat()
+    );
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        animal_dog()
+    );
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        person_alice()
+    );
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_take_while_multiple_source_items_same_filter() -> anyhow::Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
@@ -351,105 +389,6 @@ async fn test_take_while_multiple_source_items_same_filter() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_take_while_filter_updates_without_source() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result =
-        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        animal_cat()
-    );
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        animal_dog()
-    );
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_while_with_source_before_filter() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result =
-        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        TestData::Person(_)
-    ));
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_take_while_with_filter_updates_then_source() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result =
-        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        TestData::Person(_)
-    ));
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_take_while_with_already_terminated() -> anyhow::Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
@@ -486,25 +425,6 @@ async fn test_take_while_with_already_terminated() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_with_filter_false_on_first_source() -> anyhow::Result<()> {
-    // Arrange
-    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
-    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result =
-        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
-
-    // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 100).await;
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_take_while_with_alternating_filter_values() -> anyhow::Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
@@ -536,6 +456,87 @@ async fn test_take_while_with_alternating_filter_values() -> anyhow::Result<()> 
     // Act
     filter_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 5))?;
     source_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 6))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        TestData::Person(_)
+    ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_while_with_filter_false_on_first_source() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result =
+        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_while_with_filter_updates_then_source() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result =
+        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        TestData::Person(_)
+    ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_take_while_with_source_before_filter() -> anyhow::Result<()> {
+    // Arrange
+    let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
+    let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result =
+        source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 100).await;
+
+    // Act
+    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
     assert!(matches!(

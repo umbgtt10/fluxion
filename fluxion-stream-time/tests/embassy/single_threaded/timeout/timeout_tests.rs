@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use crate::embassy::helpers::{person_alice, test_channel, Person};
 use fluxion_core::StreamItem;
@@ -10,25 +11,6 @@ use fluxion_stream_time::{EmbassyTimestamped, TimeoutExt};
 use futures::StreamExt;
 use std::panic;
 use std::time::Duration;
-
-#[test]
-fn test_timeout_basic() {
-    let result = panic::catch_unwind(|| {
-        let executor = Box::leak(Box::new(embassy_executor::Executor::new()));
-        executor.run(|spawner| {
-            spawner.must_spawn(test_impl());
-        });
-    });
-
-    let Err(e) = result;
-    if let Some(msg) = e.downcast_ref::<&str>() {
-        assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);
-    } else if let Some(msg) = e.downcast_ref::<String>() {
-        assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);
-    } else {
-        panic!("Test panicked unexpectedly");
-    }
-}
 
 #[embassy_executor::task]
 async fn test_impl() {
@@ -53,4 +35,23 @@ async fn test_impl() {
     assert!(matches!(timeout_result, StreamItem::Error(_)));
 
     panic!("Test passed - using panic to exit executor");
+}
+
+#[test]
+fn test_timeout_basic() {
+    let result = panic::catch_unwind(|| {
+        let executor = Box::leak(Box::new(embassy_executor::Executor::new()));
+        executor.run(|spawner| {
+            spawner.must_spawn(test_impl());
+        });
+    });
+
+    let Err(e) = result;
+    if let Some(msg) = e.downcast_ref::<&str>() {
+        assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);
+    } else if let Some(msg) = e.downcast_ref::<String>() {
+        assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);
+    } else {
+        panic!("Test panicked unexpectedly");
+    }
 }

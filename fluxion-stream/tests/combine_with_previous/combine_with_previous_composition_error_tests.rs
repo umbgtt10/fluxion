@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_stream::{
@@ -73,34 +74,6 @@ async fn test_distinct_until_changed_error_propagation_in_composition() -> anyho
 }
 
 #[tokio::test]
-async fn test_map_ordered_then_combine_with_previous_propagates_error() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-
-    let mut result = stream.map_ordered(|x| x).combine_with_previous();
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Map error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Error(_)
-    ));
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_filter_ordered_then_combine_with_previous_propagates_error() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -120,6 +93,34 @@ async fn test_filter_ordered_then_combine_with_previous_propagates_error() -> an
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "Filter error",
     )))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Error(_)
+    ));
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_ordered_then_combine_with_previous_propagates_error() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+
+    let mut result = stream.map_ordered(|x| x).combine_with_previous();
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Map error")))?;
 
     // Assert
     assert!(matches!(

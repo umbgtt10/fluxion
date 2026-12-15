@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_runtime::impls::tokio::TokioTimer;
@@ -12,6 +13,43 @@ use fluxion_test_utils::{
 };
 use std::time::Duration;
 use tokio::time::{advance, pause};
+
+#[tokio::test]
+async fn test_debounce_error_discards_pending() -> anyhow::Result<()> {
+    // Arrange
+    let timer = TokioTimer;
+    pause();
+
+    let (tx, stream) = test_channel_with_errors::<TokioTimestamped<TestData>>();
+    let mut debounced = stream.debounce(Duration::from_millis(500));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
+        person_alice(),
+        timer.now(),
+    )))?;
+    advance(Duration::from_millis(200)).await;
+    tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
+        person_bob(),
+        timer.now(),
+    )))?;
+    advance(Duration::from_millis(200)).await;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut debounced, 100).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    advance(Duration::from_millis(500)).await;
+
+    // Assert
+    assert_no_element_emitted(&mut debounced, 100).await;
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_debounce_errors_pass_through() -> anyhow::Result<()> {
@@ -75,43 +113,6 @@ async fn test_debounce_errors_pass_through() -> anyhow::Result<()> {
         unwrap_stream(&mut debounced, 100).await.unwrap().value,
         person_bob()
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_debounce_error_discards_pending() -> anyhow::Result<()> {
-    // Arrange
-    let timer = TokioTimer;
-    pause();
-
-    let (tx, stream) = test_channel_with_errors::<TokioTimestamped<TestData>>();
-    let mut debounced = stream.debounce(Duration::from_millis(500));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_alice(),
-        timer.now(),
-    )))?;
-    advance(Duration::from_millis(200)).await;
-    tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_bob(),
-        timer.now(),
-    )))?;
-    advance(Duration::from_millis(200)).await;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut debounced, 100).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    advance(Duration::from_millis(500)).await;
-
-    // Assert
-    assert_no_element_emitted(&mut debounced, 100).await;
 
     Ok(())
 }

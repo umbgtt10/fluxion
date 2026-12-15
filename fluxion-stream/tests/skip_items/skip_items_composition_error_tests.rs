@@ -1,9 +1,9 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, StreamItem};
-
 use fluxion_stream::{MapOrderedExt, SkipItemsExt};
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, test_channel_with_errors, unwrap_stream},

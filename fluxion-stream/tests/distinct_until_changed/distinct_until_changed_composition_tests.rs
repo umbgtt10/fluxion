@@ -1,9 +1,9 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::StreamItem;
-
 use fluxion_stream::{
     CombineLatestExt, CombineWithPreviousExt, DistinctUntilChangedExt, FilterOrderedExt,
     MapOrderedExt,
@@ -13,142 +13,6 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
     test_data::{person_alice, person_bob, person_charlie, TestData},
 };
-
-#[tokio::test]
-async fn test_filter_ordered_distinct_until_changed() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result = stream
-        .filter_ordered(|test_data| matches!(test_data, TestData::Person(_)))
-        .distinct_until_changed();
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        person_alice()
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        person_bob()
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        person_charlie()
-    );
-
-    drop(tx);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_distinct_until_changed_with_map_composition() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result = stream
-        .map_ordered(|s| {
-            let age = match &s.value {
-                TestData::Person(p) => p.age,
-                _ => 0,
-            };
-            Sequenced::new(age)
-        })
-        .distinct_until_changed();
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        25
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        30
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        35
-    );
-
-    drop(tx);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_distinct_until_changed_with_combine_with_previous_composition() -> anyhow::Result<()>
-{
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result = stream.combine_with_previous().distinct_until_changed();
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == person_alice() && val.previous.is_none()
-    ));
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == person_bob() && matches!(&val.previous, Some(prev) if prev.value == person_alice())
-    ));
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == person_charlie() && matches!(&val.previous, Some(prev) if prev.value == person_bob())
-    ));
-
-    drop(tx);
-
-    Ok(())
-}
 
 #[tokio::test]
 async fn test_combine_latest_with_distinct_until_changed_composition() -> anyhow::Result<()> {
@@ -221,6 +85,142 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> anyhow
 
     drop(stream1_tx);
     drop(stream2_tx);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_distinct_until_changed_with_combine_with_previous_composition() -> anyhow::Result<()>
+{
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result = stream.combine_with_previous().distinct_until_changed();
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(val) if val.current.value == person_alice() && val.previous.is_none()
+    ));
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(val) if val.current.value == person_bob() && matches!(&val.previous, Some(prev) if prev.value == person_alice())
+    ));
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Value(val) if val.current.value == person_charlie() && matches!(&val.previous, Some(prev) if prev.value == person_bob())
+    ));
+
+    drop(tx);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_distinct_until_changed_with_map_composition() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result = stream
+        .map_ordered(|s| {
+            let age = match &s.value {
+                TestData::Person(p) => p.age,
+                _ => 0,
+            };
+            Sequenced::new(age)
+        })
+        .distinct_until_changed();
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        25
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        30
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        35
+    );
+
+    drop(tx);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_filter_ordered_distinct_until_changed() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result = stream
+        .filter_ordered(|test_data| matches!(test_data, TestData::Person(_)))
+        .distinct_until_changed();
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        person_alice()
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        person_bob()
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        person_charlie()
+    );
+
+    drop(tx);
 
     Ok(())
 }

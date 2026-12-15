@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::{FluxionError, HasTimestamp, StreamItem};
 use fluxion_stream::prelude::*;
@@ -11,6 +12,107 @@ use fluxion_test_utils::{
         animal_cat, animal_dog, person_alice, person_bob, person_charlie, plant_rose, TestData,
     },
 };
+
+#[tokio::test]
+async fn test_chained_window_by_count_propagates_error() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let mut result = stream
+        .window_by_count::<Sequenced<Vec<TestData>>>(2)
+        .window_by_count::<Sequenced<Vec<Vec<TestData>>>>(2);
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("chain error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_cat())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(plant_rose())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        vec![
+            vec![animal_dog(), animal_cat()],
+            vec![plant_rose(), person_charlie()]
+        ]
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_filter_ordered_then_window_by_count_propagates_error() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let mut result = stream
+        .filter_ordered(|x: &TestData| matches!(x, TestData::Person(_)))
+        .window_by_count::<Sequenced<Vec<TestData>>>(2);
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
+        "filter error",
+    )))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        vec![person_bob(), person_charlie()]
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_map_ordered_identity_then_window_by_count_propagates_error() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
+    let mut result = stream
+        .map_ordered(|x: Sequenced<TestData>| x)
+        .window_by_count::<Sequenced<Vec<TestData>>>(2);
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("map error")))?;
+
+    // Assert
+    assert!(matches!(
+        unwrap_stream(&mut result, 100).await,
+        StreamItem::Error(_)
+    ));
+
+    // Act
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        vec![person_bob(), animal_dog()]
+    );
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_map_ordered_then_window_by_count_propagates_error() -> anyhow::Result<()> {
@@ -45,18 +147,19 @@ async fn test_map_ordered_then_window_by_count_propagates_error() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn test_filter_ordered_then_window_by_count_propagates_error() -> anyhow::Result<()> {
+async fn test_window_by_count_then_filter_ordered_propagates_error() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
-        .filter_ordered(|x: &TestData| matches!(x, TestData::Person(_)))
-        .window_by_count::<Sequenced<Vec<TestData>>>(2);
+        .window_by_count::<Sequenced<Vec<TestData>>>(2)
+        .filter_ordered(|window: &Vec<TestData>| {
+            window.iter().any(|d| matches!(d, TestData::Person(_)))
+        });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
-        "filter error",
-    )))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_cat())))?; // window [dog, cat], filtered
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error")))?;
 
     // Assert
     assert!(matches!(
@@ -65,13 +168,13 @@ async fn test_filter_ordered_then_window_by_count_propagates_error() -> anyhow::
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?; // window [alice, dog], passes
 
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        vec![person_bob(), person_charlie()]
+        vec![person_alice(), animal_dog()]
     );
 
     Ok(())
@@ -123,40 +226,6 @@ async fn test_window_by_count_then_map_ordered_propagates_error() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn test_window_by_count_then_filter_ordered_propagates_error() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let mut result = stream
-        .window_by_count::<Sequenced<Vec<TestData>>>(2)
-        .filter_ordered(|window: &Vec<TestData>| {
-            window.iter().any(|d| matches!(d, TestData::Person(_)))
-        });
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_cat())))?; // window [dog, cat], filtered
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?; // window [alice, dog], passes
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        vec![person_alice(), animal_dog()]
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_window_by_count_with_combine_with_previous_propagates_error() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -201,43 +270,6 @@ async fn test_window_by_count_with_combine_with_previous_propagates_error() -> a
 }
 
 #[tokio::test]
-async fn test_chained_window_by_count_propagates_error() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let mut result = stream
-        .window_by_count::<Sequenced<Vec<TestData>>>(2)
-        .window_by_count::<Sequenced<Vec<Vec<TestData>>>>(2);
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("chain error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_cat())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(plant_rose())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        vec![
-            vec![animal_dog(), animal_cat()],
-            vec![plant_rose(), person_charlie()]
-        ]
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
 async fn test_window_by_count_with_test_data_propagates_error() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -263,37 +295,6 @@ async fn test_window_by_count_with_test_data_propagates_error() -> anyhow::Resul
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
         vec![person_bob(), person_charlie()]
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_map_ordered_identity_then_window_by_count_propagates_error() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let mut result = stream
-        .map_ordered(|x: Sequenced<TestData>| x)
-        .window_by_count::<Sequenced<Vec<TestData>>>(2);
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("map error")))?;
-
-    // Assert
-    assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
-        StreamItem::Error(_)
-    ));
-
-    // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
-        vec![person_bob(), animal_dog()]
     );
 
     Ok(())

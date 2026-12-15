@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::{HasTimestamp, Timestamped};
@@ -17,6 +18,149 @@ use fluxion_test_utils::{
     },
 };
 use tokio::spawn;
+
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub struct Repository {
+    pub last_animal: Option<Animal>,
+    pub last_person: Option<Person>,
+    pub last_plant: Option<Plant>,
+
+    pub animal_species: Option<String>,
+    pub animal_legs: Option<u32>,
+    pub person_name: Option<String>,
+    pub person_age: Option<u32>,
+    pub plant_species: Option<String>,
+    pub plant_height: Option<u32>,
+}
+
+impl Repository {
+    pub fn new() -> Self {
+        Self {
+            last_animal: None,
+            last_person: None,
+            last_plant: None,
+            animal_species: None,
+            animal_legs: None,
+            person_name: None,
+            person_age: None,
+            plant_species: None,
+            plant_height: None,
+        }
+    }
+
+    pub fn update_with_animal(&mut self, animal: Animal) {
+        self.last_animal = Some(animal.clone());
+        self.animal_species = Some(animal.species);
+        self.animal_legs = Some(animal.legs);
+    }
+
+    pub fn update_with_person(&mut self, person: Person) {
+        self.last_person = Some(person.clone());
+        self.person_name = Some(person.name);
+        self.person_age = Some(person.age);
+    }
+
+    pub fn update_with_plant(&mut self, plant: Plant) {
+        self.last_plant = Some(plant.clone());
+        self.plant_species = Some(plant.species);
+        self.plant_height = Some(plant.height);
+    }
+
+    pub fn from_animal(&mut self, animal: Animal) -> Self {
+        self.update_with_animal(animal);
+        Self {
+            last_animal: self.last_animal.clone(),
+            last_person: self.last_person.clone(),
+            last_plant: self.last_plant.clone(),
+            animal_species: self.animal_species.clone(),
+            animal_legs: self.animal_legs,
+            person_name: self.person_name.clone(),
+            person_age: self.person_age,
+            plant_species: self.plant_species.clone(),
+            plant_height: self.plant_height,
+        }
+    }
+
+    pub fn from_person(&mut self, person: Person) -> Self {
+        self.update_with_person(person);
+        Self {
+            last_animal: self.last_animal.clone(),
+            last_person: self.last_person.clone(),
+            last_plant: self.last_plant.clone(),
+            animal_species: self.animal_species.clone(),
+            animal_legs: self.animal_legs,
+            person_name: self.person_name.clone(),
+            person_age: self.person_age,
+            plant_species: self.plant_species.clone(),
+            plant_height: self.plant_height,
+        }
+    }
+
+    pub fn from_plant(&mut self, plant: Plant) -> Self {
+        self.update_with_plant(plant);
+        Self {
+            last_animal: self.last_animal.clone(),
+            last_person: self.last_person.clone(),
+            last_plant: self.last_plant.clone(),
+            animal_species: self.animal_species.clone(),
+            animal_legs: self.animal_legs,
+            person_name: self.person_name.clone(),
+            person_age: self.person_age,
+            plant_species: self.plant_species.clone(),
+            plant_height: self.plant_height,
+        }
+    }
+
+    pub fn from_testdata(&mut self, data: TestData) -> Self {
+        match data {
+            TestData::Person(p) => self.from_person(p),
+            TestData::Animal(a) => self.from_animal(a),
+            TestData::Plant(pl) => self.from_plant(pl),
+        }
+    }
+
+    pub fn from_testdata_timestamped(&mut self, ts: Sequenced<TestData>) -> Sequenced<Self> {
+        let seq = ts.timestamp();
+        let out = self.from_testdata(ts.into_inner());
+        Sequenced::with_timestamp(out, seq)
+    }
+}
+
+#[tokio::test]
+async fn test_merge_with_clone_closure() -> anyhow::Result<()> {
+    // Arrange
+    let (tx1, stream1) = test_channel::<Sequenced<TestData>>();
+    let (tx2, stream2) = test_channel::<Sequenced<TestData>>();
+
+    let multiplier = 2;
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
+        .merge_with(stream1, move |item: TestData, state| {
+            if let TestData::Person(p) = item {
+                state.age += p.age * multiplier;
+            }
+            state.clone()
+        })
+        .merge_with(stream2, move |item: TestData, state| {
+            if let TestData::Person(p) = item {
+                state.age += p.age * multiplier;
+            }
+            state.clone()
+        });
+
+    // Act
+    tx1.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 50);
+
+    // Act
+    tx2.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 110);
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_merge_with_empty_streams() -> anyhow::Result<()> {
@@ -45,6 +189,263 @@ async fn test_merge_with_empty_streams() -> anyhow::Result<()> {
 
     // Assert
     assert_stream_ended(&mut result_stream, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_merge_with_hybrid_using_repository_emits() -> anyhow::Result<()> {
+    // Arrange
+    let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
+    let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
+    let (plant_tx, plant_stream) = test_channel::<Sequenced<TestData>>();
+
+    let mut result = MergedStream::seed::<Sequenced<Repository>>(Repository::new())
+        .merge_with(animal_stream, |item: TestData, state| {
+            state.from_testdata(item)
+        })
+        .merge_with(person_stream, |item: TestData, state| {
+            state.from_testdata(item)
+        })
+        .merge_with(plant_stream, |item: TestData, state| {
+            state.from_testdata(item)
+        });
+
+    // Act
+    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
+    let state = unwrap_stream(&mut result, 100).await;
+    assert_eq!(
+        state.clone().into_inner(),
+        Repository {
+            last_animal: Some(Animal::new("Dog".to_string(), 4)),
+            last_person: None,
+            last_plant: None,
+            animal_species: Some("Dog".to_string()),
+            animal_legs: Some(4),
+            person_name: None,
+            person_age: None,
+            plant_species: None,
+            plant_height: None,
+        }
+    );
+
+    // Act
+    animal_tx.unbounded_send(Sequenced::new(animal_bird()))?;
+
+    // Assert
+    let state = unwrap_stream(&mut result, 100).await;
+    assert_eq!(
+        state.into_inner(),
+        Repository {
+            last_animal: Some(Animal::new("Bird".to_string(), 2)),
+            last_person: None,
+            last_plant: None,
+            animal_species: Some("Bird".to_string()),
+            animal_legs: Some(2),
+            person_name: None,
+            person_age: None,
+            plant_species: None,
+            plant_height: None,
+        }
+    );
+
+    // Act
+    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    let state = unwrap_stream(&mut result, 100).await;
+    assert_eq!(
+        state.into_inner(),
+        Repository {
+            last_animal: Some(Animal::new("Bird".to_string(), 2)),
+            last_person: Some(Person::new("Alice".to_string(), 25)),
+            last_plant: None,
+            animal_species: Some("Bird".to_string()),
+            animal_legs: Some(2),
+            person_name: Some("Alice".to_string()),
+            person_age: Some(25),
+            plant_species: None,
+            plant_height: None,
+        }
+    );
+
+    // Act
+    person_tx
+        .unbounded_send(Sequenced::new(person_bob()))
+        .unwrap();
+
+    // Assert
+    let state = unwrap_stream(&mut result, 100).await;
+    assert_eq!(
+        state.into_inner(),
+        Repository {
+            last_animal: Some(Animal::new("Bird".to_string(), 2)),
+            last_person: Some(Person::new("Bob".to_string(), 30)),
+            last_plant: None,
+            animal_species: Some("Bird".to_string()),
+            animal_legs: Some(2),
+            person_name: Some("Bob".to_string()),
+            person_age: Some(30),
+            plant_species: None,
+            plant_height: None,
+        }
+    );
+
+    // Act
+    plant_tx.unbounded_send(Sequenced::new(plant_fern()))?;
+
+    // Assert
+    let state = unwrap_stream(&mut result, 100).await;
+    assert_eq!(
+        state.into_inner(),
+        Repository {
+            last_animal: Some(Animal::new("Bird".to_string(), 2)),
+            last_person: Some(Person::new("Bob".to_string(), 30)),
+            last_plant: Some(Plant::new("Fern".to_string(), 150)),
+            animal_species: Some("Bird".to_string()),
+            animal_legs: Some(2),
+            person_name: Some("Bob".to_string()),
+            person_age: Some(30),
+            plant_species: Some("Fern".to_string()),
+            plant_height: Some(150),
+        }
+    );
+
+    // Act
+    plant_tx.unbounded_send(Sequenced::new(plant_oak()))?;
+
+    // Assert
+    let state = unwrap_stream(&mut result, 100).await;
+    assert_eq!(
+        state.into_inner(),
+        Repository {
+            last_animal: Some(Animal::new("Bird".to_string(), 2)),
+            last_person: Some(Person::new("Bob".to_string(), 30)),
+            last_plant: Some(Plant::new("Oak".to_string(), 1000)),
+            animal_species: Some("Bird".to_string()),
+            animal_legs: Some(2),
+            person_name: Some("Bob".to_string()),
+            person_age: Some(30),
+            plant_species: Some("Oak".to_string()),
+            plant_height: Some(1000),
+        }
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_merge_with_into_fluxion_stream_empty() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+
+    let merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
+        .merge_with(stream, |item: TestData, state| {
+            if let TestData::Person(p) = item {
+                state.age += p.age;
+            }
+            state.clone()
+        });
+
+    let mut fluxion_stream = merged.into_stream();
+
+    // Act
+    drop(tx);
+
+    // Assert
+    assert_stream_ended(&mut fluxion_stream, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_merge_with_into_fluxion_stream_standalone() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+
+    let merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
+        .merge_with(stream, |item: TestData, state| {
+            if let TestData::Person(p) = item {
+                state.age += p.age;
+            }
+            state.clone()
+        });
+
+    let mut fluxion_stream = merged.into_stream();
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut fluxion_stream, 100)
+            .await
+            .into_inner()
+            .age,
+        25
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut fluxion_stream, 100)
+            .await
+            .into_inner()
+            .age,
+        55
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_merge_with_large_streams_emits() -> anyhow::Result<()> {
+    // Arrange
+    let (tx1, large_stream1) = test_channel::<Sequenced<TestData>>();
+    let (tx2, large_stream2) = test_channel::<Sequenced<TestData>>();
+
+    let mut result = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
+        .merge_with(large_stream1, |item: TestData, state: &mut Person| {
+            let num = match item {
+                TestData::Person(p) => p.age,
+                TestData::Animal(a) => a.legs,
+                TestData::Plant(pl) => pl.height,
+            };
+            state.age += num;
+            state.clone()
+        })
+        .merge_with(large_stream2, |item: TestData, state: &mut Person| {
+            let num = match item {
+                TestData::Person(p) => p.age,
+                TestData::Animal(a) => a.legs,
+                TestData::Plant(pl) => pl.height,
+            };
+            state.age += num;
+            state.clone()
+        });
+
+    // Act
+    for i in 0..10000 {
+        tx1.unbounded_send(Sequenced::new(person(i.to_string(), i as u32)))?;
+    }
+    for i in 10000..20000 {
+        tx2.unbounded_send(Sequenced::new(person(i.to_string(), i as u32)))?;
+    }
+
+    // Assert
+    let mut count = 0;
+    let mut final_state = None;
+    for _ in 0..20000 {
+        let state = unwrap_stream(&mut result, 100).await;
+        count += 1;
+        final_state = Some(state.into_inner());
+    }
+    assert_eq!(count, 20000);
+    assert_eq!(final_state.as_ref().map(|p| p.age), Some(199990000));
 
     Ok(())
 }
@@ -83,6 +484,47 @@ async fn test_merge_with_mixed_empty_and_non_empty_streams() -> anyhow::Result<(
 
     // Assert
     assert_eq!(unwrap_stream(&mut result, 100).await.into_inner(), 3,);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_merge_with_parallel_processing() -> anyhow::Result<()> {
+    // Arrange
+    let (tx1, stream1) = test_channel::<Sequenced<TestData>>();
+    let (tx2, stream2) = test_channel::<Sequenced<TestData>>();
+
+    let mut result = MergedStream::seed::<Sequenced<Repository>>(Repository::new())
+        .merge_with(stream1, |item: TestData, state: &mut Repository| {
+            state.from_testdata(item)
+        })
+        .merge_with(stream2, |item: TestData, state: &mut Repository| {
+            state.from_testdata(item)
+        });
+
+    // Act
+    spawn(async move {
+        tx1.unbounded_send(Sequenced::new(person_alice())).unwrap();
+        tx1.unbounded_send(Sequenced::new(person_bob())).unwrap();
+        tx1.unbounded_send(Sequenced::new(person_charlie()))
+            .unwrap();
+    });
+
+    spawn(async move {
+        tx2.unbounded_send(Sequenced::new(animal_dog())).unwrap();
+        tx2.unbounded_send(Sequenced::new(animal_spider())).unwrap();
+    });
+
+    // Assert
+    let mut last = None;
+    for _ in 0..5 {
+        let item = unwrap_stream(&mut result, 500).await;
+        last = Some(item.into_inner());
+    }
+
+    let last = last.expect("Should have received at least one emission");
+    assert_eq!(last.person_name, Some("Charlie".to_string()),);
+    assert_eq!(last.animal_species, Some("Spider".to_string()),);
 
     Ok(())
 }
@@ -148,191 +590,6 @@ async fn test_merge_with_similar_streams_emits() -> anyhow::Result<()> {
             .person_name,
         Some("Dave".to_string()),
     );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_merge_with_parallel_processing() -> anyhow::Result<()> {
-    // Arrange
-    let (tx1, stream1) = test_channel::<Sequenced<TestData>>();
-    let (tx2, stream2) = test_channel::<Sequenced<TestData>>();
-
-    let mut result = MergedStream::seed::<Sequenced<Repository>>(Repository::new())
-        .merge_with(stream1, |item: TestData, state: &mut Repository| {
-            state.from_testdata(item)
-        })
-        .merge_with(stream2, |item: TestData, state: &mut Repository| {
-            state.from_testdata(item)
-        });
-
-    // Act
-    spawn(async move {
-        tx1.unbounded_send(Sequenced::new(person_alice())).unwrap();
-        tx1.unbounded_send(Sequenced::new(person_bob())).unwrap();
-        tx1.unbounded_send(Sequenced::new(person_charlie()))
-            .unwrap();
-    });
-
-    spawn(async move {
-        tx2.unbounded_send(Sequenced::new(animal_dog())).unwrap();
-        tx2.unbounded_send(Sequenced::new(animal_spider())).unwrap();
-    });
-
-    // Assert
-    let mut last = None;
-    for _ in 0..5 {
-        let item = unwrap_stream(&mut result, 500).await;
-        last = Some(item.into_inner());
-    }
-
-    let last = last.expect("Should have received at least one emission");
-    assert_eq!(last.person_name, Some("Charlie".to_string()),);
-    assert_eq!(last.animal_species, Some("Spider".to_string()),);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_merge_with_large_streams_emits() -> anyhow::Result<()> {
-    // Arrange
-    let (tx1, large_stream1) = test_channel::<Sequenced<TestData>>();
-    let (tx2, large_stream2) = test_channel::<Sequenced<TestData>>();
-
-    let mut result = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(large_stream1, |item: TestData, state: &mut Person| {
-            let num = match item {
-                TestData::Person(p) => p.age,
-                TestData::Animal(a) => a.legs,
-                TestData::Plant(pl) => pl.height,
-            };
-            state.age += num;
-            state.clone()
-        })
-        .merge_with(large_stream2, |item: TestData, state: &mut Person| {
-            let num = match item {
-                TestData::Person(p) => p.age,
-                TestData::Animal(a) => a.legs,
-                TestData::Plant(pl) => pl.height,
-            };
-            state.age += num;
-            state.clone()
-        });
-
-    // Act
-    for i in 0..10000 {
-        tx1.unbounded_send(Sequenced::new(person(i.to_string(), i as u32)))?;
-    }
-    for i in 10000..20000 {
-        tx2.unbounded_send(Sequenced::new(person(i.to_string(), i as u32)))?;
-    }
-
-    // Assert
-    let mut count = 0;
-    let mut final_state = None;
-    for _ in 0..20000 {
-        let state = unwrap_stream(&mut result, 100).await;
-        count += 1;
-        final_state = Some(state.into_inner());
-    }
-    assert_eq!(count, 20000);
-    assert_eq!(final_state.as_ref().map(|p| p.age), Some(199990000));
-
-    Ok(())
-}
-
-#[tokio::test]
-#[should_panic(expected = "User closure panicked on purpose")]
-async fn test_merge_with_user_closure_panics() {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result = MergedStream::seed::<Sequenced<usize>>(0usize).merge_with(
-        stream,
-        |_item: TestData, state: &mut usize| {
-            *state += 1;
-            if *state == 2 {
-                panic!("User closure panicked on purpose");
-            }
-            *state
-        },
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
-
-    // Assert
-    assert_eq!(unwrap_stream(&mut result, 100).await.into_inner(), 1);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
-
-    // Assert
-    let _ = unwrap_stream(&mut result, 100).await;
-}
-
-#[tokio::test]
-async fn test_merge_with_into_fluxion_stream_standalone() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-
-    let merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
-
-    let mut fluxion_stream = merged.into_stream();
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut fluxion_stream, 100)
-            .await
-            .into_inner()
-            .age,
-        25
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut fluxion_stream, 100)
-            .await
-            .into_inner()
-            .age,
-        55
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_merge_with_into_fluxion_stream_empty() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-
-    let merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
-
-    let mut fluxion_stream = merged.into_stream();
-
-    // Act
-    drop(tx);
-
-    // Assert
-    assert_stream_ended(&mut fluxion_stream, 500).await;
 
     Ok(())
 }
@@ -515,287 +772,31 @@ async fn test_merge_with_timestamp_ordering_preserved() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_clone_closure() -> anyhow::Result<()> {
+#[should_panic(expected = "User closure panicked on purpose")]
+async fn test_merge_with_user_closure_panics() {
     // Arrange
-    let (tx1, stream1) = test_channel::<Sequenced<TestData>>();
-    let (tx2, stream2) = test_channel::<Sequenced<TestData>>();
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
-    let multiplier = 2;
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream1, move |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age * multiplier;
+    let mut result = MergedStream::seed::<Sequenced<usize>>(0usize).merge_with(
+        stream,
+        |_item: TestData, state: &mut usize| {
+            *state += 1;
+            if *state == 2 {
+                panic!("User closure panicked on purpose");
             }
-            state.clone()
-        })
-        .merge_with(stream2, move |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age * multiplier;
-            }
-            state.clone()
-        });
-
-    // Act
-    tx1.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 50);
-
-    // Act
-    tx2.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 110);
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_merge_with_hybrid_using_repository_emits() -> anyhow::Result<()> {
-    // Arrange
-    let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
-    let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
-    let (plant_tx, plant_stream) = test_channel::<Sequenced<TestData>>();
-
-    let mut result = MergedStream::seed::<Sequenced<Repository>>(Repository::new())
-        .merge_with(animal_stream, |item: TestData, state| {
-            state.from_testdata(item)
-        })
-        .merge_with(person_stream, |item: TestData, state| {
-            state.from_testdata(item)
-        })
-        .merge_with(plant_stream, |item: TestData, state| {
-            state.from_testdata(item)
-        });
-
-    // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    let state = unwrap_stream(&mut result, 100).await;
-    assert_eq!(
-        state.clone().into_inner(),
-        Repository {
-            last_animal: Some(Animal::new("Dog".to_string(), 4)),
-            last_person: None,
-            last_plant: None,
-            animal_species: Some("Dog".to_string()),
-            animal_legs: Some(4),
-            person_name: None,
-            person_age: None,
-            plant_species: None,
-            plant_height: None,
-        }
+            *state
+        },
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_bird()))?;
+    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
 
     // Assert
-    let state = unwrap_stream(&mut result, 100).await;
-    assert_eq!(
-        state.into_inner(),
-        Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: None,
-            last_plant: None,
-            animal_species: Some("Bird".to_string()),
-            animal_legs: Some(2),
-            person_name: None,
-            person_age: None,
-            plant_species: None,
-            plant_height: None,
-        }
-    );
+    assert_eq!(unwrap_stream(&mut result, 100).await.into_inner(), 1);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
 
     // Assert
-    let state = unwrap_stream(&mut result, 100).await;
-    assert_eq!(
-        state.into_inner(),
-        Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: Some(Person::new("Alice".to_string(), 25)),
-            last_plant: None,
-            animal_species: Some("Bird".to_string()),
-            animal_legs: Some(2),
-            person_name: Some("Alice".to_string()),
-            person_age: Some(25),
-            plant_species: None,
-            plant_height: None,
-        }
-    );
-
-    // Act
-    person_tx
-        .unbounded_send(Sequenced::new(person_bob()))
-        .unwrap();
-
-    // Assert
-    let state = unwrap_stream(&mut result, 100).await;
-    assert_eq!(
-        state.into_inner(),
-        Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: Some(Person::new("Bob".to_string(), 30)),
-            last_plant: None,
-            animal_species: Some("Bird".to_string()),
-            animal_legs: Some(2),
-            person_name: Some("Bob".to_string()),
-            person_age: Some(30),
-            plant_species: None,
-            plant_height: None,
-        }
-    );
-
-    // Act
-    plant_tx.unbounded_send(Sequenced::new(plant_fern()))?;
-
-    // Assert
-    let state = unwrap_stream(&mut result, 100).await;
-    assert_eq!(
-        state.into_inner(),
-        Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: Some(Person::new("Bob".to_string(), 30)),
-            last_plant: Some(Plant::new("Fern".to_string(), 150)),
-            animal_species: Some("Bird".to_string()),
-            animal_legs: Some(2),
-            person_name: Some("Bob".to_string()),
-            person_age: Some(30),
-            plant_species: Some("Fern".to_string()),
-            plant_height: Some(150),
-        }
-    );
-
-    // Act
-    plant_tx.unbounded_send(Sequenced::new(plant_oak()))?;
-
-    // Assert
-    let state = unwrap_stream(&mut result, 100).await;
-    assert_eq!(
-        state.into_inner(),
-        Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: Some(Person::new("Bob".to_string(), 30)),
-            last_plant: Some(Plant::new("Oak".to_string(), 1000)),
-            animal_species: Some("Bird".to_string()),
-            animal_legs: Some(2),
-            person_name: Some("Bob".to_string()),
-            person_age: Some(30),
-            plant_species: Some("Oak".to_string()),
-            plant_height: Some(1000),
-        }
-    );
-
-    Ok(())
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
-pub struct Repository {
-    pub last_animal: Option<Animal>,
-    pub last_person: Option<Person>,
-    pub last_plant: Option<Plant>,
-
-    pub animal_species: Option<String>,
-    pub animal_legs: Option<u32>,
-    pub person_name: Option<String>,
-    pub person_age: Option<u32>,
-    pub plant_species: Option<String>,
-    pub plant_height: Option<u32>,
-}
-
-impl Repository {
-    pub fn new() -> Self {
-        Self {
-            last_animal: None,
-            last_person: None,
-            last_plant: None,
-            animal_species: None,
-            animal_legs: None,
-            person_name: None,
-            person_age: None,
-            plant_species: None,
-            plant_height: None,
-        }
-    }
-
-    pub fn update_with_animal(&mut self, animal: Animal) {
-        self.last_animal = Some(animal.clone());
-        self.animal_species = Some(animal.species);
-        self.animal_legs = Some(animal.legs);
-    }
-
-    pub fn update_with_person(&mut self, person: Person) {
-        self.last_person = Some(person.clone());
-        self.person_name = Some(person.name);
-        self.person_age = Some(person.age);
-    }
-
-    pub fn update_with_plant(&mut self, plant: Plant) {
-        self.last_plant = Some(plant.clone());
-        self.plant_species = Some(plant.species);
-        self.plant_height = Some(plant.height);
-    }
-
-    pub fn from_animal(&mut self, animal: Animal) -> Self {
-        self.update_with_animal(animal);
-        Self {
-            last_animal: self.last_animal.clone(),
-            last_person: self.last_person.clone(),
-            last_plant: self.last_plant.clone(),
-            animal_species: self.animal_species.clone(),
-            animal_legs: self.animal_legs,
-            person_name: self.person_name.clone(),
-            person_age: self.person_age,
-            plant_species: self.plant_species.clone(),
-            plant_height: self.plant_height,
-        }
-    }
-
-    pub fn from_person(&mut self, person: Person) -> Self {
-        self.update_with_person(person);
-        Self {
-            last_animal: self.last_animal.clone(),
-            last_person: self.last_person.clone(),
-            last_plant: self.last_plant.clone(),
-            animal_species: self.animal_species.clone(),
-            animal_legs: self.animal_legs,
-            person_name: self.person_name.clone(),
-            person_age: self.person_age,
-            plant_species: self.plant_species.clone(),
-            plant_height: self.plant_height,
-        }
-    }
-
-    pub fn from_plant(&mut self, plant: Plant) -> Self {
-        self.update_with_plant(plant);
-        Self {
-            last_animal: self.last_animal.clone(),
-            last_person: self.last_person.clone(),
-            last_plant: self.last_plant.clone(),
-            animal_species: self.animal_species.clone(),
-            animal_legs: self.animal_legs,
-            person_name: self.person_name.clone(),
-            person_age: self.person_age,
-            plant_species: self.plant_species.clone(),
-            plant_height: self.plant_height,
-        }
-    }
-
-    pub fn from_testdata(&mut self, data: TestData) -> Self {
-        match data {
-            TestData::Person(p) => self.from_person(p),
-            TestData::Animal(a) => self.from_animal(a),
-            TestData::Plant(pl) => self.from_plant(pl),
-        }
-    }
-
-    pub fn from_testdata_timestamped(&mut self, ts: Sequenced<TestData>) -> Sequenced<Self> {
-        let seq = ts.timestamp();
-        let out = self.from_testdata(ts.into_inner());
-        Sequenced::with_timestamp(out, seq)
-    }
+    let _ = unwrap_stream(&mut result, 100).await;
 }

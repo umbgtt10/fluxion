@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_runtime::impls::tokio::TokioTimer;
 use fluxion_runtime::timer::Timer;
@@ -14,7 +15,7 @@ use std::time::Duration;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_delay_returns_pending_while_waiting() -> anyhow::Result<()> {
+async fn test_delay_pending_until_upstream_ends() -> anyhow::Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -24,6 +25,7 @@ async fn test_delay_returns_pending_while_waiting() -> anyhow::Result<()> {
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    drop(tx);
 
     // Assert
     assert_no_element_emitted(&mut delayed, 0).await;
@@ -37,35 +39,8 @@ async fn test_delay_returns_pending_while_waiting() -> anyhow::Result<()> {
         person_alice()
     );
 
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_delay_pending_without_values() -> anyhow::Result<()> {
-    // Arrange
-    let timer = TokioTimer;
-    pause();
-
-    let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
-    let mut delayed = stream.delay(Duration::from_millis(500));
-
     // Assert
-    assert_no_element_emitted(&mut delayed, 0).await;
-
-    // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut delayed, 0).await;
-
-    // Act
-    advance(Duration::from_millis(500)).await;
-
-    // Assert
-    assert_eq!(
-        unwrap_stream(&mut delayed, 100).await.unwrap().value,
-        person_alice()
-    );
+    assert!(delayed.next().await.is_none());
 
     Ok(())
 }
@@ -109,7 +84,7 @@ async fn test_delay_pending_with_multiple_in_flight() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_delay_pending_until_upstream_ends() -> anyhow::Result<()> {
+async fn test_delay_pending_without_values() -> anyhow::Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -117,9 +92,11 @@ async fn test_delay_pending_until_upstream_ends() -> anyhow::Result<()> {
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
     let mut delayed = stream.delay(Duration::from_millis(500));
 
+    // Assert
+    assert_no_element_emitted(&mut delayed, 0).await;
+
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
-    drop(tx);
 
     // Assert
     assert_no_element_emitted(&mut delayed, 0).await;
@@ -133,8 +110,32 @@ async fn test_delay_pending_until_upstream_ends() -> anyhow::Result<()> {
         person_alice()
     );
 
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_delay_returns_pending_while_waiting() -> anyhow::Result<()> {
+    // Arrange
+    let timer = TokioTimer;
+    pause();
+
+    let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+    let mut delayed = stream.delay(Duration::from_millis(500));
+
+    // Act
+    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+
     // Assert
-    assert!(delayed.next().await.is_none());
+    assert_no_element_emitted(&mut delayed, 0).await;
+
+    // Act
+    advance(Duration::from_millis(500)).await;
+
+    // Assert
+    assert_eq!(
+        unwrap_stream(&mut delayed, 100).await.unwrap().value,
+        person_alice()
+    );
 
     Ok(())
 }

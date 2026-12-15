@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Composition tests for `sample_ratio` operator.
 
@@ -16,12 +17,10 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_sample_ratio_after_filter_ordered() -> anyhow::Result<()> {
+async fn test_chained_sample_ratios() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let mut result = stream
-        .filter_ordered(|item| matches!(item, TestData::Person(_)))
-        .sample_ratio(1.0, 42);
+    let mut result = stream.sample_ratio(1.0, 42).sample_ratio(1.0, 99);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -33,7 +32,6 @@ async fn test_sample_ratio_after_filter_ordered() -> anyhow::Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
@@ -46,12 +44,28 @@ async fn test_sample_ratio_after_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_before_filter_ordered() -> anyhow::Result<()> {
+async fn test_chained_sample_ratios_zero_in_chain() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream.sample_ratio(1.0, 42).sample_ratio(0.0, 99);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_no_element_emitted(&mut result, 500).await;
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn test_sample_ratio_after_filter_ordered() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream
-        .sample_ratio(1.0, 42)
-        .filter_ordered(|item| matches!(item, TestData::Person(_)));
+        .filter_ordered(|item| matches!(item, TestData::Person(_)))
+        .sample_ratio(1.0, 42);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -104,6 +118,36 @@ async fn test_sample_ratio_after_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
+async fn test_sample_ratio_before_filter_ordered() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel();
+    let mut result = stream
+        .sample_ratio(1.0, 42)
+        .filter_ordered(|item| matches!(item, TestData::Person(_)));
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &person_alice()
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &person_bob()
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_sample_ratio_before_map_ordered() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
@@ -127,49 +171,6 @@ async fn test_sample_ratio_before_map_ordered() -> anyhow::Result<()> {
         &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
         TestData::Person(p) if p.name.starts_with("Sampled ")
     ));
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_chained_sample_ratios() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel();
-    let mut result = stream.sample_ratio(1.0, 42).sample_ratio(1.0, 99);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &person_alice()
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &person_bob()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_chained_sample_ratios_zero_in_chain() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream.sample_ratio(1.0, 42).sample_ratio(0.0, 99);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 500).await;
 
     Ok(())
 }

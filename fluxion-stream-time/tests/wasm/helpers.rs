@@ -1,22 +1,12 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use async_channel::Sender;
 use fluxion_core::StreamItem;
 use futures::stream::Stream;
 use std::pin::Pin;
-
-pub fn test_channel<T>() -> (Sender<T>, Pin<Box<dyn Stream<Item = StreamItem<T>> + Send>>)
-where
-    T: Send + 'static,
-{
-    let (tx, rx) = async_channel::unbounded();
-    let stream = futures::stream::unfold(rx, |rx| async move {
-        rx.recv().await.ok().map(|v| (StreamItem::Value(v), rx))
-    });
-    (tx, Box::pin(stream))
-}
 
 // Simple test data
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -30,6 +20,17 @@ pub fn person_alice() -> Person {
         name: "Alice".to_string(),
         age: 30,
     }
+}
+
+pub fn test_channel<T>() -> (Sender<T>, Pin<Box<dyn Stream<Item = StreamItem<T>> + Send>>)
+where
+    T: Send + 'static,
+{
+    let (tx, rx) = async_channel::unbounded();
+    let stream = futures::stream::unfold(rx, |rx| async move {
+        rx.recv().await.ok().map(|v| (StreamItem::Value(v), rx))
+    });
+    (tx, Box::pin(stream))
 }
 
 pub async fn unwrap_stream<S, T>(

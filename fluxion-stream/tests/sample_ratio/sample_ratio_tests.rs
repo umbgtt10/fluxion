@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use fluxion_stream::SampleRatioExt;
 use fluxion_test_utils::helpers::{
@@ -14,69 +15,23 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_sample_ratio_one_emits_all() -> anyhow::Result<()> {
+async fn test_sample_ratio_boundary_values() -> anyhow::Result<()> {
     // Arrange
-    let (tx, stream) = test_channel();
-    let mut result = stream.sample_ratio(1.0, 42);
+    let (tx1, stream1) = test_channel();
+    let (tx2, stream2) = test_channel();
+    let mut result1 = stream1.sample_ratio(0.0, 42);
+    let mut result2 = stream2.sample_ratio(1.0, 42);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx1.unbounded_send(Sequenced::new(person_alice()))?;
+    tx2.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
+    assert_no_element_emitted(&mut result1, 500).await;
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &person_alice()
+        unwrap_value(Some(unwrap_stream(&mut result2, 500).await)).value,
+        person_alice()
     );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &animal_dog()
-    );
-
-    // Act
-    tx.unbounded_send(Sequenced::new(plant_rose()))?;
-
-    // Assert
-    assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
-        &plant_rose()
-    );
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_sample_ratio_zero_emits_nothing() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream.sample_ratio(0.0, 42);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-
-    // Assert
-    assert_no_element_emitted(&mut result, 500).await;
-
-    Ok(())
-}
-
-#[tokio::test]
-async fn test_sample_ratio_send_dropped_empty_stream() -> anyhow::Result<()> {
-    // Arrange
-    let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let mut result = stream.sample_ratio(0.5, 42);
-
-    // Act
-    drop(tx);
-
-    // Assert
-    assert_stream_ended(&mut result, 500).await;
 
     Ok(())
 }
@@ -177,6 +132,62 @@ async fn test_sample_ratio_different_seeds_produce_different_results() -> anyhow
 }
 
 #[tokio::test]
+async fn test_sample_ratio_one_emits_all() -> anyhow::Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel();
+    let mut result = stream.sample_ratio(1.0, 42);
+
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &person_alice()
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &animal_dog()
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(plant_rose()))?;
+
+    // Assert
+    assert_eq!(
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &plant_rose()
+    );
+
+    Ok(())
+}
+
+#[tokio::test]
+#[should_panic(expected = "ratio must be between 0.0 and 1.0")]
+async fn test_sample_ratio_panics_on_greater_than_one() {
+    // Arrange
+    let (_, stream) = test_channel::<Sequenced<TestData>>();
+
+    // Act & Assert
+    let _ = stream.sample_ratio(1.1, 42);
+}
+
+#[tokio::test]
+#[should_panic(expected = "ratio must be between 0.0 and 1.0")]
+async fn test_sample_ratio_panics_on_negative() {
+    // Arrange
+    let (_, stream) = test_channel::<Sequenced<TestData>>();
+
+    // Act & Assert
+    let _ = stream.sample_ratio(-0.1, 42);
+}
+
+#[tokio::test]
 async fn test_sample_ratio_preserves_item_order() -> anyhow::Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
@@ -205,43 +216,33 @@ async fn test_sample_ratio_preserves_item_order() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_boundary_values() -> anyhow::Result<()> {
+async fn test_sample_ratio_send_dropped_empty_stream() -> anyhow::Result<()> {
     // Arrange
-    let (tx1, stream1) = test_channel();
-    let (tx2, stream2) = test_channel();
-    let mut result1 = stream1.sample_ratio(0.0, 42);
-    let mut result2 = stream2.sample_ratio(1.0, 42);
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream.sample_ratio(0.5, 42);
 
     // Act
-    tx1.unbounded_send(Sequenced::new(person_alice()))?;
-    tx2.unbounded_send(Sequenced::new(person_alice()))?;
+    drop(tx);
 
     // Assert
-    assert_no_element_emitted(&mut result1, 500).await;
-    assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result2, 500).await)).value,
-        person_alice()
-    );
+    assert_stream_ended(&mut result, 500).await;
 
     Ok(())
 }
 
 #[tokio::test]
-#[should_panic(expected = "ratio must be between 0.0 and 1.0")]
-async fn test_sample_ratio_panics_on_negative() {
+async fn test_sample_ratio_zero_emits_nothing() -> anyhow::Result<()> {
     // Arrange
-    let (_, stream) = test_channel::<Sequenced<TestData>>();
+    let (tx, stream) = test_channel::<Sequenced<TestData>>();
+    let mut result = stream.sample_ratio(0.0, 42);
 
-    // Act & Assert
-    let _ = stream.sample_ratio(-0.1, 42);
-}
+    // Act
+    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
-#[tokio::test]
-#[should_panic(expected = "ratio must be between 0.0 and 1.0")]
-async fn test_sample_ratio_panics_on_greater_than_one() {
-    // Arrange
-    let (_, stream) = test_channel::<Sequenced<TestData>>();
+    // Assert
+    assert_no_element_emitted(&mut result, 500).await;
 
-    // Act & Assert
-    let _ = stream.sample_ratio(1.1, 42);
+    Ok(())
 }
