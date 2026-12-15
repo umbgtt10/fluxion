@@ -1,0 +1,144 @@
+# Fluxion
+
+## Meaning
+
+Fluxion is a Rust reactive streams library with **temporal ordering**: every operator processes items in timestamp
+order, not arrival order. It runs on Tokio (the default), smol, async-std, WASM and Embassy (`no_std` + `alloc`),
+with no `unsafe` code.
+
+The crates are published on crates.io. Nothing is published, tagged or version-bumped without the owner's explicit go.
+
+## Quality Gates
+
+### Mandatory after every change
+
+Run:
+
+`just stage1`
+`just stage2`
+
+If either gate is not green, the work is not complete. CI runs the same two commands.
+
+**Stage 1 is every test and every build check**: formatting, clippy, the `no_std` and embedded builds, the docs, the
+feature gating (`cargo xtask feature-gating`: each runtime exposes its operators and only those), the README examples
+in sync (`cargo xtask readme --check`), and the tests under each runtime -- the four std runtimes, Embassy on nightly,
+WASM under Node.js -- with the doc tests and the examples, embassy-sensors under QEMU. `docs/PLAN-0.9.0.md` lists
+every check the PowerShell scripts ran and where it went; none was dropped.
+
+**Stage 2 is `cargo xtask stage2`**: the house tools against their baselines, so it fails only on what a change adds.
+
+| gate | asks |
+|---|---|
+| `cargo stern4rust` | do the house coding rules of shape and style hold |
+| `cargo grout4rust` | do the house design rules hold |
+| `cargo shuck4rust` | do the house test rules hold |
+| `cargo dry4rust` | did this change add duplicated code |
+| `cargo crap4rust` | is any function complex and untested |
+| `cargo twin4rust` | does every source file have a mirrored test file |
+| `cargo iceberg4rust` | is any file's private implementation risk too high |
+| `cargo shear` | is any dependency unused or misplaced |
+| `cargo deny` | do the dependencies carry an advisory, a refused licence or a foreign source |
+
+A baseline only shrinks: an entry removed is admitted, one added is not.
+
+Benchmarks run on demand only (`just bench`); nothing commits their results back.
+
+Dependencies move in ripe4rust rounds (`just ripe`), each unit under the gates and in a commit of its own.
+
+`cargo install just cargo-nextest wasm-pack cargo-llvm-cov`
+`cargo install cargo-stern4rust cargo-grout4rust cargo-shuck4rust cargo-dry4rust cargo-crap4rust cargo-twin4rust cargo-iceberg4rust cargo-ripe4rust`
+`cargo install --locked cargo-shear`
+`cargo install --locked cargo-deny --version 0.20.2`
+Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the nightly toolchain (Embassy).
+
+## Architecture
+
+| crate | holds |
+|---|---|
+| `fluxion-core` | the traits (`HasTimestamp`, `Timestamped`), `StreamItem`, `FluxionError`, subjects |
+| `fluxion-stream` | the operators (`combine_latest`, `ordered_merge`, ...) |
+| `fluxion-stream-time` | the time operators (debounce, throttle, delay, sample, timeout) |
+| `fluxion-exec` | `subscribe`, `subscribe_latest` |
+| `fluxion-runtime` | the runtime abstraction |
+| `fluxion-ordered-merge` | a generic ordered merge |
+| `fluxion-rx` | the facade |
+| `fluxion-test-utils` | `Sequenced<T>` and the test fixtures |
+
+Being consolidated into three: `fluxion-core`, `fluxion-rx` (the library) and `fluxion-test-utils`
+(`docs/PLAN-0.9.0.md`).
+
+### HasTimestamp and Timestamped
+
+- `HasTimestamp`: read-only timestamp access, for ordering.
+- `Timestamped`: extends it with `type Inner` and construction, for wrapper types.
+
+### StreamItem, not Result
+
+Operators never use `Result`: an item is `StreamItem::Value(T)` or `StreamItem::Error(FluxionError)`. Errors flow
+through a stream like data, with no short-circuit, and `.on_error()` handles them.
+
+### Temporal ordering
+
+Operators buffer and reorder by timestamp through the ordered merge: an item arriving late with an earlier timestamp is
+sequenced before newer ones.
+
+### Runtimes
+
+Tokio is the default. The others are features: `runtime-smol`, `runtime-async-std` (unmaintained upstream,
+RUSTSEC-2025-0052; kept for now), `runtime-wasm`, `runtime-embassy`. Under Embassy, `partition`, `share` and
+`subscribe_latest` are absent: they spawn tasks.
+
+## Strict Rules
+
+### Test preservation
+
+**NEVER remove a test without explicitly asking the user first.**
+
+If a code change makes a test fail, update the assertion to the new correct behaviour -- do not delete the test. The
+only acceptable reason to delete one is an exact duplicate of another covering the same contract, and even then ask.
+
+### Assertion integrity
+
+**NEVER relax a test assertion without explicitly asking the user first.** Relaxing means replacing a specific
+assertion by a weaker one (`assert_eq!(x, 1)` to `assert!(x >= 0)`). If a change makes an assertion wrong, understand
+why and update it to the new specific value.
+
+### No re-export shims
+
+No module whose purpose is to re-export (`pub use other::*`, a file of `pub use` lines only). Every `use` points to the
+module that defines the symbol. `fluxion-rx`'s facade and the operators' `mod.rs` re-exports predate this rule and go
+with the consolidation.
+
+### No unsafe, no unwrap
+
+No `unsafe` code. No `.unwrap()`: the `?` operator or explicit handling.
+
+## Orthogonality and cognitive complexity
+
+- prefer extracting behaviour behind traits, so pieces can be tested and swapped independently
+- prefer small, focused methods with one responsibility over large ones with many branches
+- prefer named structs with methods over free functions on external state
+- when crap4rust flags a function, reduce it by extracting internal structs with methods and adding coverage, not by
+  extracting free helper functions
+- never increase cognitive complexity to pass a test; fix the root cause
+- constructors depend on traits; all dependencies are injected through the single constructor and stored
+
+## Coding standards
+
+- every `.rs` file carries the four-line header of `docs/header.txt`
+- one struct per file
+- `use` imports, no fully qualified paths
+- no comments in a code body; every public item carries docs -- a summary, the behaviour it guarantees, a runnable
+  `# Examples` block, `# Errors` / `# Panics` where they apply
+- no `&mut` input parameters; return values instead (`&mut self` is fine)
+- `pub mod` only in `mod.rs` and `lib.rs`
+
+## Tests
+
+- integration tests only, under each crate's `tests/`, one test file per source file, named `<file>_tests.rs`
+- in `all_tests.rs`, test files referenced one by one, without `#[path = ...]`
+- `// Arrange`, `// Act`, `// Assert`; `// Arrange & Act` or `// Act & Assert` where two coincide; one Arrange, but
+  several Act/Assert pairs are allowed
+- no messages in assertions and no other comments: the name and the structure say it
+- deterministic timestamps through `Sequenced<T>` from `fluxion-test-utils`; never `sleep` in a test
+- `#[tokio::test]` for async tests under the default runtime
