@@ -478,7 +478,7 @@ async-std support is **fully implemented** via `AsyncStdTimer` using `async-io` 
 - Integration tests in `tests/async_std/single_threaded/` and `tests/async_std/multi_threaded/`
 - Tests use real delays with `async_core::task::sleep` and external spawning
 - Run with `cargo test --features runtime-async-std --no-default-features`
-- See `.ci/async_std_tests.ps1` for CI testing configuration
+- `just runtimes` runs each crate's tests under async-std, as stage 1 does
 
 **Platform Support:**
 - ✅ Single-threaded execution (inline async)

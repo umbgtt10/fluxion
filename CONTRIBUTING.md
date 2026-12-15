@@ -32,14 +32,10 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) for details on our communi
    cargo build --all
    ```
 
-3. Run tests to ensure everything works:
+3. Run the two gates, as CI does (`CLAUDE.md` lists the tools they need):
    ```bash
-   cargo test --all-features --all-targets
-   ```
-
-4. Run the CI checks locally (Windows):
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\.ci\ci.ps1
+   just stage1   # every test and every build check, under every runtime
+   just stage2   # the house tools against their baselines
    ```
 
 ## Development Workflow
@@ -60,24 +56,15 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) for details on our communi
 
 3. Write or update tests for your changes
 
-4. Ensure all tests pass:
+4. Run both gates; a local `just stage1` formats your code in place:
    ```bash
-   cargo test --all-features --all-targets
+   just stage1
+   just stage2
    ```
 
-5. Run clippy and fix any warnings:
-   ```bash
-   cargo clippy --workspace --all-targets --all-features -- -D warnings
-   ```
+5. Commit your changes with clear, descriptive messages
 
-6. Format your code:
-   ```bash
-   cargo fmt --all
-   ```
-
-7. Commit your changes with clear, descriptive messages
-
-8. Push to your fork and create a pull request
+6. Push to your fork and create a pull request
 
 ## Code Style Guidelines
 
@@ -178,9 +165,8 @@ mod tests {
 
 ### Before Submitting
 
-- [ ] All tests pass (`cargo test --all-features --all-targets`)
-- [ ] Code is formatted (`cargo fmt --all`)
-- [ ] No clippy warnings (`cargo clippy --workspace --all-targets --all-features -- -D warnings`)
+- [ ] `just stage1` passes: every test, formatting, clippy, the builds and docs
+- [ ] `just stage2` passes: the house tools add nothing to their baselines
 - [ ] Documentation is complete and accurate
 - [ ] Examples are runnable and tested
 - [ ] Benchmarks added for performance-sensitive changes (if applicable)
