@@ -12,7 +12,7 @@ Three simulated sensors (temperature, pressure, humidity) run concurrently, each
 - ✅ Embassy async runtime (`arch-cortex-m`)
 - ✅ Custom SysTick-based time driver
 - ✅ QEMU emulation (no physical hardware needed)
-- ✅ All Fluxion time-based operators working
+- ✅ Three of the time operators: `debounce`, `throttle` and `sample`
 - ✅ 64KB heap via `embedded-alloc`
 
 ## Architecture
@@ -125,28 +125,24 @@ target/thumbv7em-none-eabihf/release/embassy-sensors
 
 ## Running in QEMU
 
-### Option 1: Run Script (Recommended)
+The example exits after 30 seconds.
 
-```powershell
-.\scripts\run_qemu.ps1
-```
+### Option 1: through the xtask
 
-This script:
-1. Builds the release binary
-2. Launches QEMU with semihosting enabled
-3. Shows console output
-4. Exits cleanly after 30 seconds
+`cargo xtask examples`, at the repository root, builds this example and runs it under QEMU with the other examples;
+`just stage2` runs that.
 
-### Option 2: Manual QEMU Launch
+### Option 2: by hand
 
-```powershell
-qemu-system-arm `
-    -cpu cortex-m4 `
-    -machine mps2-an386 `
-    -nographic `
-    -semihosting-config enable=on,target=native `
+After the build above:
+
+```bash
+qemu-system-arm -cpu cortex-m4 -machine mps2-an386 -nographic \
+    -semihosting-config enable=on,target=native \
     -kernel target/thumbv7em-none-eabihf/release/embassy-sensors
 ```
+
+On Windows, `.\scripts\run_qemu.ps1` builds and launches it.
 
 **QEMU Arguments:**
 - `-cpu cortex-m4`: Cortex-M4 processor
@@ -204,7 +200,8 @@ embassy-sensors/
 ├── scripts/
 │   └── run_qemu.ps1        # Automated build + QEMU launcher
 └── src/
-    ├── main.rs             # Entry point, heap init, task spawning
+    ├── main.rs             # Entry point, task spawning
+    ├── heap.rs             # The 64 KB heap
     ├── time_driver.rs      # Custom SysTick-based embassy-time driver
     ├── logging.rs          # Custom info!/warn!/error! macros (semihosting)
     ├── fusion.rs           # Stream fusion with merge_with
@@ -260,10 +257,10 @@ Required for:
 - ✅ **QEMU emulation**: Runs without physical hardware
 
 ### Fluxion Operators
-- ✅ **Time-based**: `debounce`, `throttle`, `sample`, `delay`, `timeout`
-- ✅ **Transformations**: `map`, `filter`, `scan`, `tap`
+- ✅ **Time-based**: `debounce`, `throttle`, `sample`
+- ✅ **Side effects**: `tap`
 - ✅ **Filtering**: `filter_ordered`, `distinct_until_changed`, `distinct_until_changed_by`
-- ✅ **Windowing**: `window_by_count`, `skip_items`, `take`
+- ✅ **Windowing**: `window_by_count`, `skip_items`
 - ✅ **Fusion**: `merge_with` with stateful aggregation
 - ✅ **Cancellation**: `CancellationToken` for graceful shutdown
 
@@ -308,7 +305,7 @@ To run on physical ARM Cortex-M hardware:
 - Change runtime: `Timer::after(Duration::from_secs(30))`
 
 **Add more operators:**
-- See [the stream module's guide](../../docs/modules/stream.md) for available operators
+- See [the README](../../README.md#operators) for the operators, and which run on Embassy
 - Chain operators in sensor pipelines
 - Add filtering/transformation logic
 

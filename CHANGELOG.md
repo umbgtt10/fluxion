@@ -2,7 +2,7 @@
 
 All notable changes to the Fluxion project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en1.0.0/),
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
@@ -73,12 +73,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   and WASM runtimes' `Runtime::Mutex` is parking_lot 0.13's. parking_lot 0.13 needs Rust 1.95 or later.
 - **Every example runs in `just stage2`**, through `cargo xtask examples`: embassy-sensors under QEMU, and the WASM
   dashboard, which no check built before, for `wasm32`. The benchmarks are `just stage3`.
+- **The documentation, rewritten to the code.** Each operator's rustdoc, on its trait method, is its reference:
+  behaviour, errors, emitted timestamp, runtimes and an example that runs. Four guides in `docs/guides/` --
+  timestamps and ordering, errors, runtimes, composing operators -- and the README are doc tests. Seventeen
+  architecture decision records, `docs/ADRs/`, say why fluxion is built as it is; ADR-0001 records what the ordered
+  merge does: of the items ready together, the smallest timestamp first, never waiting for a stream that is pending.
+  `SECURITY.md` is new; `CONTRIBUTING.md` and `ROADMAP.md` are rewritten.
 
 ### Removed
 - The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.
 - `ordered_merge_with_index`: `IndexedOrderedMerge::new(streams)` yields the same `(item, index)` pairs.
 - `WithPrevious::as_pair`: `previous()` and `current()` return the two values.
 - The benchmark results no longer live in the repository; the benchmarks run on demand.
+- The markdown operator reference (`docs/modules/`, `FLUXION_OPERATOR_SUMMARY.md`), `INTEGRATION.md`,
+  `ERROR-HANDLING.md` and `fluxion/README.md`: the rustdoc and the guides replace them; the old text is in
+  `docs/history/`.
 - The README's examples are `fluxion-rx`'s doc tests, each a `main` on tokio's current-thread runtime, run under
   tokio, smol, async-std and Embassy; `cargo xtask readme`, which copied them from test files, is gone.
 
@@ -148,7 +157,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Embassy ecosystem**: ❌ No full-featured reactive streams library
 - **Fluxion**: ✅ Works everywhere, production-ready, extensively tested
 
-## [0.7.1] - Unreleased
+## [0.7.1] - Not Published
 
 ### Changed
 - **Embassy Sensors Example** (`examples/embassy-sensors`)
@@ -1515,7 +1524,7 @@ let pair = with_prev.as_pair();
 let guard = lock_or_error(&mutex, "context")?;
 ```
 
-See [Error Handling Guide](docs/ERROR-HANDLING.md) for comprehensive patterns.
+See [Error Handling Guide](docs/history/ERROR-HANDLING.md) for comprehensive patterns.
 
 ## [0.1.1] - 2025-11-16
 
@@ -1553,8 +1562,9 @@ See [Error Handling Guide](docs/ERROR-HANDLING.md) for comprehensive patterns.
 
 ---
 
-[Unreleased]: https://github.com/umbgtt10/fluxion/compare/v0.6.6...HEAD
-[0.6.6]: https://github.com/umbgtt10/fluxion/compare/v0.6.0...v0.6.6
+[Unreleased]: https://github.com/umbgtt10/fluxion/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/umbgtt10/fluxion/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/umbgtt10/fluxion/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/umbgtt10/fluxion/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/umbgtt10/fluxion/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/umbgtt10/fluxion/compare/v0.3.0...v0.4.0

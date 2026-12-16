@@ -1,265 +1,65 @@
 # Contributing to Fluxion
 
-Thank you for your interest in contributing to Fluxion! This document provides guidelines and instructions for contributing to the project.
+Thank you for helping. Please read the [Code of Conduct](CODE_OF_CONDUCT.md) first.
 
-## Code of Conduct
+## Setting up
 
-Please read our [Code of Conduct](CODE_OF_CONDUCT.md) for details on our community standards.
+The toolchain is the one `rust-toolchain.toml` pins; rustup installs it, with the embedded and WASM targets, on the
+first build. The gates need these tools:
 
-**Key principles:**
-- Be respectful and constructive in all interactions
-- Focus on what is best for the project and community
-- Show empathy towards other community members
-
-## Getting Started
-
-### Prerequisites
-
-- Rust (version specified in `rust-toolchain.toml`)
-- Familiarity with async Rust and the tokio ecosystem
-- Git for version control
-
-### Setting Up Development Environment
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/umbgtt10/fluxion.git
-   cd fluxion
-   ```
-
-2. Build the project:
-   ```bash
-   cargo build --all
-   ```
-
-3. Run the two gates, as CI does (`CLAUDE.md` lists the tools they need):
-   ```bash
-   just stage1   # every test and every build check, under every runtime
-   just stage2   # the house tools against their baselines
-   ```
-
-## Development Workflow
-
-### Branch Strategy
-
-- `main` - Stable branch, always in a releasable state
-- Feature branches - Use descriptive names like `feature/add-operator-xyz` or `fix/issue-123`
-
-### Making Changes
-
-1. Create a new branch from `main`:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-
-2. Make your changes following the code style guidelines below
-
-3. Write or update tests for your changes
-
-4. Run both gates; a local `just stage1` formats your code in place:
-   ```bash
-   just stage1
-   just stage2
-   ```
-
-5. Commit your changes with clear, descriptive messages
-
-6. Push to your fork and create a pull request
-
-## Code Style Guidelines
-
-### General Principles
-
-- Follow Rust naming conventions (snake_case for functions/variables, PascalCase for types)
-- Keep functions focused and single-purpose
-- Use meaningful variable and function names
-- Prefer explicit types over `impl Trait` in public APIs where clarity is needed
-
-### Documentation
-
-All public items **must** have documentation:
-
-```rust
-/// Brief one-line description.
-///
-/// Detailed explanation of behavior, use cases, and important considerations.
-///
-/// # Arguments
-///
-/// * `param` - Description of parameter
-///
-/// # Returns
-///
-/// Description of return value
-///
-/// # Examples
-///
-/// ```rust
-/// // Runnable example demonstrating usage
-/// use fluxion_rx::stream::{IntoFluxionStream, FilterOrderedExt};
-/// let stream = rx.into_fluxion_stream()
-///     .filter_ordered(|x| *x > 0);
-/// ```
-///
-/// # Errors
-///
-/// Describe when and why this function might fail (if applicable)
-///
-/// # Panics
-///
-/// Describe panic conditions (if applicable)
-pub fn function_name() { }
+```bash
+cargo install just cargo-nextest wasm-pack cargo-llvm-cov
+cargo install cargo-stern4rust cargo-grout4rust cargo-shuck4rust cargo-dry4rust cargo-crap4rust cargo-twin4rust cargo-iceberg4rust
+cargo install --locked cargo-shear
+cargo install --locked cargo-deny --version 0.20.2
 ```
 
-### Testing
+The Embassy tests need a nightly toolchain (`rustup toolchain install nightly`). The WASM tests need Node.js, and
+the embassy-sensors example needs QEMU's `qemu-system-arm`.
 
-- Write integration tests for every file in a matching file in tests folder
-- Avoid unit tests.
-- Use descriptive test names: `test_combine_latest_emits_when_all_streams_ready`
-- Include edge cases and error conditions
-- Use `#[tokio::test]` for async tests
-- Place tests in `tests/` directory for integration tests, or in module for unit tests
+## The gates
 
-Example test structure:
+A change is done when both gates are green. CI runs the same commands, on Linux, Windows and macOS (ADR-0013).
 
-```rust
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[tokio::test]
-    async fn test_operator_basic_behavior() {
-        // Arrange
-        let stream = create_test_stream();
-
-        // Act
-        let result = stream.operator().collect::<Vec<_>>().await;
-
-        // Assert
-        assert_eq!(result, expected);
-    }
-
-    #[tokio::test]
-    async fn test_operator_edge_case() {
-        // Test edge cases...
-    }
-}
+```bash
+just stage1   # every build and every test, under every runtime; formats in place when run locally
+just stage2   # every example run, then the house tools against their baselines
+just stage3   # the benchmarks, on demand
 ```
 
-### Error Handling
+A baseline only shrinks: stage 2 fails on a finding a change adds, never on one already recorded.
 
-- Use `fluxion_error::Result<T>` for fallible operations
-- Provide meaningful error context using `FluxionError` variants
-- Document all error conditions in function docs
-- Avoid panics in library code; return errors instead
-- Use `lock_or_error` for mutex operations to handle poisoned locks gracefully
+## The rules, in short
 
-### Performance Considerations
+`CLAUDE.md` holds them in full; the house tools enforce most of them.
 
-- Minimize allocations in hot paths
-- Use `Arc` and `Mutex` judiciously
-- Prefer stack allocation when possible
-- Add benchmarks for performance-critical operators (in `benches/` directory)
+- **Imports** name the file that defines the item: no prelude, no re-exports, no fully qualified paths in code
+  (ADR-0011).
+- **One type per file**; `pub mod` only in `mod.rs` and `lib.rs`.
+- **No `unsafe`**, no `.unwrap()` or `.expect()` in library code, no `Result` items: errors travel as
+  `StreamItem::Error` (ADR-0003).
+- **Tests** are integration tests only, one test file per source file at the mirrored path, named
+  `<source file>_tests.rs`, in Arrange / Act / Assert, named `<method>_<description>_<outcome>`, and they never sleep
+  or read a clock (ADR-0012).
+- **Docs**: each operator's rustdoc is its reference, with its behaviour, errors, emitted timestamp, runtimes and a
+  runnable example; every Rust block in the README and the guides is a doc test (ADR-0016).
 
-## Pull Request Process
+## Adding an operator
 
-### Before Submitting
+See the criteria in the [ROADMAP](ROADMAP.md#adding-an-operator), and open an issue with the proposed semantics
+before the code.
 
-- [ ] `just stage1` passes: every test, formatting, clippy, the builds and docs
-- [ ] `just stage2` passes: the house tools add nothing to their baselines
-- [ ] Documentation is complete and accurate
-- [ ] Examples are runnable and tested
-- [ ] Benchmarks added for performance-sensitive changes (if applicable)
+1. A folder `fluxion/src/stream/<operator>/` (or `time/`, `exec/`) with `mod.rs` and `<operator>_ext.rs`, the
+   extension trait, registered in the parent `mod.rs` behind the runtimes it supports.
+2. Its tests in `fluxion/tests/stream/<operator>/<operator>_ext_tests.rs`, registered in the parent `mod.rs`.
+3. Its rustdoc on the trait method, as above.
+4. A benchmark in `fluxion/benches/` when its cost matters.
+5. A line in the README's operator index and in the CHANGELOG.
 
-### PR Description Template
+## Pull requests
 
-```markdown
-## Description
-Brief description of the changes and motivation
-
-## Type of Change
-- [ ] Bug fix (non-breaking change fixing an issue)
-- [ ] New feature (non-breaking change adding functionality)
-- [ ] Breaking change (fix or feature causing existing functionality to change)
-- [ ] Documentation update
-
-## Testing
-Describe the tests you ran and how to reproduce them
-
-## Checklist
-- [ ] Tests pass
-- [ ] Code formatted
-- [ ] No clippy warnings
-- [ ] Documentation updated
-- [ ] Examples updated (if applicable)
-```
-
-### Review Process
-
-1. Maintainers will review your PR
-2. Address any feedback or requested changes
-3. Once approved, your PR will be merged
-
-## Project Structure
-
-```
-fluxion/
-├── fluxion/              # fluxion-rx, the library: src/{stream,time,exec,runtime,ordered_merge}
-├── fluxion-core/         # Core traits, types, and errors; no runtime
-├── fluxion-test-utils/   # Test helpers (dev-only)
-└── xtask/                # The gates (cargo xtask stage2)
-```
-
-## Testing Strategy
-
-### Unit Tests
-
-- Test individual functions and methods
-- Located in the same file as the code or in `mod tests`
-- Use small, focused examples
-
-### Integration Tests
-
-- Test operator combinations and real-world scenarios
-- Located in `tests/` directories
-- Use `fluxion-test-utils` for test infrastructure
-
-### Benchmarks
-
-- Measure performance of operators
-- Located in `benches/` directories
-- Run with `cargo bench`
-
-## Continuous Integration
-
-The CI pipeline runs on every PR and includes:
-
-- Building all crates
-- Running all tests
-- Checking code formatting
-- Running clippy with warnings as errors
-- Checking documentation builds
-
-Ensure your changes pass all CI checks before requesting review.
-
-## Adding New Stream Operators
-
-When adding a new operator:
-
-1. Create a module in `fluxion/src/stream/` (e.g., `my_operator/`)
-2. Define an extension trait with comprehensive documentation
-3. Implement the trait for appropriate stream types
-4. Add the module to `fluxion/src/stream/mod.rs`
-5. Create tests in `fluxion/tests/stream/my_operator/my_operator_tests.rs`, registered in `fluxion/tests/stream/mod.rs`
-6. Add benchmarks if performance-critical
-7. Update README with examples
-
-## Questions?
-
-- Open an issue for bugs or feature requests
-- Check existing issues and PRs before creating new ones
-- Tag maintainers for urgent matters
+Branch from `main`, keep a change to one subject, and describe what changed and why.
 
 ## License
 
-By contributing to Fluxion, you agree that your contributions will be licensed under the Apache-2.0 license.
+By contributing you agree that your contributions are licensed under the Apache License, Version 2.0.

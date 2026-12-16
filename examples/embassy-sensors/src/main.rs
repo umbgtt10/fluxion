@@ -3,33 +3,15 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-//! Embassy Sensor Fusion Example
+//! Embassy sensor fusion: fluxion on `no_std` with Embassy, under QEMU.
 //!
-//! Demonstrates Fluxion reactive streams on embedded systems with Embassy runtime.
+//! Three sensor tasks feed three pipelines (`src/fusion.rs`):
+//! - temperature: tap -> distinct_until_changed -> debounce(500ms)
+//! - pressure: distinct_until_changed_by -> filter_ordered -> throttle(750ms)
+//! - humidity: window_by_count(2) -> skip_items(1) -> sample(100ms)
 //!
-//! # Architecture
-//!
-//! Three concurrent sensor tasks, each with a reactive processing pipeline:
-//! - Temperature: debounce → map → filter
-//! - Pressure: throttle → scan → distinct_until_changed
-//! - Humidity: sample → delay → take
-//!
-//! Streams are fused with combine_latest, filtered for alert conditions,
-//! and logged via defmt.
-//!
-//! # Features Demonstrated
-//!
-//! - Multi-task Embassy spawning
-//! - All 5 time operators (debounce, throttle, sample, delay, timeout implied via cancel)
-//! - Stream transformations (map, filter, scan, distinct_until_changed, take)
-//! - Sensor fusion with combine_latest
-//! - Graceful shutdown with CancellationToken
-//! - defmt logging for embedded
-//!
-//! # Runtime
-//!
-//! Uses Embassy executor with arch-std for demonstration. In production,
-//! replace with embassy-executor hardware-specific features (e.g., embassy-stm32).
+//! `merge_with` folds them into one `SensorAggregate`, logged through semihosting. The example stops after 30
+//! seconds, its tasks cancelled through a `CancellationToken`.
 
 #![no_std]
 #![no_main]

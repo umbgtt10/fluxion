@@ -48,7 +48,7 @@ We're here to build excellent software together. Write code, solve problems, and
 
 ## Unacceptable Behavior
 
-These will result in removal from the project:
+These lead to the enforcement steps below:
 
 - Harassment, personal attacks, or spam
 - Deliberately wasting people's time or arguing in bad faith
@@ -103,4 +103,4 @@ If this sounds reasonable, welcome! We're glad you're here.
 ---
 
 **Questions?** umberto.gotti@umbertogotti.dev
-**Last Updated:** 2024-12-18
+**Last Updated:** 2026-12-16
