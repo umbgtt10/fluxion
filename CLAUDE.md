@@ -20,8 +20,8 @@ Run:
 If either gate is not green, the work is not complete. CI runs the same two commands.
 
 **Stage 1 is every test and every build check**: formatting, clippy, the `no_std` and embedded builds, the docs, the
-feature gating (`cargo xtask feature-gating`: each runtime exposes its operators and only those), the README examples
-in sync (`cargo xtask readme --check`), and the tests under each runtime -- the four std runtimes, Embassy on nightly,
+feature gating (`cargo xtask feature-gating`: each runtime exposes its operators and only those), and the tests under
+each runtime -- the four std runtimes, Embassy on nightly,
 WASM under Node.js -- with the doc tests and the examples, embassy-sensors under QEMU. `docs/PLAN-0.9.0.md` lists
 every check the PowerShell scripts ran and where it went; none was dropped.
 
@@ -59,7 +59,8 @@ Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the ni
 | `fluxion-rx` | the library, by module: `stream` (the operators: `combine_latest`, `ordered_merge`, ...), `time` (debounce, throttle, delay, sample, timeout), `exec` (`subscribe`, `subscribe_latest`), `runtime` (the runtime abstraction and `FluxionTask`, which spawns on it), `ordered_merge` (a generic ordered merge) |
 | `fluxion-test-utils` | `Sequenced<T>` and the test fixtures |
 
-Its tests are one target, `fluxion/tests/all_tests.rs`, a folder a module; the README's examples are modules of it too.
+Its tests are one target, `fluxion/tests/all_tests.rs`, a folder a module. The README's examples are doc tests of
+`fluxion-rx`: `fluxion/src/readme.rs` includes the README, under `cfg(doctest)` alone.
 One ordered merge, `ordered_merge::indexed_ordered_merge::IndexedOrderedMerge`, under both `ordered_merge`'s
 `OrderedMerge` and the stream operators' `ordered_merge`. The docs and examples follow next (`docs/PLAN-0.9.0.md`,
 S6d).

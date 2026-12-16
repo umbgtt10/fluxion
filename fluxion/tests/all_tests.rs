@@ -32,24 +32,6 @@
     feature = "runtime-smol",
     feature = "runtime-async-std"
 ))]
-pub mod example1_functional;
-#[cfg(any(
-    feature = "runtime-tokio",
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub mod example2_composition;
-#[cfg(any(
-    feature = "runtime-tokio",
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub mod example3_merge_with;
-#[cfg(any(
-    feature = "runtime-tokio",
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
 pub mod exec;
 #[cfg(any(
     feature = "runtime-tokio",

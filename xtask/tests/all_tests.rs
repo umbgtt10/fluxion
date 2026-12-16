@@ -7,4 +7,3 @@ mod crap;
 mod feature_gating;
 mod gates;
 mod process;
-mod readme;

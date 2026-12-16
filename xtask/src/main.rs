@@ -4,8 +4,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use std::env::args;
-use std::fs::read_to_string;
-use std::fs::write;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -26,8 +24,6 @@ use xtask::gates::stern_gate::SternGate;
 use xtask::gates::twin_gate::TwinGate;
 use xtask::gates::wasm_gate::WasmGate;
 use xtask::process::system_command_runner::SystemCommandRunner;
-use xtask::readme::readme_failure::ReadmeFailure;
-use xtask::readme::readme_inputs::ReadmeInputs;
 
 const XTASK_PACKAGE: &str = "xtask";
 const LIBRARY_PACKAGES: [&str; 3] = ["fluxion-core", "fluxion-rx", "fluxion-test-utils"];
@@ -41,30 +37,13 @@ const ICEBERG_THRESHOLD: &str = "20";
 const DRY_EXCLUDED: [&str; 4] = ["target", "xtask", "benches", "examples"];
 const DRY_BASELINE: &str = "dry4rust-baseline.json";
 const DRY_MIN_NODES: &str = "25";
-const README: &str = "README.md";
-const README_EXAMPLES: [&str; 3] = [
-    "fluxion/tests/example1_functional.rs",
-    "fluxion/tests/example2_composition.rs",
-    "fluxion/tests/example3_merge_with.rs",
-];
-const README_SECTIONS: [(&str, &str); 2] = [
-    (
-        "**Sequential Processing:**",
-        "fluxion/tests/exec/subscribe_example.rs",
-    ),
-    (
-        "**Latest-Value Processing (with auto-cancellation):**",
-        "fluxion/tests/exec/subscribe_latest_example.rs",
-    ),
-];
-const USAGE: &str = "usage: cargo xtask <stage2|feature-gating|wasm|readme [--check]>";
+const USAGE: &str = "usage: cargo xtask <stage2|feature-gating|wasm>";
 
 fn main() -> ExitCode {
     match args().nth(1).as_deref() {
         Some("stage2") => run_stage2(),
         Some("feature-gating") => run_feature_gating(),
         Some("wasm") => run_wasm(),
-        Some("readme") => run_readme(args().nth(2).as_deref() == Some("--check")),
         _ => {
             eprintln!("{USAGE}");
             ExitCode::FAILURE
@@ -198,53 +177,6 @@ fn run_wasm() -> ExitCode {
             ExitCode::FAILURE
         }
     }
-}
-
-// The README's examples, taken from the files they are tested in: written in
-// place, or, with --check, compared and refused if they differ.
-fn run_readme(check: bool) -> ExitCode {
-    match readme(check) {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(failure) => {
-            eprintln!("{failure}");
-            ExitCode::FAILURE
-        }
-    }
-}
-
-fn readme(check: bool) -> Result<(), ReadmeFailure> {
-    let root = workspace_root();
-    let read = |relative: &str| {
-        let path = root.join(relative);
-        read_to_string(&path).map_err(|error| ReadmeFailure::Unreadable {
-            path: path.to_string_lossy().into_owned(),
-            reason: error.to_string(),
-        })
-    };
-    let examples = [
-        read(README_EXAMPLES[0])?,
-        read(README_EXAMPLES[1])?,
-        read(README_EXAMPLES[2])?,
-    ];
-    let sections = README_SECTIONS
-        .iter()
-        .filter_map(|(marker, path)| read(path).ok().map(|text| (String::from(*marker), text)))
-        .collect();
-    let current = read(README)?;
-    let synced = ReadmeInputs::new(read("Cargo.toml")?, examples, sections)
-        .sync()
-        .synced(&current)?;
-    if check {
-        return if synced == current {
-            Ok(())
-        } else {
-            Err(ReadmeFailure::OutOfSync)
-        };
-    }
-    write(root.join(README), synced).map_err(|error| ReadmeFailure::Unreadable {
-        path: String::from(README),
-        reason: error.to_string(),
-    })
 }
 
 fn workspace_manifest_path() -> String {

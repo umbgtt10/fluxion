@@ -55,7 +55,7 @@ Nothing below is dropped: each line names its home under the new gates. Sources:
 | WASM tests under Node: core (`--no-default-features`), stream-time (`runtime-wasm`) | wasm_tests.ps1, ci.yml | stage 1 |
 | examples run: stream-aggregation, legacy-integration | build.ps1 | stage 1 |
 | example run: embassy-sensors under QEMU (Cortex-M4, mps2-an386) | build.ps1 | stage 1 |
-| README examples in sync with `fluxion/tests/example*.rs` | sync-readme-examples.ps1 (a generator) | `cargo xtask readme` writes; stage 1 checks |
+| README examples in sync with `fluxion/tests/example*.rs` | sync-readme-examples.ps1 (a generator) | stage 1: since S7d4 the README's blocks are themselves doc tests, run under every runtime the example tests ran under |
 | licences, bans, sources | ci.yml (`cargo deny check licenses bans sources`) | stage 2, cargo-deny |
 | advisories | ci.ps1, ci.yml (`cargo audit`) | stage 2, cargo-deny's advisories |
 | unused dependencies | ci.ps1 (`cargo +nightly udeps`) | stage 2, cargo-shear |
@@ -82,7 +82,7 @@ One branch, one revertable commit per slice, stages 1 and 2 green after each fro
 | S7 | what the baselines still hold |
 | S8 | dependencies, in ripe4rust rounds |
 | S9 | the history rewrite and force push (confirmed by the owner right before) |
-| S10 | release 0.9.0 (the owner's go) |
+| S10 | release 0.9.0 (the owner's go); the README's dependency versions by hand (S7d4) |
 
 ## S3, as built
 
@@ -475,6 +475,27 @@ permutation tests; S7d3 the runtime folders; S7d4 the README.
   now there; every relative link in the docs resolves.
 - The baselines: stern4rust 86 to 24, the last 62 paired-test-file entries; shuck4rust 4 to 2, `EmbassyInstant`'s
   two, the smol delay tests' two moving with their file.
+
+## S7d4, as built
+
+- The README is `fluxion-rx`'s doc tests: `fluxion/src/readme.rs` includes it, declared under `cfg(doctest)` alone, so
+  it is no module of the built crate. Its five Rust blocks, each a `#[tokio::test]` copied from a test file, are each a
+  `main`; the five files -- `tests/example1_functional.rs`, `example2_composition.rs`, `example3_merge_with.rs`,
+  `tests/exec/subscribe_example.rs`, `subscribe_latest_example.rs` -- are gone, and xtask's README sync with them:
+  `cargo xtask readme`, its module and its 20 tests, and the `readme` recipe.
+- Each `main` is `#[tokio::main(flavor = "current_thread")]`, the runtime `#[tokio::test]` gave them. On the
+  multi-threaded default the `subscribe_latest` example failed 12 times in 1,500 runs under load: it waits until the
+  source's fifth item is pulled, then expects it stored, which holds only while the subscriber shares `main`'s thread.
+  On one thread, 0 in 1,500 under tokio, smol and async-std each, and the other four 0 in 300.
+- The examples ran in four configurations: the four std runtimes together, smol alone, async-std alone and Embassy on
+  nightly beside the defaults. The first runs them in `cargo test --doc`; `just runtimes` runs `--doc readme` beside
+  the other three. Breaking one assertion fails its doc test.
+- cargo-shear reads `src/readme.rs`, an attribute and no item, as an empty file: it is in `fluxion-rx`'s
+  `ignored-paths`, the reason beside it.
+- The sync also wrote the dependency versions in the README's `toml` blocks from the workspace's; they are kept by hand
+  now, and S10 sets them.
+- Counts: `fluxion-rx`'s doc tests 49 to 54, its tests 5 fewer in each configuration that ran the examples, xtask's
+  tests 155 to 135. stern4rust 24 to 19, the five examples' `test-file-name-postfix` entries.
 
 ## Open points
 

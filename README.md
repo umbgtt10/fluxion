@@ -105,8 +105,8 @@ enum Value {
     Bool(bool),
 }
 
-#[tokio::test]
-async fn test_take_latest_when_int_bool() -> Result<()> {
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
     // Arrange
     let (tx_int, rx_int) = unbounded::<Sequenced<Value>>();
     let (tx_trigger, rx_trigger) = unbounded::<Sequenced<Value>>();
@@ -179,8 +179,8 @@ enum Value {
     Str(String),
 }
 
-#[tokio::test]
-async fn test_combine_latest_int_string_filter_order() -> Result<()> {
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
     // Arrange
     let (tx_int, rx_int) = unbounded::<Sequenced<Value>>();
     let (tx_str, rx_str) = unbounded::<Sequenced<Value>>();
@@ -259,8 +259,8 @@ struct Repository {
     total_revenue: u32,
 }
 
-#[tokio::test]
-async fn test_merge_with_repository_pattern() -> Result<()> {
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
     // Arrange
     let (tx_users, user_stream) = test_channel::<Sequenced<Event>>();
     let (tx_orders, order_stream) = test_channel::<Sequenced<Event>>();
@@ -414,8 +414,8 @@ struct Item {
 #[error("Test error: {0}")]
 struct TestError(String);
 
-#[tokio::test]
-async fn test_subscribe_example() -> Result<()> {
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Item>();
     let stream = rx;
@@ -512,8 +512,8 @@ use tokio_stream::StreamExt as _;
 #[error("Error")]
 struct Err;
 
-#[tokio::test]
-async fn test_subscribe_latest_example() -> Result<()> {
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<u32>();
     let (pulled_tx, mut pulled_rx) = unbounded::<()>();

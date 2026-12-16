@@ -7,4 +7,3 @@ pub mod crap;
 pub mod feature_gating;
 pub mod gates;
 pub mod process;
-pub mod readme;

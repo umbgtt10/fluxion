@@ -100,6 +100,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 
 # critical-section is linked, never named: embassy-time's mock driver, which
 # runs the Embassy tests' clock, takes its lock through it, and its std
-# feature supplies the lock.
+# feature supplies the lock. src/readme.rs holds no item, only the attribute
+# that makes the README's examples doc tests.
 [package.metadata.cargo-shear]
 ignored = ["critical-section"]
+ignored-paths = ["src/readme.rs"]

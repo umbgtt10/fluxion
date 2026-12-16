@@ -99,6 +99,8 @@ pub mod logging;
 
 pub mod exec;
 pub mod ordered_merge;
+#[cfg(doctest)]
+pub mod readme;
 pub mod runtime;
 pub mod stream;
 pub mod time;

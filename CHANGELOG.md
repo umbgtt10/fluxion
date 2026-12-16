@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.
 - `ordered_merge_with_index`: `IndexedOrderedMerge::new(streams)` yields the same `(item, index)` pairs.
 - The benchmark results no longer live in the repository; `just bench` runs the benchmarks on demand.
+- The README's examples are `fluxion-rx`'s doc tests, each a `main` on tokio's current-thread runtime, run under
+  tokio, smol, async-std and Embassy; `cargo xtask readme`, which copied them from test files, is gone.
 
 ## [0.8.0] - 2026-01-13
 

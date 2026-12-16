@@ -35,10 +35,8 @@ format:
     cargo fmt --manifest-path examples/embassy-sensors/Cargo.toml {{fmt_mode}}
     cargo fmt --manifest-path examples/legacy-integration/Cargo.toml {{fmt_mode}}
 
-# The README's examples as tested, and each runtime exposing its operators and
-# only those.
+# Each runtime exposing its operators and only those.
 consistency:
-    cargo xtask readme --check
     cargo xtask feature-gating
 
 # no_std with alloc alone, the embedded target, every feature together, the
@@ -66,10 +64,15 @@ tests:
 # own executor, then Embassy on nightly, one thread at a time -- with the
 # default features beside it, as the operators' tests ran, and alone, as the
 # time operators' did. fluxion-core names no runtime: its tests run in `tests`.
+# The README's examples, fluxion-rx's `readme` doc tests, run beside the first
+# three, as they did while they were tests.
 runtimes:
     cargo test --package fluxion-rx --features runtime-smol --no-default-features --test all_tests
+    cargo test --package fluxion-rx --features runtime-smol --no-default-features --doc readme
     cargo test --package fluxion-rx --features runtime-async-std --no-default-features --test all_tests
+    cargo test --package fluxion-rx --features runtime-async-std --no-default-features --doc readme
     cargo +nightly test --package fluxion-rx --features runtime-embassy --test all_tests -- --test-threads=1
+    cargo +nightly test --package fluxion-rx --features runtime-embassy --doc readme
     cargo +nightly test --package fluxion-rx --features runtime-embassy --no-default-features --test all_tests -- --test-threads=1
     cargo +nightly build --package fluxion-rx --no-default-features --features runtime-embassy
 
@@ -105,10 +108,6 @@ embassy-sensors:
 # supply chain.
 stage2:
     cargo xtask stage2
-
-# The README's examples rewritten from the files they are tested in.
-readme:
-    cargo xtask readme
 
 # On demand only: nothing commits benchmark results back.
 bench:
