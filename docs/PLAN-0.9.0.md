@@ -206,6 +206,20 @@ by file against the old, through the move's own map from old path to new.
   their text, so their links to the root no longer resolve: records, not guides.
 - The CHANGELOG has an `[Unreleased]` section for 0.9.0, undated.
 
+## S7, what the baselines hold, in steps
+
+After S6 the baselines hold stern4rust 1,319 offences (690 entries), shuck4rust 322 (256), grout4rust 61 and one
+dry4rust group. Each step takes one part of them, re-records the baselines and checks them entry by entry against
+the old: the step's own entries go, nothing grows.
+
+| step | what |
+|---|---|
+| S7a | imported paths: every fully qualified path in code becomes a `use` (905 offences, 670 of them `anyhow::Result` in test signatures) |
+| S7b | the tests' shape: arrange-act-assert, timeless tests, test naming, tested public API (shuck4rust's 322) |
+| S7c | the module registry: `lib.rs` and `mod.rs` list modules and nothing else (223); the facade, the prelude and the operators' cfg-selected re-exports go. The public paths change, so the owner decides their shape before it starts |
+| S7d | the tests mirror the sources (paired-test-file 158, test-file-name-postfix, tests-layout), once S7c has settled where the sources live |
+| S7e | the design rules (grout4rust's 61), the rest of stern4rust's (named-subject, ordered-impl-functions, the directory counts) and the dry4rust group |
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
