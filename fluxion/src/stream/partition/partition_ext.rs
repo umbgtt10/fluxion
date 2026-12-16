@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::runtime::fluxion_task::FluxionTask;
+use crate::stream::partition::partitioned::Partitioned;
 use crate::stream::partition::partitioned_stream::PartitionedStream;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
@@ -22,7 +23,7 @@ where
     T::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
     T::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
 {
-    fn partition<F>(self, predicate: F) -> (PartitionedStream<T>, PartitionedStream<T>)
+    fn partition<F>(self, predicate: F) -> Partitioned<T>
     where
         Self: Unpin + MaybeSend + MaybeSync + 'static,
         F: Fn(&T::Inner) -> bool + MaybeSend + MaybeSync + 'static;
@@ -35,7 +36,7 @@ where
     T::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
     T::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
 {
-    fn partition<F>(self, predicate: F) -> (PartitionedStream<T>, PartitionedStream<T>)
+    fn partition<F>(self, predicate: F) -> Partitioned<T>
     where
         Self: Unpin + MaybeSend + MaybeSync + 'static,
         F: Fn(&T::Inner) -> bool + MaybeSend + MaybeSync + 'static,
@@ -79,9 +80,9 @@ where
 
         let task = Arc::new(task);
 
-        (
-            PartitionedStream::new(Box::pin(true_stream), task.clone()),
-            PartitionedStream::new(Box::pin(false_stream), task),
-        )
+        Partitioned {
+            matching: PartitionedStream::new(Box::pin(true_stream), task.clone()),
+            non_matching: PartitionedStream::new(Box::pin(false_stream), task),
+        }
     }
 }

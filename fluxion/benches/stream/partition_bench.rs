@@ -7,6 +7,7 @@ use async_channel::unbounded;
 use criterion::{BenchmarkId, Criterion, Throughput};
 use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_rx::stream::partition::partition_ext::PartitionExt;
+use fluxion_rx::stream::partition::partitioned::Partitioned;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{future::join, StreamExt};
 use std::hint::black_box;
@@ -33,14 +34,16 @@ pub fn bench_partition_balanced(c: &mut Criterion) {
                     bencher.iter_with_setup(setup, |(tx, rx)| {
                         let rt = Runtime::new().unwrap();
                         rt.block_on(async move {
-                            let (true_stream, false_stream) =
-                                rx.into_fluxion_stream().partition(|data: &Vec<u8>| {
-                                    if data.is_empty() {
-                                        true
-                                    } else {
-                                        data[0].is_multiple_of(2)
-                                    }
-                                });
+                            let Partitioned {
+                                matching: true_stream,
+                                non_matching: false_stream,
+                            } = rx.into_fluxion_stream().partition(|data: &Vec<u8>| {
+                                if data.is_empty() {
+                                    true
+                                } else {
+                                    data[0].is_multiple_of(2)
+                                }
+                            });
 
                             for i in 0..size {
                                 let _ = tx.try_send(Sequenced::new(vec![i as u8; payload_size]));
@@ -93,14 +96,16 @@ pub fn bench_partition_imbalanced(c: &mut Criterion) {
                         let rt = Runtime::new().unwrap();
                         rt.block_on(async move {
                             let threshold = (size * 9 / 10) as u8;
-                            let (true_stream, false_stream) =
-                                rx.into_fluxion_stream().partition(move |data: &Vec<u8>| {
-                                    if data.is_empty() {
-                                        true
-                                    } else {
-                                        data[0] < threshold
-                                    }
-                                });
+                            let Partitioned {
+                                matching: true_stream,
+                                non_matching: false_stream,
+                            } = rx.into_fluxion_stream().partition(move |data: &Vec<u8>| {
+                                if data.is_empty() {
+                                    true
+                                } else {
+                                    data[0] < threshold
+                                }
+                            });
 
                             for i in 0..size {
                                 let _ = tx.try_send(Sequenced::new(vec![i as u8; payload_size]));
@@ -152,14 +157,16 @@ pub fn bench_partition_single_consumer(c: &mut Criterion) {
                     bencher.iter_with_setup(setup, |(tx, rx)| {
                         let rt = Runtime::new().unwrap();
                         rt.block_on(async move {
-                            let (true_stream, _false_stream) =
-                                rx.into_fluxion_stream().partition(|data: &Vec<u8>| {
-                                    if data.is_empty() {
-                                        true
-                                    } else {
-                                        data[0].is_multiple_of(2)
-                                    }
-                                });
+                            let Partitioned {
+                                matching: true_stream,
+                                non_matching: _false_stream,
+                            } = rx.into_fluxion_stream().partition(|data: &Vec<u8>| {
+                                if data.is_empty() {
+                                    true
+                                } else {
+                                    data[0].is_multiple_of(2)
+                                }
+                            });
 
                             for i in 0..size {
                                 let _ = tx.try_send(Sequenced::new(vec![i as u8; payload_size]));

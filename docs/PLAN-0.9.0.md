@@ -541,6 +541,13 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
 - Counts: fluxion-core's tests 118 to 122; fluxion-rx's 767, the types tests split 19 and 18. stern4rust 14 to 5 --
   `partition`'s and `as_pair`'s tuples wait for S7e3 and S7e4, the three directory counts stay; grout4rust 46 to 42.
 
+## S7e3, as built
+
+- `partition` returns `Partitioned { matching, non_matching }`, a record in `stream/partition/partitioned.rs`, for
+  stern4rust's distinct-tuple-elements; its two streams are the tuple's, in its order. Every caller destructures it:
+  the 40 tests, the bench's three, the guides' and the module doc's examples.
+- stern4rust 5 to 4.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

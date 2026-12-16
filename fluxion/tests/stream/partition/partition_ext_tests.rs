@@ -16,6 +16,7 @@ use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_rx::stream::partition::partition_ext::PartitionExt;
+use fluxion_rx::stream::partition::partitioned::Partitioned;
 use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_rx::stream::share::share_ext::ShareExt;
 use fluxion_rx::stream::skip_items::skip_items_ext::SkipItemsExt;
@@ -41,7 +42,10 @@ async fn test_filter_ordered_then_partition() -> Result<()> {
         TestData::Person(p) => p.age >= 18,
         _ => false,
     });
-    let (mut seniors, mut young_adults) = adults.partition(|data| match data {
+    let Partitioned {
+        matching: mut seniors,
+        non_matching: mut young_adults,
+    } = adults.partition(|data| match data {
         TestData::Person(p) => p.age >= 35,
         _ => false,
     });
@@ -78,7 +82,10 @@ async fn test_filter_then_partition_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let persons_only = stream.filter_ordered(|data| matches!(data, TestData::Person(_)));
-    let (mut adults, mut young) = persons_only.partition(|data| match data {
+    let Partitioned {
+        matching: mut adults,
+        non_matching: mut young,
+    } = persons_only.partition(|data| match data {
         TestData::Person(p) => p.age >= 30,
         _ => false,
     });
@@ -120,7 +127,10 @@ async fn test_map_ordered_then_partition() -> Result<()> {
         TestData::Animal(a) => Sequenced::new(a.legs),
         _ => Sequenced::new(0),
     });
-    let (mut many_legs, mut few_legs) = leg_counts.partition(|&legs| legs >= 4);
+    let Partitioned {
+        matching: mut many_legs,
+        non_matching: mut few_legs,
+    } = leg_counts.partition(|&legs| legs >= 4);
 
     // Act
     tx.unbounded_send(Sequenced::new(animal_bird()))?;
@@ -152,7 +162,10 @@ async fn test_map_then_partition_error_propagation() -> Result<()> {
         TestData::Person(p) => Sequenced::new(p.age),
         _ => Sequenced::new(0),
     });
-    let (mut adults, mut young) = ages.partition(|&age| age >= 30);
+    let Partitioned {
+        matching: mut adults,
+        non_matching: mut young,
+    } = ages.partition(|&age| age >= 30);
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
@@ -186,7 +199,10 @@ async fn test_map_then_partition_error_propagation() -> Result<()> {
 async fn test_partition_age_threshold() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut over_30, mut under_or_equal_30) = stream.partition(|data| match data {
+    let Partitioned {
+        matching: mut over_30,
+        non_matching: mut under_or_equal_30,
+    } = stream.partition(|data| match data {
         TestData::Person(p) => p.age > 30,
         _ => false,
     });
@@ -222,7 +238,10 @@ async fn test_partition_age_threshold() -> Result<()> {
 async fn test_partition_all_to_false() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut true_stream, mut false_stream) = stream.partition(|_: &TestData| false);
+    let Partitioned {
+        matching: mut true_stream,
+        non_matching: mut false_stream,
+    } = stream.partition(|_: &TestData| false);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -253,7 +272,10 @@ async fn test_partition_all_to_false() -> Result<()> {
 async fn test_partition_all_to_true() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut true_stream, mut false_stream) = stream.partition(|_: &TestData| true);
+    let Partitioned {
+        matching: mut true_stream,
+        non_matching: mut false_stream,
+    } = stream.partition(|_: &TestData| true);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -284,8 +306,10 @@ async fn test_partition_all_to_true() -> Result<()> {
 async fn test_partition_basic_predicate() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut persons, mut non_persons) =
-        stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons,
+        non_matching: mut non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -321,7 +345,10 @@ async fn test_partition_basic_predicate() -> Result<()> {
 async fn test_partition_by_animal_legs() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut four_legged, mut other_legged) = stream.partition(|data| match data {
+    let Partitioned {
+        matching: mut four_legged,
+        non_matching: mut other_legged,
+    } = stream.partition(|data| match data {
         TestData::Animal(a) => a.legs == 4,
         _ => false,
     });
@@ -357,8 +384,10 @@ async fn test_partition_by_animal_legs() -> Result<()> {
 async fn test_partition_by_type() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut animals, mut non_animals) =
-        stream.partition(|data| matches!(data, TestData::Animal(_)));
+    let Partitioned {
+        matching: mut animals,
+        non_matching: mut non_animals,
+    } = stream.partition(|data| matches!(data, TestData::Animal(_)));
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -399,8 +428,10 @@ async fn test_partition_by_type() -> Result<()> {
 async fn test_partition_completes_both_on_close() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut persons, mut non_persons) =
-        stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons,
+        non_matching: mut non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -423,7 +454,10 @@ async fn test_partition_drop_both_streams_gracefully() -> Result<()> {
     // Arrange
     // This tests that dropping both streams doesn't panic or leak resources
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let (persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -445,7 +479,10 @@ async fn test_partition_drop_both_streams_gracefully() -> Result<()> {
 async fn test_partition_drop_one_stream_early() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons,
+        non_matching: non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Drop the non_persons stream immediately
     drop(non_persons);
@@ -480,7 +517,10 @@ async fn test_partition_drop_one_stream_early() -> Result<()> {
 async fn test_partition_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let (mut true_stream, mut false_stream) = stream.partition(|_| true);
+    let Partitioned {
+        matching: mut true_stream,
+        non_matching: mut false_stream,
+    } = stream.partition(|_| true);
 
     // Act
     drop(tx); // Close the channel
@@ -496,8 +536,10 @@ async fn test_partition_empty_stream() -> Result<()> {
 async fn test_partition_error_after_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (mut persons, mut non_persons) =
-        stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons,
+        non_matching: mut non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act - send values then error
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
@@ -534,8 +576,10 @@ async fn test_partition_error_after_values() -> Result<()> {
 async fn test_partition_error_message_preserved() -> Result<()> {
     // Arrange - partition by type
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (mut persons, mut non_persons) =
-        stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons,
+        non_matching: mut non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
     let error_msg = "custom partition error";
@@ -563,7 +607,10 @@ async fn test_partition_error_message_preserved() -> Result<()> {
 async fn test_partition_error_terminates_downstream_chains() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut persons_chain = persons
         .map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
@@ -613,8 +660,10 @@ async fn test_partition_error_terminates_downstream_chains() -> Result<()> {
 async fn test_partition_error_terminates_routing() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (mut persons, mut non_persons) =
-        stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons,
+        non_matching: mut non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act - send error
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
@@ -647,8 +696,10 @@ async fn test_partition_error_terminates_routing() -> Result<()> {
 async fn test_partition_mixed_values_and_error() -> Result<()> {
     // Arrange - partition by type (Person vs others)
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (mut persons, mut non_persons) =
-        stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons,
+        non_matching: mut non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act - send mixed partition values then error
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // person
@@ -696,7 +747,10 @@ async fn test_partition_mixed_values_and_error() -> Result<()> {
 async fn test_partition_multiple_types_complex() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (mut valid, mut _invalid) = stream.partition(|data| match data {
+    let Partitioned {
+        matching: mut valid,
+        non_matching: mut _invalid,
+    } = stream.partition(|data| match data {
         TestData::Person(p) => p.age >= 18 && !p.name.is_empty(),
         TestData::Animal(a) => a.legs > 0,
         TestData::Plant(p) => p.height > 0,
@@ -734,7 +788,10 @@ async fn test_partition_plant_height_threshold() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let height_threshold = 100;
-    let (mut tall_plants, mut short_plants) = stream.partition(move |data| match data {
+    let Partitioned {
+        matching: mut tall_plants,
+        non_matching: mut short_plants,
+    } = stream.partition(move |data| match data {
         TestData::Plant(p) => p.height >= height_threshold,
         _ => false,
     });
@@ -765,7 +822,10 @@ async fn test_partition_plant_height_threshold() -> Result<()> {
 async fn test_partition_preserves_temporal_order() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let (mut adults, mut young) = stream.partition(|data| match data {
+    let Partitioned {
+        matching: mut adults,
+        non_matching: mut young,
+    } = stream.partition(|data| match data {
         TestData::Person(p) => p.age >= 30,
         _ => false,
     });
@@ -801,8 +861,10 @@ async fn test_partition_preserves_temporal_order() -> Result<()> {
 async fn test_partition_propagates_error_to_both_streams() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (mut persons, mut non_persons) =
-        stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons,
+        non_matching: mut non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
@@ -831,7 +893,10 @@ async fn test_partition_share_then_combine_latest() -> Result<()> {
     let shared = rx.share();
 
     let sub1 = shared.subscribe().unwrap();
-    let (persons1, _non_persons1) = sub1.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons1,
+        non_matching: _non_persons1,
+    } = sub1.partition(|data| matches!(data, TestData::Person(_)));
 
     let sub2 = shared.subscribe().unwrap();
     let animals2 = sub2.filter_ordered(|data| matches!(data, TestData::Animal(_)));
@@ -882,7 +947,10 @@ async fn test_partition_share_then_combine_latest() -> Result<()> {
 async fn test_partition_then_combine_latest() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut combined = persons.combine_latest(vec![animals], |_| true);
 
@@ -927,7 +995,10 @@ async fn test_partition_then_combine_latest() -> Result<()> {
 async fn test_partition_then_combine_with_previous() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut persons_with_prev = persons.combine_with_previous();
     let mut animals_with_prev = animals.combine_with_previous();
@@ -968,7 +1039,10 @@ async fn test_partition_then_combine_with_previous() -> Result<()> {
 async fn test_partition_then_distinct_until_changed() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut persons_distinct = persons.distinct_until_changed();
     let mut animals_distinct = animals.distinct_until_changed();
@@ -1006,7 +1080,10 @@ async fn test_partition_then_distinct_until_changed() -> Result<()> {
 async fn test_partition_then_filter_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut older_persons = persons.filter_ordered(|data| match data {
         TestData::Person(p) => p.age > 25,
@@ -1043,7 +1120,10 @@ async fn test_partition_then_filter_ordered() -> Result<()> {
 async fn test_partition_then_filter_ordered_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut filtered_persons = persons.filter_ordered(|data| match data {
         TestData::Person(p) => p.age > 20,
@@ -1084,7 +1164,10 @@ async fn test_partition_then_filter_ordered_error_propagation() -> Result<()> {
 async fn test_partition_then_map_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut person_names = persons.map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
         TestData::Person(p) => Sequenced::new(p.name),
@@ -1127,7 +1210,10 @@ async fn test_partition_then_map_ordered() -> Result<()> {
 async fn test_partition_then_map_ordered_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut person_names = persons.map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
         TestData::Person(p) => Sequenced::new(p.name),
@@ -1168,7 +1254,10 @@ async fn test_partition_then_map_ordered_error_propagation() -> Result<()> {
 async fn test_partition_then_ordered_merge() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let (persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: non_persons,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut merged = persons.ordered_merge(vec![non_persons]);
 
@@ -1204,7 +1293,10 @@ async fn test_partition_then_ordered_merge() -> Result<()> {
 async fn test_partition_then_scan_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut age_sum = persons.scan_ordered(0u32, |acc: &mut u32, data: &TestData| {
         if let TestData::Person(p) = data {
@@ -1263,7 +1355,10 @@ async fn test_partition_then_scan_ordered() -> Result<()> {
 async fn test_partition_then_scan_ordered_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut age_sum = persons.scan_ordered(0u32, |acc: &mut u32, data: &TestData| {
         if let TestData::Person(p) = data {
@@ -1314,7 +1409,10 @@ async fn test_partition_then_scan_ordered_error_propagation() -> Result<()> {
 async fn test_partition_then_skip_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut persons_skip1 = persons.skip_items(1);
     let mut animals_skip1 = animals.skip_items(1);
@@ -1347,7 +1445,10 @@ async fn test_partition_then_skip_items() -> Result<()> {
 async fn test_partition_then_take_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut persons_take2 = persons.take_items(2);
     let mut animals_take1 = animals.take_items(1);
@@ -1382,7 +1483,10 @@ async fn test_partition_then_take_items() -> Result<()> {
 async fn test_partition_then_with_latest_from() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut person_with_animal = persons
         .with_latest_from(animals, |state: &CombinedState<TestData, u64>| {
@@ -1428,7 +1532,10 @@ async fn test_partition_with_subject_and_filter() -> Result<()> {
     // Arrange
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let stream = subject.subscribe().unwrap();
-    let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: persons,
+        non_matching: animals,
+    } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     let mut older_persons = persons.filter_ordered(|data| match data {
         TestData::Person(p) => p.age > 30,
@@ -1476,13 +1583,19 @@ async fn test_share_then_partition() -> Result<()> {
     let shared = rx.share();
 
     let sub1 = shared.subscribe().unwrap();
-    let (mut adults1, mut young1) = sub1.partition(|data| match data {
+    let Partitioned {
+        matching: mut adults1,
+        non_matching: mut young1,
+    } = sub1.partition(|data| match data {
         TestData::Person(p) => p.age >= 30,
         _ => false,
     });
 
     let sub2 = shared.subscribe().unwrap();
-    let (mut persons2, _non_persons2) = sub2.partition(|data| matches!(data, TestData::Person(_)));
+    let Partitioned {
+        matching: mut persons2,
+        non_matching: _non_persons2,
+    } = sub2.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;

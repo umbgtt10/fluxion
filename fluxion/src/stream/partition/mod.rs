@@ -6,8 +6,9 @@
 //! Partition operator that splits a stream into two based on a predicate.
 //!
 //! The [`partition`](crate::stream::partition::partition_ext::PartitionExt::partition) operator routes each item to one of two
-//! output streams based on a predicate function. Items satisfying the predicate go to
-//! the "true" stream, while others go to the "false" stream.
+//! output streams based on a predicate function, returned as a
+//! [`Partitioned`](crate::stream::partition::partitioned::Partitioned): items satisfying the
+//! predicate go to its `matching` stream, the others to its `non_matching` stream.
 //!
 //! # Runtime Requirements
 //!
@@ -21,7 +22,7 @@
 //!
 //! ## Characteristics
 //!
-//! - **Chain-breaking**: Returns two streams, cannot chain further on the original
+//! - **Chain-breaking**: Returns two streams in a record, cannot chain further on the original
 //! - **Spawns task**: Routing runs in a background Tokio task
 //! - **Timestamp-preserving**: Original timestamps are preserved in both output streams
 //! - **Routing**: Every item goes to exactly one output stream
@@ -46,6 +47,7 @@
 //! ```rust
 //! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 //! use fluxion_rx::stream::partition::partition_ext::PartitionExt;
+//! use fluxion_rx::stream::partition::partitioned::Partitioned;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!
@@ -53,7 +55,7 @@
 //! let (tx, rx) = async_channel::unbounded();
 //!
 //! // Partition numbers into even and odd
-//! let (mut evens, mut odds) = rx.into_fluxion_stream()
+//! let Partitioned { matching: mut evens, non_matching: mut odds } = rx.into_fluxion_stream()
 //!     .partition(|n: &i32| n % 2 == 0);
 //!
 //! tx.try_send(Sequenced::new(1)).unwrap();
@@ -80,4 +82,5 @@
 //! - **Threshold filtering**: Split values above/below a threshold
 
 pub mod partition_ext;
+pub mod partitioned;
 pub mod partitioned_stream;

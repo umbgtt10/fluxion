@@ -47,6 +47,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `take_while_with::take_while_item::TakeWhileItem`. `CancellationToken::cancelled()`'s future is
   `fluxion_core::cancelled::Cancelled`, built by `Cancelled::new(&token)`, and `CancellationToken::listen()` hands
   out the listener it waits on.
+- **`partition` returns a record**, `fluxion_rx::stream::partition::partitioned::Partitioned`, in place of a tuple:
+  `let Partitioned { matching, non_matching } = stream.partition(predicate);`.
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed

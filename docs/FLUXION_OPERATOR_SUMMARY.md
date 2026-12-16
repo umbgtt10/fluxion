@@ -894,13 +894,14 @@ where
 ```rust
 use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_rx::stream::partition::partition_ext::PartitionExt;
+use fluxion_rx::stream::partition::partitioned::Partitioned;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
 let (tx, rx) = futures::channel::mpsc::unbounded();
 
 // Partition numbers into even and odd
-let (mut evens, mut odds) = rx.into_fluxion_stream()
+let Partitioned { matching: mut evens, non_matching: mut odds } = rx.into_fluxion_stream()
     .partition(|n: &i32| n % 2 == 0);
 
 tx.send(Sequenced::new(1)).unwrap();
@@ -917,7 +918,7 @@ drop(tx);
 **Error Routing Example:**
 ```rust
 // Separate successful values from validation failures
-let (valid, invalid) = events.partition(|event| event.is_valid());
+let Partitioned { matching: valid, non_matching: invalid } = events.partition(|event| event.is_valid());
 
 // Process valid events normally
 tokio::spawn(async move {
