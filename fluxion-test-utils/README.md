@@ -20,8 +20,8 @@ Shared test utilities and fixtures used across the fluxion workspace. This crate
 | `Sequenced::new(value)` | Auto-assigned sequence number | Quick test values |
 | `Sequenced::with_timestamp(value, ts)` | Explicit timestamp | Control ordering precisely |
 | `test_channel()` | Create test channel | Simplified test setup |
-| `unwrap_stream()` | Extract values from StreamItem | Clean test assertions |
-| `assert_no_element_emitted()` | Verify stream silence | Timeout testing |
+| `TestStreamExt::unwrap_next()` | Next item, within a timeout | Clean test assertions |
+| `TestStreamExt::assert_no_element_emitted()` | Verify stream silence | Timeout testing |
 
 ## Why Sequenced<T>?
 
@@ -75,19 +75,20 @@ fn test_with_fixtures() {
 ### Helper Functions
 
 ```rust
-use fluxion_test_utils::helpers::{test_channel, unwrap_stream};
+use fluxion_test_utils::helpers::{test_channel, unwrap_value};
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use fluxion_test_utils::sequenced::Sequenced;
 
 #[tokio::test]
 async fn test_with_helpers() {
     // Simplified channel creation
-    let (tx, stream) = test_channel::<Sequenced<i32>>();
+    let (tx, mut stream) = test_channel::<Sequenced<i32>>();
 
-    tx.send(Sequenced::new(42)).unwrap();
+    tx.unbounded_send(Sequenced::new(42)).unwrap();
 
     // Extract values easily
-    let values = unwrap_stream(stream, 1).await;
-    assert_eq!(values, vec![42]);
+    let item = unwrap_value(Some(stream.unwrap_next(500).await));
+    assert_eq!(*item.value(), 42);
 }
 ```
 

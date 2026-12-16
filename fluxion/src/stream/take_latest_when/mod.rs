@@ -34,7 +34,8 @@
 //! use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -53,7 +54,7 @@
 //! tx_trigger.unbounded_send((1, 2).into()).unwrap();  // Trigger
 //!
 //! // Assert - trigger emits the latest data value
-//! let result = unwrap_value(Some(unwrap_stream(&mut sampled, 500).await));
+//! let result = unwrap_value(Some(sampled.unwrap_next(500).await));
 //! assert_eq!(*result.value(), 100);
 //! # }
 //! ```

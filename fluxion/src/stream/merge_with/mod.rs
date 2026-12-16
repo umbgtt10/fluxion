@@ -14,7 +14,8 @@
 //! use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -32,10 +33,10 @@
 //! tx.unbounded_send((10, 1).into()).unwrap();
 //! tx.unbounded_send((20, 2).into()).unwrap();
 //!
-//! let first = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+//! let first = unwrap_value(Some(stream.unwrap_next(500).await));
 //! assert_eq!(*first.value(), 10); // 0 + 10
 //!
-//! let second = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+//! let second = unwrap_value(Some(stream.unwrap_next(500).await));
 //! assert_eq!(*second.value(), 30); // 10 + 20
 //! # }
 //! ```

@@ -19,11 +19,11 @@ use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use fluxion_test_utils::helpers::test_channel;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
-use fluxion_test_utils::helpers::unwrap_stream;
-#[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use fluxion_test_utils::test_data::person_alice;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use fluxion_test_utils::test_data::TestData;
+#[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::channel::oneshot;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use futures::StreamExt;
@@ -41,7 +41,7 @@ async fn test_debounce_across_threads() -> Result<()> {
 
     let handle = spawn(async move {
         let mut debounced = stream.debounce(Duration::from_millis(100));
-        unwrap_stream(&mut debounced, 200).await
+        debounced.unwrap_next(200).await
     });
 
     // Act

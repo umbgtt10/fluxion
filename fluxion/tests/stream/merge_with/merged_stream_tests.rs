@@ -14,10 +14,7 @@ use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use fluxion_test_utils::animal::Animal;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, assert_stream_ended, test_channel, test_channel_with_errors,
-    unwrap_stream, unwrap_value,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::plant::Plant;
 use fluxion_test_utils::sequenced::Sequenced;
@@ -25,6 +22,7 @@ use fluxion_test_utils::test_data::{
     animal_bird, animal_dog, animal_spider, person, person_alice, person_bob, person_charlie,
     person_dave, person_diane, plant_fern, plant_oak, plant_rose, plant_sunflower, TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::{select, FutureExt, StreamExt};
 use std::time::Duration;
 use tokio::spawn;
@@ -172,7 +170,7 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut merged, 200).await.unwrap().into_inner(),
+        merged.unwrap_next(200).await.unwrap().into_inner(),
         TestData::Plant(ref p) if p.species == "Rose" && p.height == 25
     ));
 
@@ -185,7 +183,7 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut merged, 200).await.unwrap().into_inner(),
+        merged.unwrap_next(200).await.unwrap().into_inner(),
         TestData::Plant(ref p) if p.species == "Sunflower" && p.height == 185
     ));
     Ok(())
@@ -237,10 +235,10 @@ async fn test_merge_with_chaining_map_ordered() -> Result<()> {
     tx1.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut result, 500).await.into_inner().age, 2);
+    assert_eq!(result.unwrap_next(500).await.into_inner().age, 2);
 
     tx2.unbounded_send(Sequenced::new(person_bob()))?;
-    assert_eq!(unwrap_stream(&mut result, 500).await.into_inner().age, 5);
+    assert_eq!(result.unwrap_next(500).await.into_inner().age, 5);
 
     Ok(())
 }
@@ -291,7 +289,7 @@ async fn test_merge_with_chaining_multiple_operators_map_ordered() -> Result<()>
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut result, 500).await.into_inner().age, 15);
+    assert_eq!(result.unwrap_next(500).await.into_inner().age, 15);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
@@ -299,13 +297,13 @@ async fn test_merge_with_chaining_multiple_operators_map_ordered() -> Result<()>
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut result, 500).await.into_inner().age, 32);
+    assert_eq!(result.unwrap_next(500).await.into_inner().age, 32);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_dave()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut result, 500).await.into_inner().age, 46);
+    assert_eq!(result.unwrap_next(500).await.into_inner().age, 46);
 
     Ok(())
 }
@@ -335,13 +333,13 @@ async fn test_merge_with_clone_closure() -> Result<()> {
     tx1.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 50);
+    assert_eq!(merged.unwrap_next(100).await.into_inner().age, 50);
 
     // Act
     tx2.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 110);
+    assert_eq!(merged.unwrap_next(100).await.into_inner().age, 110);
 
     Ok(())
 }
@@ -371,7 +369,7 @@ async fn test_merge_with_empty_stream_with_only_errors() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut merged, 100).await;
+    merged.assert_ended(100).await;
 
     Ok(())
 }
@@ -402,7 +400,7 @@ async fn test_merge_with_empty_streams() -> Result<()> {
             });
 
     // Assert
-    assert_stream_ended(&mut result_stream, 500).await;
+    result_stream.assert_ended(500).await;
 
     Ok(())
 }
@@ -460,7 +458,7 @@ async fn test_merge_with_error_before_stream_ends() -> Result<()> {
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
-    assert_no_element_emitted(&mut merged, 100).await;
+    merged.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -539,7 +537,7 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
     // Assert
-    let state = unwrap_stream(&mut result, 100).await;
+    let state = result.unwrap_next(100).await;
     assert_eq!(
         state.clone().into_inner(),
         Repository {
@@ -559,7 +557,7 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     animal_tx.unbounded_send(Sequenced::new(animal_bird()))?;
 
     // Assert
-    let state = unwrap_stream(&mut result, 100).await;
+    let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
@@ -579,7 +577,7 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     person_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    let state = unwrap_stream(&mut result, 100).await;
+    let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
@@ -601,7 +599,7 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
         .unwrap();
 
     // Assert
-    let state = unwrap_stream(&mut result, 100).await;
+    let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
@@ -621,7 +619,7 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     plant_tx.unbounded_send(Sequenced::new(plant_fern()))?;
 
     // Assert
-    let state = unwrap_stream(&mut result, 100).await;
+    let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
@@ -641,7 +639,7 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     plant_tx.unbounded_send(Sequenced::new(plant_oak()))?;
 
     // Assert
-    let state = unwrap_stream(&mut result, 100).await;
+    let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
@@ -679,7 +677,7 @@ async fn test_merge_with_into_fluxion_stream_empty() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut fluxion_stream, 500).await;
+    fluxion_stream.assert_ended(500).await;
 
     Ok(())
 }
@@ -742,25 +740,13 @@ async fn test_merge_with_into_fluxion_stream_standalone() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut fluxion_stream, 100)
-            .await
-            .into_inner()
-            .age,
-        25
-    );
+    assert_eq!(fluxion_stream.unwrap_next(100).await.into_inner().age, 25);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut fluxion_stream, 100)
-            .await
-            .into_inner()
-            .age,
-        55
-    );
+    assert_eq!(fluxion_stream.unwrap_next(100).await.into_inner().age, 55);
 
     Ok(())
 }
@@ -803,7 +789,7 @@ async fn test_merge_with_large_streams_emits() -> Result<()> {
     let mut count = 0;
     let mut final_state = None;
     for _ in 0..20000 {
-        let state = unwrap_stream(&mut result, 100).await;
+        let state = result.unwrap_next(100).await;
         count += 1;
         final_state = Some(state.into_inner());
     }
@@ -834,19 +820,19 @@ async fn test_merge_with_mixed_empty_and_non_empty_streams() -> Result<()> {
     non_empty_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut result, 100).await.into_inner(), 1,);
+    assert_eq!(result.unwrap_next(100).await.into_inner(), 1,);
 
     // Act
     non_empty_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut result, 100).await.into_inner(), 2,);
+    assert_eq!(result.unwrap_next(100).await.into_inner(), 2,);
 
     // Act
     non_empty_tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut result, 100).await.into_inner(), 3,);
+    assert_eq!(result.unwrap_next(100).await.into_inner(), 3,);
 
     Ok(())
 }
@@ -876,7 +862,7 @@ async fn test_merge_with_multiple_streams_error() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value().age == 25)
+        matches!(result.unwrap_next(100).await, StreamItem::Value(ref v) if v.value().age == 25)
     );
 
     // Act
@@ -900,7 +886,7 @@ async fn test_merge_with_multiple_streams_error() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value().age == 55)
+        matches!(result.unwrap_next(100).await, StreamItem::Value(ref v) if v.value().age == 55)
     );
 
     Ok(())
@@ -977,7 +963,7 @@ async fn test_merge_with_parallel_processing() -> Result<()> {
     // Assert
     let mut last = None;
     for _ in 0..5 {
-        let item = unwrap_stream(&mut result, 500).await;
+        let item = result.unwrap_next(500).await;
         last = Some(item.into_inner());
     }
 
@@ -1014,14 +1000,7 @@ async fn test_merge_with_poll_pending_simulation() -> Result<()> {
     }
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut merged, 100)
-            .await
-            .unwrap()
-            .into_inner()
-            .age,
-        10
-    );
+    assert_eq!(merged.unwrap_next(100).await.unwrap().into_inner().age, 10);
 
     drop(tx);
 
@@ -1090,10 +1069,7 @@ async fn test_merge_with_similar_streams_emits() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 100)
-            .await
-            .into_inner()
-            .person_name,
+        result.unwrap_next(100).await.into_inner().person_name,
         Some("Alice".to_string()),
     );
 
@@ -1102,10 +1078,7 @@ async fn test_merge_with_similar_streams_emits() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 100)
-            .await
-            .into_inner()
-            .person_name,
+        result.unwrap_next(100).await.into_inner().person_name,
         Some("Bob".to_string()),
     );
 
@@ -1114,10 +1087,7 @@ async fn test_merge_with_similar_streams_emits() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 100)
-            .await
-            .into_inner()
-            .person_name,
+        result.unwrap_next(100).await.into_inner().person_name,
         Some("Charlie".to_string()),
     );
 
@@ -1126,10 +1096,7 @@ async fn test_merge_with_similar_streams_emits() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 100)
-            .await
-            .into_inner()
-            .person_name,
+        result.unwrap_next(100).await.into_inner().person_name,
         Some("Dave".to_string()),
     );
 
@@ -1153,19 +1120,19 @@ async fn test_merge_with_single_stream_interleaved_emissions() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person("A".to_string(), 5)))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 5);
+    assert_eq!(merged.unwrap_next(100).await.into_inner().age, 5);
 
     // Act
     tx.unbounded_send(Sequenced::new(person("B".to_string(), 10)))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 15);
+    assert_eq!(merged.unwrap_next(100).await.into_inner().age, 15);
 
     // Act
     tx.unbounded_send(Sequenced::new(person("C".to_string(), 7)))?;
 
     // Assert
-    assert_eq!(unwrap_stream(&mut merged, 100).await.into_inner().age, 22);
+    assert_eq!(merged.unwrap_next(100).await.into_inner().age, 22);
 
     Ok(())
 }
@@ -1209,7 +1176,7 @@ async fn test_merge_with_state_mutation_complex() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut merged, 100).await.into_inner(),
+        merged.unwrap_next(100).await.into_inner(),
         ComplexState {
             sum: 10,
             count: 1,
@@ -1222,7 +1189,7 @@ async fn test_merge_with_state_mutation_complex() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut merged, 100).await.into_inner(),
+        merged.unwrap_next(100).await.into_inner(),
         ComplexState {
             sum: 30,
             count: 2,
@@ -1235,7 +1202,7 @@ async fn test_merge_with_state_mutation_complex() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut merged, 100).await.into_inner(),
+        merged.unwrap_next(100).await.into_inner(),
         ComplexState {
             sum: 35,
             count: 3,
@@ -1370,18 +1337,18 @@ async fn test_merge_with_timestamp_ordering_preserved() -> Result<()> {
     tx2.unbounded_send(Sequenced::with_timestamp(person("Dave".to_string(), 40), 4))?;
 
     // Assert
-    let r1 = unwrap_stream(&mut merged, 100).await;
+    let r1 = merged.unwrap_next(100).await;
     assert_eq!(r1.clone().into_inner(), vec![("Alice".to_string(), 1)]);
     assert_eq!(r1.timestamp(), 1);
 
-    let r2 = unwrap_stream(&mut merged, 100).await;
+    let r2 = merged.unwrap_next(100).await;
     assert_eq!(
         r2.clone().into_inner(),
         vec![("Alice".to_string(), 1), ("Bob".to_string(), 2)]
     );
     assert_eq!(r2.timestamp(), 2);
 
-    let r3 = unwrap_stream(&mut merged, 100).await;
+    let r3 = merged.unwrap_next(100).await;
     assert_eq!(
         r3.clone().into_inner(),
         vec![
@@ -1392,7 +1359,7 @@ async fn test_merge_with_timestamp_ordering_preserved() -> Result<()> {
     );
     assert_eq!(r3.timestamp(), 3);
 
-    let r4 = unwrap_stream(&mut merged, 100).await;
+    let r4 = merged.unwrap_next(100).await;
     assert_eq!(
         r4.clone().into_inner(),
         vec![
@@ -1428,11 +1395,11 @@ async fn test_merge_with_user_closure_panics() {
     tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
 
     // Assert
-    assert_eq!(unwrap_stream(&mut result, 100).await.into_inner(), 1);
+    assert_eq!(result.unwrap_next(100).await.into_inner(), 1);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
 
     // Assert
-    let _ = unwrap_stream(&mut result, 100).await;
+    let _ = result.unwrap_next(100).await;
 }

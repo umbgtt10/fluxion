@@ -31,7 +31,8 @@
 //! use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() -> anyhow::Result<()> {
@@ -47,9 +48,9 @@
 //! tx.unbounded_send((20, 2).into())?;
 //! tx.unbounded_send((30, 3).into())?;
 //!
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value(), 10);  // 0 + 10
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value(), 30);  // 10 + 20
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value(), 60);  // 30 + 30
+//! assert_eq!(*unwrap_value(Some(sums.unwrap_next(500).await)).value(), 10);  // 0 + 10
+//! assert_eq!(*unwrap_value(Some(sums.unwrap_next(500).await)).value(), 30);  // 10 + 20
+//! assert_eq!(*unwrap_value(Some(sums.unwrap_next(500).await)).value(), 60);  // 30 + 30
 //! # Ok(())
 //! # }
 //! ```
@@ -60,7 +61,8 @@
 //! use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() -> anyhow::Result<()> {
@@ -75,8 +77,8 @@
 //! tx.unbounded_send(("apple".to_string(), 1).into())?;
 //! tx.unbounded_send(("banana".to_string(), 2).into())?;
 //!
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut counts, 500).await)).value(), "Item #1");
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut counts, 500).await)).value(), "Item #2");
+//! assert_eq!(*unwrap_value(Some(counts.unwrap_next(500).await)).value(), "Item #1");
+//! assert_eq!(*unwrap_value(Some(counts.unwrap_next(500).await)).value(), "Item #2");
 //! # Ok(())
 //! # }
 //! ```
@@ -87,7 +89,8 @@
 //! use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() -> anyhow::Result<()> {
@@ -103,9 +106,9 @@
 //! tx.unbounded_send((20, 2).into())?;
 //! tx.unbounded_send((30, 3).into())?;
 //!
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value(), vec![10]);
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value(), vec![10, 20]);
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value(), vec![10, 20, 30]);
+//! assert_eq!(*unwrap_value(Some(history.unwrap_next(500).await)).value(), vec![10]);
+//! assert_eq!(*unwrap_value(Some(history.unwrap_next(500).await)).value(), vec![10, 20]);
+//! assert_eq!(*unwrap_value(Some(history.unwrap_next(500).await)).value(), vec![10, 20, 30]);
 //! # Ok(())
 //! # }
 //! ```
@@ -124,7 +127,8 @@
 //! use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream}
+//!     helpers::test_channel,
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -158,15 +162,15 @@
 //! );
 //!
 //! tx.unbounded_send(Sequenced::new(Event::Login))?;
-//! let s1 = unwrap_stream(&mut states, 500).await.unwrap().into_inner();
+//! let s1 = states.unwrap_next(500).await.unwrap().into_inner();
 //! assert!(s1.logged_in && s1.action_count == 0);
 //!
 //! tx.unbounded_send(Sequenced::new(Event::Action("click".to_string())))?;
-//! let s2 = unwrap_stream(&mut states, 500).await.unwrap().into_inner();
+//! let s2 = states.unwrap_next(500).await.unwrap().into_inner();
 //! assert!(s2.logged_in && s2.action_count == 1);
 //!
 //! tx.unbounded_send(Sequenced::new(Event::Logout))?;
-//! let s3 = unwrap_stream(&mut states, 500).await.unwrap().into_inner();
+//! let s3 = states.unwrap_next(500).await.unwrap().into_inner();
 //! assert!(!s3.logged_in && s3.action_count == 0);
 //! # Ok(())
 //! # }

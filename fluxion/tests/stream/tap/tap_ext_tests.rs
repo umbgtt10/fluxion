@@ -11,15 +11,14 @@ use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::tap::tap_ext::TapExt;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, test_channel, test_channel_with_errors, unwrap_stream, unwrap_value,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_bird, animal_cat, animal_dog, person_alice, person_bob, person_charlie, plant_rose,
     TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -42,11 +41,11 @@ async fn test_chained_taps_with_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error")))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter1.load(Ordering::SeqCst), 2);
@@ -87,7 +86,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -96,7 +95,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
 
@@ -105,7 +104,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -114,7 +113,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
     assert_eq!(counter_before_filter.load(Ordering::SeqCst), 2);
@@ -149,10 +148,10 @@ async fn test_multiple_taps_in_pipeline() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter1.load(Ordering::SeqCst), 3);
@@ -177,10 +176,10 @@ async fn test_tap_after_filter_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter.load(Ordering::SeqCst), 2);
@@ -206,7 +205,7 @@ async fn test_tap_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -215,7 +214,7 @@ async fn test_tap_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -224,7 +223,7 @@ async fn test_tap_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -256,7 +255,7 @@ async fn test_tap_after_map_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert!(matches!(
@@ -282,10 +281,10 @@ async fn test_tap_before_filter_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter.load(Ordering::SeqCst), 3);
@@ -311,7 +310,7 @@ async fn test_tap_before_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -320,7 +319,7 @@ async fn test_tap_before_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -329,7 +328,7 @@ async fn test_tap_before_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -364,7 +363,7 @@ async fn test_tap_before_map_ordered() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Dr. ")
     ));
     assert_eq!(observed.lock()[0], person_alice());
@@ -391,9 +390,9 @@ async fn test_tap_chained_taps() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter1.load(Ordering::SeqCst), 2);
@@ -433,8 +432,8 @@ async fn test_tap_complex_pipeline() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
     drop(tx);
-    unwrap_stream(&mut result, 500).await;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(
@@ -464,7 +463,7 @@ async fn test_tap_empty_stream() -> Result<()> {
     });
 
     // Act & Assert
-    assert_no_element_emitted(&mut result, 500).await;
+    result.assert_no_element_emitted(500).await;
     assert_eq!(counter.load(Ordering::SeqCst), 0);
 
     Ok(())
@@ -482,7 +481,7 @@ async fn test_tap_error_preserves_message() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains(error_message)
     ));
 
@@ -501,7 +500,7 @@ async fn test_tap_error_preserves_through_composition() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains(error_message)
     ));
 
@@ -521,15 +520,15 @@ async fn test_tap_interleaved_values_and_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 1")))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 2")))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter.load(Ordering::SeqCst), 3);
@@ -553,9 +552,9 @@ async fn test_tap_maintains_order() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?;
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
-    unwrap_stream(&mut result, 500).await;
-    unwrap_stream(&mut result, 500).await;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
+    result.unwrap_next(500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(
@@ -577,7 +576,7 @@ async fn test_tap_multiple_errors_pass_through() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("error 1")
     ));
 
@@ -586,7 +585,7 @@ async fn test_tap_multiple_errors_pass_through() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("error 2")
     ));
 
@@ -595,7 +594,7 @@ async fn test_tap_multiple_errors_pass_through() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("error 3")
     ));
 
@@ -615,11 +614,11 @@ async fn test_tap_multiple_types() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(Sequenced::new(animal_bird()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert!(matches!(
@@ -647,11 +646,11 @@ async fn test_tap_not_called_for_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter.load(Ordering::SeqCst), 2);
@@ -672,9 +671,9 @@ async fn test_tap_only_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 1")))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 2")))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter.load(Ordering::SeqCst), 0);
@@ -693,7 +692,7 @@ async fn test_tap_passes_through_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         person_alice()
     );
 
@@ -702,7 +701,7 @@ async fn test_tap_passes_through_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -711,7 +710,7 @@ async fn test_tap_passes_through_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         person_bob()
     );
 
@@ -731,7 +730,7 @@ async fn test_tap_preserves_timestamps() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).timestamp(),
+        unwrap_value(Some(result.unwrap_next(500).await)).timestamp(),
         timestamp1
     );
 
@@ -742,7 +741,7 @@ async fn test_tap_preserves_timestamps() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).timestamp(),
+        unwrap_value(Some(result.unwrap_next(500).await)).timestamp(),
         timestamp2
     );
 
@@ -762,13 +761,13 @@ async fn test_tap_receives_correct_values() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(
@@ -792,11 +791,11 @@ async fn test_tap_side_effect_called_for_each_value() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    unwrap_stream(&mut result, 500).await;
+    result.unwrap_next(500).await;
 
     // Assert
     assert_eq!(counter.load(Ordering::SeqCst), 3);
@@ -815,7 +814,7 @@ async fn test_tap_values_pass_through_unchanged() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         person_alice()
     );
 
@@ -824,7 +823,7 @@ async fn test_tap_values_pass_through_unchanged() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         animal_dog()
     );
 
@@ -833,7 +832,7 @@ async fn test_tap_values_pass_through_unchanged() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         plant_rose()
     );
 
@@ -857,7 +856,7 @@ async fn test_tap_with_filter_that_blocks_all() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(counter.load(Ordering::SeqCst), 0);
 
     Ok(())
@@ -889,7 +888,7 @@ async fn test_tap_with_map_ordered_and_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Mapped: ")
     ));
 
@@ -898,7 +897,7 @@ async fn test_tap_with_map_ordered_and_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 

@@ -16,11 +16,10 @@ use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_rx::stream::with_previous::WithPrevious;
 use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, assert_no_recv, recv_timeout, test_channel,
-    test_channel_with_errors, unwrap_stream,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors};
 use fluxion_test_utils::test_data::{person_alice, person_bob, TestData};
+use fluxion_test_utils::test_receiver_ext::TestReceiverExt;
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::channel::mpsc::unbounded;
 use futures::StreamExt;
 use std::time::Duration;
@@ -53,20 +52,14 @@ async fn test_timeout_before_map_ordered() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_alice()
-    );
+    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_alice());
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_bob()
-    );
+    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_bob());
 
     Ok(())
 }
@@ -95,7 +88,8 @@ async fn test_timeout_chained_error_propagation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 100)
+        result_rx
+            .recv_timeout(100)
             .await
             .unwrap()
             .err()
@@ -108,14 +102,15 @@ async fn test_timeout_chained_error_propagation() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 50).await;
+    result_rx.assert_no_recv(50).await;
 
     // Act
     advance(Duration::from_millis(100)).await;
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 100)
+        result_rx
+            .recv_timeout(100)
             .await
             .unwrap()
             .err()
@@ -162,7 +157,7 @@ async fn test_timeout_chained_with_combine_with_previous() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
+        result_rx.recv_timeout(1000).await.unwrap(),
         (None, person_alice())
     );
 
@@ -172,7 +167,7 @@ async fn test_timeout_chained_with_combine_with_previous() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
+        result_rx.recv_timeout(1000).await.unwrap(),
         (Some(person_alice()), person_bob())
     );
 
@@ -180,7 +175,7 @@ async fn test_timeout_chained_with_combine_with_previous() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     Ok(())
 }
@@ -211,16 +206,13 @@ async fn test_timeout_chained_with_map() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_alice()
-    );
+    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_alice());
 
     // Act
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     Ok(())
 }
@@ -259,26 +251,20 @@ async fn test_timeout_chained_with_scan_ordered() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        *recv_timeout(&mut result_rx, 1000).await.unwrap().value(),
-        25
-    );
+    assert_eq!(*result_rx.recv_timeout(1000).await.unwrap().value(), 25);
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        *recv_timeout(&mut result_rx, 1000).await.unwrap().value(),
-        55
-    );
+    assert_eq!(*result_rx.recv_timeout(1000).await.unwrap().value(), 55);
 
     // Act
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     Ok(())
 }
@@ -306,7 +292,8 @@ async fn test_timeout_error_propagation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 100)
+        result_rx
+            .recv_timeout(100)
             .await
             .unwrap()
             .err()
@@ -324,11 +311,7 @@ async fn test_timeout_error_propagation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *recv_timeout(&mut result_rx, 100)
-            .await
-            .unwrap()
-            .unwrap()
-            .value(),
+        *result_rx.recv_timeout(100).await.unwrap().unwrap().value(),
         person_alice()
     );
 
@@ -356,7 +339,8 @@ async fn test_timeout_no_emission() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 100)
+        result_rx
+            .recv_timeout(100)
             .await
             .unwrap()
             .err()
@@ -365,7 +349,7 @@ async fn test_timeout_no_emission() -> Result<()> {
         "Timeout error: Timeout"
     );
 
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     Ok(())
 }
@@ -384,10 +368,7 @@ async fn test_timeout_pending_then_timer_expires() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut timeout_stream, 100)
-            .await
-            .unwrap()
-            .value(),
+        *timeout_stream.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -395,13 +376,13 @@ async fn test_timeout_pending_then_timer_expires() -> Result<()> {
     advance(Duration::from_millis(300)).await;
 
     // Assert
-    assert_no_element_emitted(&mut timeout_stream, 0).await;
+    timeout_stream.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(200)).await;
 
     // Assert
-    let result = unwrap_stream(&mut timeout_stream, 100).await;
+    let result = timeout_stream.unwrap_next(100).await;
     assert!(result.is_error());
 
     Ok(())
@@ -421,14 +402,11 @@ async fn test_timeout_pending_with_stream_end() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut timeout_stream, 100)
-            .await
-            .unwrap()
-            .value(),
+        *timeout_stream.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
-    assert_no_element_emitted(&mut timeout_stream, 0).await;
+    timeout_stream.assert_no_element_emitted(0).await;
 
     // Act
     drop(tx);
@@ -448,7 +426,7 @@ async fn test_timeout_pending_without_values() -> Result<()> {
     let mut timeout_stream = stream.timeout(Duration::from_millis(500));
 
     // Assert
-    assert_no_element_emitted(&mut timeout_stream, 0).await;
+    timeout_stream.assert_no_element_emitted(0).await;
 
     // Act
     let timer = TokioTimer;
@@ -457,10 +435,7 @@ async fn test_timeout_pending_without_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut timeout_stream, 100)
-            .await
-            .unwrap()
-            .value(),
+        *timeout_stream.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -481,14 +456,11 @@ async fn test_timeout_returns_pending_while_waiting() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut timeout_stream, 100)
-            .await
-            .unwrap()
-            .value(),
+        *timeout_stream.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
-    assert_no_element_emitted(&mut timeout_stream, 0).await;
+    timeout_stream.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(300)).await;
@@ -496,10 +468,7 @@ async fn test_timeout_returns_pending_while_waiting() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut timeout_stream, 100)
-            .await
-            .unwrap()
-            .value(),
+        *timeout_stream.unwrap_next(100).await.unwrap().value(),
         person_bob()
     );
 
@@ -537,7 +506,7 @@ async fn test_timeout_timer_reset_on_each_emission() -> Result<()> {
             timer.now(),
         ))?;
 
-        let received = recv_timeout(&mut result_rx, 100).await.unwrap();
+        let received = result_rx.recv_timeout(100).await.unwrap();
 
         // Assert
         assert_eq!(
@@ -554,7 +523,7 @@ async fn test_timeout_timer_reset_on_each_emission() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     Ok(())
 }
@@ -583,26 +552,20 @@ async fn test_timeout_with_emissions() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_alice()
-    );
+    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_alice());
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_bob()
-    );
+    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_bob());
 
     // Act
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     Ok(())
 }
@@ -628,7 +591,7 @@ async fn test_timeout_zero_duration() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    let result = recv_timeout(&mut result_rx, 100).await.unwrap();
+    let result = result_rx.recv_timeout(100).await.unwrap();
     assert_eq!(result.err().unwrap().to_string(), "Timeout error: Timeout");
 
     // Act
@@ -636,7 +599,7 @@ async fn test_timeout_zero_duration() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     Ok(())
 }

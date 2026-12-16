@@ -18,15 +18,13 @@ use fluxion_rx::stream::on_error::on_error_ext::OnErrorExt;
 use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, assert_stream_ended, test_channel_with_errors, unwrap_stream,
-    unwrap_value,
-};
+use fluxion_test_utils::helpers::{test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_cat, animal_dog, person_alice, person_bob, person_charlie, person_dave, plant_rose,
     TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -53,13 +51,13 @@ async fn subject_on_error_with_ordered_merge_skips_transient() -> Result<()> {
         2,
     )))?;
 
-    let first = unwrap_stream(&mut merged, 200).await.unwrap().into_inner();
+    let first = merged.unwrap_next(200).await.unwrap().into_inner();
 
     // Assert
     assert!(matches!(first, TestData::Plant(ref p) if p.species == "Rose"));
 
     // Act
-    let second = unwrap_stream(&mut merged, 200).await.unwrap().into_inner();
+    let second = merged.unwrap_next(200).await.unwrap().into_inner();
 
     // Assert
     assert!(matches!(second, TestData::Person(ref p) if p.name == "Bob"));
@@ -95,16 +93,16 @@ async fn test_on_error_before_ordered_merge_handles_individual_stream_errors() -
         person_alice(),
         1,
     )))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(val.value(), &person_alice());
 
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("s1 error")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*stream1_errors.lock(), 1);
     assert_eq!(*stream2_errors.lock(), 0);
 
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("s2 error")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*stream1_errors.lock(), 1);
     assert_eq!(*stream2_errors.lock(), 1);
 
@@ -112,7 +110,7 @@ async fn test_on_error_before_ordered_merge_handles_individual_stream_errors() -
         person_bob(),
         2,
     )))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(val.value(), &person_bob());
 
     Ok(())
@@ -133,7 +131,7 @@ async fn test_on_error_chain_of_responsibility() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
@@ -141,7 +139,7 @@ async fn test_on_error_chain_of_responsibility() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
@@ -149,14 +147,14 @@ async fn test_on_error_chain_of_responsibility() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(1)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
@@ -164,7 +162,7 @@ async fn test_on_error_chain_of_responsibility() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -210,49 +208,49 @@ async fn test_on_error_chain_of_responsibility_through_operators() -> Result<()>
 
     // Act & Assert - send and verify each item with error handling at each stage
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let val = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(val.value(), &person_alice());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "network timeout",
     )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
     assert_eq!(*network_errors.lock(), 1);
     assert_eq!(*validation_errors.lock(), 0);
     assert_eq!(*other_errors.lock(), 0);
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let val = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(val.value(), &person_bob());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "validation failed",
     )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
     assert_eq!(*network_errors.lock(), 1);
     assert_eq!(*validation_errors.lock(), 1);
     assert_eq!(*other_errors.lock(), 0);
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let val = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(val.value(), &person_charlie());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "unknown error",
     )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
     assert_eq!(*network_errors.lock(), 1);
     assert_eq!(*validation_errors.lock(), 1);
     assert_eq!(*other_errors.lock(), 1);
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_dave())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let val = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(val.value(), &person_dave());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "network connection lost",
     )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
     assert_eq!(
         *network_errors.lock(),
         2,
@@ -284,7 +282,7 @@ async fn test_on_error_conditional_based_on_error_content() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
@@ -293,7 +291,7 @@ async fn test_on_error_conditional_based_on_error_content() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -302,7 +300,7 @@ async fn test_on_error_conditional_based_on_error_content() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
@@ -310,7 +308,7 @@ async fn test_on_error_conditional_based_on_error_content() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -326,7 +324,7 @@ async fn test_on_error_consumes_all_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
@@ -334,14 +332,14 @@ async fn test_on_error_consumes_all_errors() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("user error")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(2)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         2
     );
 
@@ -351,14 +349,14 @@ async fn test_on_error_consumes_all_errors() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(3)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         3
     );
 
@@ -376,7 +374,7 @@ async fn test_on_error_continues_after_consumed_error() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
@@ -384,14 +382,14 @@ async fn test_on_error_continues_after_consumed_error() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(2)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         2
     );
 
@@ -399,14 +397,14 @@ async fn test_on_error_continues_after_consumed_error() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(3)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         3
     );
 
@@ -414,14 +412,14 @@ async fn test_on_error_continues_after_consumed_error() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(4)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         4
     );
 
@@ -429,7 +427,7 @@ async fn test_on_error_continues_after_consumed_error() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -449,20 +447,20 @@ async fn test_on_error_empty_pipeline_with_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 1")))?;
-    assert_no_element_emitted(&mut result, 50).await;
+    result.assert_no_element_emitted(50).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 2")))?;
-    assert_no_element_emitted(&mut result, 50).await;
+    result.assert_no_element_emitted(50).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 3")))?;
-    assert_no_element_emitted(&mut result, 50).await;
+    result.assert_no_element_emitted(50).await;
 
     // Assert
     assert_eq!(*errors_count.lock(), 3);
 
     // Close stream
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -476,7 +474,7 @@ async fn test_on_error_empty_stream() -> Result<()> {
     // Act & Assert
     drop(tx);
 
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -495,25 +493,25 @@ async fn test_on_error_handler_alternating_decision() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error0")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -532,28 +530,28 @@ async fn test_on_error_handler_always_consumes() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(1)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error4")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error5")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     assert_eq!(error_count.load(Ordering::SeqCst), 5);
 
@@ -574,57 +572,57 @@ async fn test_on_error_handler_decision_based_on_error_content() -> Result<()> {
     // Act & Assert
     tx.unbounded_send(StreamItem::Value(Sequenced::new(1)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "transient network error",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "fatal: database corrupted",
     )))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "retry: connection reset",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "permanent: resource not found",
     )))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "timeout: operation timed out",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "critical: out of memory",
     )))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(2)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         2
     );
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -638,30 +636,30 @@ async fn test_on_error_handler_never_consumes() -> Result<()> {
     // Act & Assert
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(1)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -679,12 +677,12 @@ async fn test_on_error_handler_preserves_error_details_on_propagate() -> Result<
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "should be consumed",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "propagate: important error details here",
     )))?;
-    match unwrap_stream(&mut result, 100).await {
+    match result.unwrap_next(100).await {
         StreamItem::Error(e) => {
             assert!(e.to_string().contains("propagate"));
             assert!(e.to_string().contains("important error details here"));
@@ -693,7 +691,7 @@ async fn test_on_error_handler_preserves_error_details_on_propagate() -> Result<
     }
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -713,28 +711,28 @@ async fn test_on_error_handler_receives_correct_error_type() -> Result<()> {
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(1)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "Stream processing failed",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "Another stream error",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(2)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         2
     );
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     // Assert
     let errors = received_errors.lock();
@@ -763,26 +761,26 @@ async fn test_on_error_handler_tracks_error_history() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     // Fourth error - also propagated
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error4")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     let hist = history.lock();
     assert_eq!(hist.len(), 4);
@@ -804,32 +802,32 @@ async fn test_on_error_handler_with_counter_state() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     // Fourth error - also propagated
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error4")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(42)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         42
     );
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     assert_eq!(error_count.load(Ordering::SeqCst), 4);
 
@@ -847,32 +845,32 @@ async fn test_on_error_handler_with_external_flag() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     should_consume.store(0, Ordering::SeqCst);
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error4")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     should_consume.store(1, Ordering::SeqCst);
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error5")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -895,31 +893,31 @@ async fn test_on_error_handler_with_rate_limiting_behavior() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(42)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         42
     );
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error4")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -943,20 +941,20 @@ async fn test_on_error_handles_errors_from_combine_latest() -> Result<()> {
     // Act & Assert
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(10, 1)))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(20, 2)))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(val.values(), &[10, 20]);
 
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "combine error 1",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Verify error was handled
     assert_eq!(handled_errors.lock().len(), 1);
 
     // Continue after error - stream still works
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(30, 3)))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(val.values(), &[30, 20]);
 
     Ok(())
@@ -981,25 +979,25 @@ async fn test_on_error_handles_errors_from_ordered_merge() -> Result<()> {
         person_alice(),
         1,
     )))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(val.value(), &person_alice());
 
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
         person_bob(),
         2,
     )))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(val.value(), &person_bob());
 
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "stream1 error",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "stream2 error",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     {
         let errors = handled_errors.lock();
@@ -1012,7 +1010,7 @@ async fn test_on_error_handles_errors_from_ordered_merge() -> Result<()> {
         person_charlie(),
         3,
     )))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(val.value(), &person_charlie());
 
     Ok(())
@@ -1049,25 +1047,25 @@ async fn test_on_error_handles_errors_from_take_latest_when() -> Result<()> {
         person_alice(),
         1,
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     trigger_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
         animal_dog(),
         2,
     )))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.value(), TestData::Person(p) if p.name == "Alice"));
 
     source_tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "source error",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*source_errors.lock(), 1);
 
     trigger_tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "trigger error",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*trigger_errors.lock(), 1);
 
     // 5. Continue after errors
@@ -1080,7 +1078,7 @@ async fn test_on_error_handles_errors_from_take_latest_when() -> Result<()> {
         animal_cat(),
         4,
     )))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.value(), TestData::Person(p) if p.name == "Bob"));
 
     Ok(())
@@ -1104,7 +1102,7 @@ async fn test_on_error_handles_rapid_consecutive_errors_in_pipeline() -> Result<
     // Act
     for _i in 0..5 {
         tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error")))?;
-        assert_no_element_emitted(&mut result, 50).await;
+        result.assert_no_element_emitted(50).await;
     }
 
     // Assert
@@ -1112,7 +1110,7 @@ async fn test_on_error_handles_rapid_consecutive_errors_in_pipeline() -> Result<
 
     // Verify stream still works after rapid errors
     tx.unbounded_send(StreamItem::Value(Sequenced::new(5)))?;
-    let val: Sequenced<i32> = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val: Sequenced<i32> = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(*val.value(), 10); // 5 * 2 from map_ordered
 
     Ok(())
@@ -1151,42 +1149,42 @@ async fn test_on_error_in_middle_of_chain() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let val = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(val.value(), &person_alice());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "early error 1",
     )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
     assert_eq!(*early_errors.lock(), 1);
     assert_eq!(*late_errors.lock(), 0);
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let val = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(val.value(), &person_bob());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "late error 1",
     )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
     assert_eq!(*early_errors.lock(), 1);
     assert_eq!(*late_errors.lock(), 1);
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "early error 2",
     )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
     assert_eq!(*early_errors.lock(), 2);
     assert_eq!(*late_errors.lock(), 1);
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let val = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(val.value(), &person_charlie());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "late error 2",
     )))?;
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
     assert_eq!(
         *early_errors.lock(),
         2,
@@ -1207,13 +1205,13 @@ async fn test_on_error_multiple_consecutive_errors() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("user error1")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("user error2")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
@@ -1222,7 +1220,7 @@ async fn test_on_error_multiple_consecutive_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -1230,14 +1228,14 @@ async fn test_on_error_multiple_consecutive_errors() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("user error4")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(99)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         99
     );
 
@@ -1245,7 +1243,7 @@ async fn test_on_error_multiple_consecutive_errors() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -1273,30 +1271,30 @@ async fn test_on_error_multiple_errors_same_message() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "connection lost",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("timeout")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "connection lost",
     )))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("parse error")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("timeout")))?;
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     let seen = seen_messages.lock();
     assert_eq!(seen.len(), 3);
@@ -1317,25 +1315,25 @@ async fn test_on_error_only_errors_stream() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error3")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -1354,7 +1352,7 @@ async fn test_on_error_partial_chain() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
@@ -1363,7 +1361,7 @@ async fn test_on_error_partial_chain() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -1373,14 +1371,14 @@ async fn test_on_error_partial_chain() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(42)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         42
     );
 
@@ -1388,7 +1386,7 @@ async fn test_on_error_partial_chain() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -1404,7 +1402,7 @@ async fn test_on_error_preserves_value_order() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
@@ -1412,14 +1410,14 @@ async fn test_on_error_preserves_value_order() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(2, 2)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         2
     );
 
@@ -1427,14 +1425,14 @@ async fn test_on_error_preserves_value_order() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(3, 3)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         3
     );
 
@@ -1442,7 +1440,7 @@ async fn test_on_error_preserves_value_order() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -1458,7 +1456,7 @@ async fn test_on_error_propagates_all_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
@@ -1467,7 +1465,7 @@ async fn test_on_error_propagates_all_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -1476,7 +1474,7 @@ async fn test_on_error_propagates_all_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         2
     );
 
@@ -1485,7 +1483,7 @@ async fn test_on_error_propagates_all_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -1525,26 +1523,26 @@ async fn test_on_error_propagation_stops_at_first_handler() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("type1 error")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*handler1_count.lock(), 1);
     assert_eq!(*handler2_count.lock(), 0);
     assert_eq!(*handler3_count.lock(), 0);
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("type2 error")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*handler1_count.lock(), 2); // Saw it but didn't handle
     assert_eq!(*handler2_count.lock(), 1); // Handled it
     assert_eq!(*handler3_count.lock(), 0);
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("type3 error")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*handler1_count.lock(), 3); // Saw it
     assert_eq!(*handler2_count.lock(), 2); // Saw it
     assert_eq!(*handler3_count.lock(), 1); // Handled it
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(42)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         42
     );
 
@@ -1573,12 +1571,12 @@ async fn test_on_error_rapid_error_sequence() -> Result<()> {
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(42)))?;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         42
     );
 
     drop(tx);
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     // Assert
     assert_eq!(error_count.load(Ordering::SeqCst), 100);
@@ -1597,7 +1595,7 @@ async fn test_on_error_selective_by_message_content() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
@@ -1605,7 +1603,7 @@ async fn test_on_error_selective_by_message_content() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("user error")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
@@ -1614,7 +1612,7 @@ async fn test_on_error_selective_by_message_content() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -1623,7 +1621,7 @@ async fn test_on_error_selective_by_message_content() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         2
     );
 
@@ -1681,20 +1679,20 @@ async fn test_on_error_selective_handling_in_composed_pipeline() -> Result<()> {
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.value(), TestData::Person(p) if p.name == "Alice mapped"));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "transient network issue",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*transient_errors.lock(), 1);
     assert_eq!(*validation_errors.lock(), 0);
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "validation failed",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*transient_errors.lock(), 1);
     assert_eq!(*validation_errors.lock(), 1);
 
@@ -1703,12 +1701,12 @@ async fn test_on_error_selective_handling_in_composed_pipeline() -> Result<()> {
     )))?;
     // This error should propagate to the output
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(e) if e.to_string().contains("critical")
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.value(), TestData::Person(p) if p.name == "Bob mapped"));
 
     Ok(())
@@ -1729,7 +1727,7 @@ async fn test_on_error_three_level_chain() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
@@ -1737,20 +1735,20 @@ async fn test_on_error_three_level_chain() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("other error")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(100)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         100
     );
 
@@ -1758,7 +1756,7 @@ async fn test_on_error_three_level_chain() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -1778,23 +1776,23 @@ async fn test_on_error_with_combine_with_previous_maintains_previous_value() -> 
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(val.previous().is_none());
     assert!(matches!(val.current().value(), TestData::Person(p) if p.name == "Alice"));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.previous().unwrap().value(), TestData::Person(p) if p.name == "Alice"));
     assert!(matches!(val.current().value(), TestData::Person(p) if p.name == "Bob"));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "combine error",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*errors_handled.lock(), 1);
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.previous().unwrap().value(), TestData::Person(p) if p.name == "Bob"));
     assert!(matches!(val.current().value(), TestData::Person(p) if p.name == "Charlie"));
 
@@ -1821,19 +1819,19 @@ async fn test_on_error_with_scan_ordered_preserves_accumulator_state() -> Result
 
     // Act & Assert
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(10, 1)))?;
-    let val: Sequenced<i32> = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val: Sequenced<i32> = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(*val.value(), 10);
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(20, 2)))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(*val.value(), 30);
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("scan error")))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*errors_handled.lock(), 1);
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(5, 3)))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(*val.value(), 35);
 
     // 5. Another error
@@ -1841,13 +1839,13 @@ async fn test_on_error_with_scan_ordered_preserves_accumulator_state() -> Result
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "another error",
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     assert_eq!(*errors_handled.lock(), 2);
 
     // 6. Continue: 35 + 15 = 50
     // 6. Continue: 35 + 15 = 50
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(15, 4)))?;
-    let val = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(*val.value(), 50);
 
     Ok(())
@@ -1870,7 +1868,7 @@ async fn test_on_error_with_side_effects() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         1
     );
 
@@ -1878,20 +1876,20 @@ async fn test_on_error_with_side_effects() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error1")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error2")))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(2)))?;
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(100).await)).value(),
         2
     );
 
@@ -1899,7 +1897,7 @@ async fn test_on_error_with_side_effects() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     // Act
     let logs = error_log.lock();

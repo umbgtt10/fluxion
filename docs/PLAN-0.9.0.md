@@ -564,6 +564,21 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
 - The doc tests, the README, the guides and the embassy-sensors and wasm-dashboard examples read the getters.
 - grout4rust 42 to 39.
 
+## S7e5, as built
+
+- `fluxion-test-utils`' six stream and receiver helpers are two extension traits, for grout4rust's
+  returned-mutations and constructor-injection: `TestStreamExt` (`unwrap_next`, `unwrap_all`,
+  `assert_no_element_emitted`, `assert_ended`) on any `Stream + Unpin`, and `TestReceiverExt` (`recv_timeout`,
+  `assert_no_recv`) on an `UnboundedReceiver`. Their 13 tests moved into `test_stream_ext_tests.rs` and
+  `test_receiver_ext_tests.rs`, failing first for want of the traits; the `unwrap_stream` and `assert_stream_ended`
+  tests follow the methods' names.
+- 2,044 calls rewritten in 48 files, with the README's, the guides' and the doc tests'. A turbofish on the old
+  helper (`unwrap_stream::<Sequenced<i32>, _>`) had told the compiler a stream's item type; a method takes its type
+  from the stream, so the annotation moved to the operator that makes the stream, `scan_ordered::<Sequenced<i32>, _,
+  _>` or `unwrap_value::<…>`, in 33 places.
+- The four runtime test files with a local `unwrap_stream` keep it; the archived design notes are untouched.
+- grout4rust 39 to 29.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

@@ -15,16 +15,14 @@ use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, assert_stream_ended, test_channel, test_channel_with_errors,
-    unwrap_stream, unwrap_value,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal, animal_cat, animal_dog, person_alice, person_bob, person_charlie, person_dave,
     person_diane, plant_rose, TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use fluxion_test_utils::test_wrapper::TestWrapper;
 use futures::{FutureExt, StreamExt};
 
@@ -68,10 +66,7 @@ async fn subject_combines_with_latest_from() -> Result<()> {
     primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut stream, 200).await.unwrap().into_inner(),
-        140
-    );
+    assert_eq!(stream.unwrap_next(200).await.unwrap().into_inner(), 140);
     Ok(())
 }
 
@@ -106,7 +101,7 @@ async fn test_filter_ordered_with_latest_from() -> Result<()> {
     primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
     primary_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let result = unwrap_value(Some(stream.unwrap_next(500).await));
     let combined_name = result.clone().into_inner();
 
     // Assert
@@ -116,7 +111,7 @@ async fn test_filter_ordered_with_latest_from() -> Result<()> {
     secondary_tx.unbounded_send(Sequenced::new(person_bob()))?;
     primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let result = unwrap_value(Some(stream.unwrap_next(500).await));
     let combined_name = result.clone().into_inner();
 
     // Assert
@@ -127,7 +122,7 @@ async fn test_filter_ordered_with_latest_from() -> Result<()> {
     primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
 
     // Assert
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -162,7 +157,7 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).value(),
         "Bob with Alice"
     );
 
@@ -171,7 +166,7 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).value(),
         "Dog with Alice"
     );
 
@@ -181,7 +176,7 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).value(),
         "Dave with Charlie"
     );
 
@@ -218,7 +213,7 @@ async fn test_take_latest_when_with_latest_from_custom_selector() -> Result<()> 
     trigger_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
+    let result = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(result.clone().into_inner(), "Age difference: 5");
 
     // Act
@@ -227,7 +222,7 @@ async fn test_take_latest_when_with_latest_from_custom_selector() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).into_inner(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).into_inner(),
         "Age difference: 10"
     );
 
@@ -238,7 +233,7 @@ async fn test_take_latest_when_with_latest_from_custom_selector() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).into_inner(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).into_inner(),
         "Age difference: -12"
     );
 
@@ -259,7 +254,7 @@ async fn test_with_latest_from_basic() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+        unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_cat(), person_alice()]
@@ -270,7 +265,7 @@ async fn test_with_latest_from_basic() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+        unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_dog(), person_alice()]
@@ -298,7 +293,7 @@ async fn test_with_latest_from_both_streams_close_before_emission() -> Result<()
     drop(person_tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -332,7 +327,7 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).value(),
         "Combined age: 55"
     );
 
@@ -341,7 +336,7 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).value(),
         "Combined age: 60"
     );
 
@@ -351,7 +346,7 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).value(),
         "Combined age: 68"
     );
 
@@ -376,7 +371,7 @@ async fn test_with_latest_from_custom_selector() -> Result<()> {
     animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
 
     // Assert
-    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+    assert!(unwrap_value(Some(result.unwrap_next(500).await))
         .value()
         .contains("Cat"));
 
@@ -399,7 +394,7 @@ async fn test_with_latest_from_error_before_secondary_ready() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -441,7 +436,7 @@ async fn test_with_latest_from_error_propagation_at_end_of_chain() -> Result<()>
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(ref v) if v.value().age == 20
     ));
 
@@ -450,7 +445,7 @@ async fn test_with_latest_from_error_propagation_at_end_of_chain() -> Result<()>
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -462,7 +457,7 @@ async fn test_with_latest_from_error_propagation_at_end_of_chain() -> Result<()>
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(ref v) if v.value().age == 22
     ));
 
@@ -485,7 +480,7 @@ async fn test_with_latest_from_large_number_of_emissions() -> Result<()> {
 
     // Assert
     for i in 0..100 {
-        let element = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+        let element = unwrap_value(Some(result.unwrap_next(500).await));
         assert_eq!(element.clone().into_inner().values()[1], person_alice());
         if let TestData::Animal(ref animal) = element.clone().into_inner().values()[0] {
             assert_eq!(animal.species, format!("Animal{}", i));
@@ -519,14 +514,14 @@ async fn test_with_latest_from_multiple_concurrent_streams() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream1, 500).await))
+        unwrap_value(Some(stream1.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_cat(), person_alice()]
     );
 
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream2, 500).await))
+        unwrap_value(Some(stream2.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_dog(), person_bob()]
@@ -550,21 +545,21 @@ async fn test_with_latest_from_ordering_preserved() -> Result<()> {
     secondary_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    let element1 = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let element1 = unwrap_value(Some(result.unwrap_next(500).await));
     let ts1 = element1.timestamp();
     assert_eq!(
         element1.into_inner().values(),
         &[animal_cat(), person_alice()]
     );
 
-    let element2 = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+    let element2 = unwrap_value(Some(result.unwrap_next(500).await));
     let ts2 = element2.timestamp();
     assert_eq!(
         element2.into_inner().values(),
         &[animal_dog(), person_alice()]
     );
     assert!(ts2 > ts1);
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -583,7 +578,7 @@ async fn test_with_latest_from_primary_completes_early() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+        unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_cat(), person_alice()]
@@ -595,7 +590,7 @@ async fn test_with_latest_from_primary_completes_early() -> Result<()> {
     drop(person_tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -618,7 +613,7 @@ async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
@@ -628,7 +623,7 @@ async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream::<TestWrapper<bool>, _>(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(ref v) if v.value() == &true
     ));
 
@@ -639,7 +634,7 @@ async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Error(_)),
+        matches!(result.unwrap_next(100).await, StreamItem::Error(_)),
         "Should propagate error from primary stream"
     );
 
@@ -651,7 +646,7 @@ async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream::<TestWrapper<bool>, _>(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(ref v) if v.value() == &true
     ));
 
@@ -674,7 +669,7 @@ async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
         person_alice(),
         1,
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
         animal_cat(),
         2,
@@ -682,7 +677,7 @@ async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream::<TestWrapper<bool>, _>(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(ref v) if v.value() == &true
     ));
 
@@ -693,7 +688,7 @@ async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -702,7 +697,7 @@ async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
         person_bob(),
         5,
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
         animal_dog(),
         6,
@@ -710,7 +705,7 @@ async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream::<TestWrapper<bool>, _>(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(ref v) if v.value() == &true
     ));
 
@@ -732,7 +727,7 @@ async fn test_with_latest_from_secondary_completes_early() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+        unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_cat(), person_alice()]
@@ -743,7 +738,7 @@ async fn test_with_latest_from_secondary_completes_early() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+        unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_dog(), person_alice()]
@@ -783,7 +778,7 @@ async fn test_with_latest_from_secondary_updates_latest() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+        unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_cat(), person_alice()]
@@ -796,7 +791,7 @@ async fn test_with_latest_from_secondary_updates_latest() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await))
+        unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
         &[animal_dog(), person_bob()]
@@ -818,7 +813,7 @@ async fn test_with_latest_from_selector_continues_after_error() -> Result<()> {
         person_alice(),
         1,
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
         animal_cat(),
         2,
@@ -826,7 +821,7 @@ async fn test_with_latest_from_selector_continues_after_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream::<CombinedState<TestData, u64>, _>(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(ref v) if v.values().len() == 2
     ));
 
@@ -835,7 +830,7 @@ async fn test_with_latest_from_selector_continues_after_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -844,7 +839,7 @@ async fn test_with_latest_from_selector_continues_after_error() -> Result<()> {
         person_bob(),
         4,
     )))?;
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
         animal_dog(),
         5,
@@ -852,7 +847,7 @@ async fn test_with_latest_from_selector_continues_after_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream::<CombinedState<TestData, u64>, _>(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(ref v) if v.values().len() == 2
     ));
 

@@ -42,7 +42,8 @@
 //! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -57,12 +58,12 @@
 //! tx.unbounded_send((2, 2).into()).unwrap();
 //!
 //! // Assert - first has no previous
-//! let first = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
+//! let first = unwrap_value(Some(paired.unwrap_next(500).await));
 //! assert_eq!(first.previous(), None);
 //! assert_eq!(*first.current().value(), 1);
 //!
 //! // Assert - second has previous
-//! let second = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
+//! let second = unwrap_value(Some(paired.unwrap_next(500).await));
 //! assert_eq!(*second.previous().unwrap().value(), 1);
 //! assert_eq!(*second.current().value(), 2);
 //! # }

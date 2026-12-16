@@ -21,7 +21,8 @@
 //! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -38,9 +39,9 @@
 //! tx1.unbounded_send((3, 300).into()).unwrap();
 //!
 //! // Assert - values emitted in temporal order
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value(), 1);
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value(), 2);
-//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value(), 3);
+//! assert_eq!(*unwrap_value(Some(merged.unwrap_next(500).await)).value(), 1);
+//! assert_eq!(*unwrap_value(Some(merged.unwrap_next(500).await)).value(), 2);
+//! assert_eq!(*unwrap_value(Some(merged.unwrap_next(500).await)).value(), 3);
 //! # }
 //! ```
 

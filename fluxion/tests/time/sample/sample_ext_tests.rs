@@ -16,11 +16,10 @@ use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_rx::stream::with_previous::WithPrevious;
 use fluxion_rx::time::sample::sample_ext::SampleExt;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, assert_no_recv, recv_timeout, test_channel,
-    test_channel_with_errors, unwrap_stream,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors};
 use fluxion_test_utils::test_data::{person_alice, person_bob, person_charlie, TestData};
+use fluxion_test_utils::test_receiver_ext::TestReceiverExt;
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::channel::mpsc::unbounded;
 use futures::StreamExt;
 use std::time::Duration;
@@ -56,10 +55,7 @@ async fn test_sample_before_map_ordered() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 100).await.unwrap(),
-        person_bob()
-    );
+    assert_eq!(result_rx.recv_timeout(100).await.unwrap(), person_bob());
 
     Ok(())
 }
@@ -91,7 +87,7 @@ async fn test_sample_chained_error_propagation() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        recv_timeout(&mut result_rx, 100).await.unwrap(),
+        result_rx.recv_timeout(100).await.unwrap(),
         StreamItem::Error(e) if e.to_string() == "Stream processing error: Chain Error"
     ));
 
@@ -135,7 +131,7 @@ async fn test_sample_chained_with_combine_with_previous() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
+        result_rx.recv_timeout(1000).await.unwrap(),
         (Some(person_alice()), person_bob())
     );
 
@@ -146,7 +142,7 @@ async fn test_sample_chained_with_combine_with_previous() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
+        result_rx.recv_timeout(1000).await.unwrap(),
         (Some(person_bob()), person_charlie())
     );
 
@@ -183,10 +179,7 @@ async fn test_sample_chained_with_map() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_bob()
-    );
+    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_bob());
 
     Ok(())
 }
@@ -227,10 +220,7 @@ async fn test_sample_chained_with_scan_ordered() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        *recv_timeout(&mut result_rx, 1000).await.unwrap().value(),
-        55
-    );
+    assert_eq!(*result_rx.recv_timeout(1000).await.unwrap().value(), 55);
 
     // Act
     advance(Duration::from_millis(50)).await;
@@ -238,10 +228,7 @@ async fn test_sample_chained_with_scan_ordered() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        *recv_timeout(&mut result_rx, 1000).await.unwrap().value(),
-        90
-    );
+    assert_eq!(*result_rx.recv_timeout(1000).await.unwrap().value(), 90);
 
     Ok(())
 }
@@ -271,16 +258,13 @@ async fn test_sample_emits_latest_in_window() -> Result<()> {
     tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
 
     // Assert
-    assert_no_recv(&mut result_rx, 10).await;
+    result_rx.assert_no_recv(10).await;
 
     // Act
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_bob()
-    );
+    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_bob());
 
     Ok(())
 }
@@ -299,7 +283,7 @@ async fn test_sample_multiple_periods_all_pending() -> Result<()> {
         advance(Duration::from_millis(500)).await;
 
         // Assert
-        assert_no_element_emitted(&mut sampled, 0).await;
+        sampled.assert_no_element_emitted(0).await;
     }
 
     // Act
@@ -308,7 +292,7 @@ async fn test_sample_multiple_periods_all_pending() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
+        *sampled.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -336,19 +320,19 @@ async fn test_sample_multiple_periods_without_values() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 10).await;
+    result_rx.assert_no_recv(10).await;
 
     // Act
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 10).await;
+    result_rx.assert_no_recv(10).await;
 
     // Act
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 10).await;
+    result_rx.assert_no_recv(10).await;
 
     // Act
     advance(Duration::from_millis(50)).await;
@@ -356,10 +340,7 @@ async fn test_sample_multiple_periods_without_values() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
-        person_alice()
-    );
+    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_alice());
 
     Ok(())
 }
@@ -386,7 +367,7 @@ async fn test_sample_no_emission_if_no_value() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     // Act
     advance(Duration::from_millis(50)).await;
@@ -395,7 +376,7 @@ async fn test_sample_no_emission_if_no_value() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 1000).await.unwrap(),
+        result_rx.recv_timeout(1000).await.unwrap(),
         person_charlie()
     );
 
@@ -415,7 +396,7 @@ async fn test_sample_pending_then_stream_ends() -> Result<()> {
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
 
     // Assert
-    assert_no_element_emitted(&mut sampled, 0).await;
+    sampled.assert_no_element_emitted(0).await;
 
     // Act
     drop(tx);
@@ -439,14 +420,14 @@ async fn test_sample_pending_with_value_updates() -> Result<()> {
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
 
     // Assert
-    assert_no_element_emitted(&mut sampled, 0).await;
+    sampled.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(250)).await;
     tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
 
     // Assert
-    assert_no_element_emitted(&mut sampled, 0).await;
+    sampled.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(200)).await;
@@ -455,7 +436,7 @@ async fn test_sample_pending_with_value_updates() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
+        *sampled.unwrap_next(100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -475,7 +456,7 @@ async fn test_sample_pending_without_values() -> Result<()> {
     advance(Duration::from_millis(500)).await;
 
     // Assert
-    assert_no_element_emitted(&mut sampled, 0).await;
+    sampled.assert_no_element_emitted(0).await;
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
@@ -483,7 +464,7 @@ async fn test_sample_pending_without_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
+        *sampled.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -513,7 +494,7 @@ async fn test_sample_propagates_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        recv_timeout(&mut result_rx, 100).await.unwrap(),
+        result_rx.recv_timeout(100).await.unwrap(),
         StreamItem::Error(e) if e.to_string() == "Stream processing error: Test Error"
     ));
 
@@ -533,14 +514,14 @@ async fn test_sample_returns_pending_while_waiting() -> Result<()> {
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
 
     // Assert
-    assert_no_element_emitted(&mut sampled, 0).await;
+    sampled.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(500)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
+        *sampled.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -573,7 +554,7 @@ async fn test_sample_stream_ends_with_pending_value() -> Result<()> {
 
     // Assert - stream ends, pending value is NOT emitted (sample only emits on timer)
     advance(Duration::from_millis(100)).await;
-    assert_no_recv(&mut result_rx, 100).await;
+    result_rx.assert_no_recv(100).await;
 
     Ok(())
 }

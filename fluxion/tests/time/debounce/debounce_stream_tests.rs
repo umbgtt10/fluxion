@@ -8,8 +8,9 @@ use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::debounce::debounce_stream::DebounceStream;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
-use fluxion_test_utils::helpers::{assert_no_element_emitted, test_channel, unwrap_stream};
+use fluxion_test_utils::helpers::test_channel;
 use fluxion_test_utils::test_data::{person_alice, TestData};
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use std::time::Duration;
 use tokio::time::{advance, pause};
 
@@ -27,14 +28,14 @@ async fn poll_next_after_the_quiet_period_emits_the_value() {
         .unwrap();
 
     // Act & Assert
-    assert_no_element_emitted(&mut debounced, 0).await;
+    debounced.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(500)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
+        *debounced.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 }

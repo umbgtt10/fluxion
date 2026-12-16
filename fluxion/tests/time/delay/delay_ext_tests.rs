@@ -17,11 +17,10 @@ use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use fluxion_rx::time::delay::delay_ext::DelayExt;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, test_channel, test_channel_with_errors, unwrap_stream,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::test_data::{person_alice, person_bob, person_charlie, TestData};
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::channel::mpsc::unbounded;
 use futures::StreamExt;
 use std::time::Duration;
@@ -53,14 +52,14 @@ async fn test_delay_before_map_ordered() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_element_emitted(&mut processed, 100).await;
+    processed.assert_no_element_emitted(100).await;
 
     // Act
     advance(Duration::from_millis(900)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
+        *processed.unwrap_next(100).await.unwrap().value(),
         person_bob()
     );
 
@@ -81,12 +80,12 @@ async fn test_delay_chaining_with_filter_ordered() -> Result<()> {
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
     advance(Duration::from_millis(100)).await;
-    assert_no_element_emitted(&mut processed, 100).await;
+    processed.assert_no_element_emitted(100).await;
     advance(Duration::from_millis(900)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
+        *processed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -96,14 +95,14 @@ async fn test_delay_chaining_with_filter_ordered() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_element_emitted(&mut processed, 100).await;
+    processed.assert_no_element_emitted(100).await;
 
     // Act
     advance(Duration::from_millis(1000)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
+        *processed.unwrap_next(100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -132,12 +131,12 @@ async fn test_delay_chaining_with_map_ordered() -> Result<()> {
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
     advance(Duration::from_millis(100)).await;
-    assert_no_element_emitted(&mut processed, 100).await;
+    processed.assert_no_element_emitted(100).await;
     advance(Duration::from_millis(900)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
+        *processed.unwrap_next(100).await.unwrap().value(),
         person_bob()
     );
 
@@ -146,14 +145,14 @@ async fn test_delay_chaining_with_map_ordered() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_element_emitted(&mut processed, 100).await;
+    processed.assert_no_element_emitted(100).await;
 
     // Act
     advance(Duration::from_millis(900)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
+        *processed.unwrap_next(100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -175,12 +174,12 @@ async fn test_delay_errors_pass_through() -> Result<()> {
         timer.now(),
     )))?;
     advance(Duration::from_millis(100)).await;
-    assert_no_element_emitted(&mut delayed, 100).await;
+    delayed.assert_no_element_emitted(100).await;
     advance(Duration::from_millis(900)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -189,7 +188,7 @@ async fn test_delay_errors_pass_through() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut delayed, 100).await,
+        delayed.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -201,14 +200,14 @@ async fn test_delay_errors_pass_through() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_element_emitted(&mut delayed, 100).await;
+    delayed.assert_no_element_emitted(100).await;
 
     // Act
     advance(Duration::from_millis(900)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_bob()
     );
 
@@ -234,7 +233,7 @@ async fn test_delay_multiple_errors_with_values_in_flight() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut delayed, 100).await,
+        delayed.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -250,7 +249,7 @@ async fn test_delay_multiple_errors_with_values_in_flight() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut delayed, 100).await,
+        delayed.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -260,7 +259,7 @@ async fn test_delay_multiple_errors_with_values_in_flight() -> Result<()> {
     // So we need to advance to t=1000 for the 1000ms sleep to complete
     advance(Duration::from_millis(800)).await; // t=200 + 800 = 1000
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -270,7 +269,7 @@ async fn test_delay_multiple_errors_with_values_in_flight() -> Result<()> {
     // We're currently at t=1000, so advance 200ms
     advance(Duration::from_millis(200)).await; // t=1000 + 200 = 1200
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_bob()
     );
 
@@ -292,14 +291,14 @@ async fn test_delay_pending_until_upstream_ends() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_no_element_emitted(&mut delayed, 0).await;
+    delayed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(500)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -323,14 +322,14 @@ async fn test_delay_pending_with_multiple_in_flight() -> Result<()> {
     tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
 
     // Assert
-    assert_no_element_emitted(&mut delayed, 0).await;
+    delayed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(400)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -339,7 +338,7 @@ async fn test_delay_pending_with_multiple_in_flight() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_bob()
     );
 
@@ -358,20 +357,20 @@ async fn test_delay_pending_without_values() -> Result<()> {
     let mut delayed = stream.delay(Duration::from_millis(500));
 
     // Assert
-    assert_no_element_emitted(&mut delayed, 0).await;
+    delayed.assert_no_element_emitted(0).await;
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
 
     // Assert
-    assert_no_element_emitted(&mut delayed, 0).await;
+    delayed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(500)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -446,14 +445,14 @@ async fn test_delay_returns_pending_while_waiting() -> Result<()> {
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
 
     // Assert
-    assert_no_element_emitted(&mut delayed, 0).await;
+    delayed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(500)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -472,12 +471,12 @@ async fn test_delay_with_instant_timestamped() -> Result<()> {
     // Act
     tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
     advance(Duration::from_millis(100)).await;
-    assert_no_element_emitted(&mut delayed, 100).await;
+    delayed.assert_no_element_emitted(100).await;
     advance(Duration::from_millis(900)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -486,14 +485,14 @@ async fn test_delay_with_instant_timestamped() -> Result<()> {
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_element_emitted(&mut delayed, 100).await;
+    delayed.assert_no_element_emitted(100).await;
 
     // Act
     advance(Duration::from_millis(900)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
+        *delayed.unwrap_next(100).await.unwrap().value(),
         person_bob()
     );
 
@@ -521,18 +520,14 @@ async fn test_emit_when_delay_error_propagation() -> Result<()> {
         person_alice(),
         timer.now(),
     )))?;
-    assert_no_element_emitted(&mut processed, 0).await;
+    processed.assert_no_element_emitted(0).await;
 
     let error = FluxionError::stream_error("filter error");
     tx_filter.unbounded_send(StreamItem::Error(error.clone()))?;
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100)
-            .await
-            .err()
-            .unwrap()
-            .to_string(),
+        processed.unwrap_next(100).await.err().unwrap().to_string(),
         error.to_string()
     );
 
@@ -541,7 +536,7 @@ async fn test_emit_when_delay_error_propagation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
+        *processed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
 
@@ -570,11 +565,11 @@ async fn test_merge_with_then_delay() -> Result<()> {
 
     // Act
     tx1.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
-    assert_no_element_emitted(&mut processed, 0).await;
+    processed.assert_no_element_emitted(0).await;
     advance(Duration::from_millis(100)).await;
 
     // Assert
-    assert_no_element_emitted(&mut processed, 0).await;
+    processed.assert_no_element_emitted(0).await;
 
     // Act
     tx2.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
@@ -582,17 +577,17 @@ async fn test_merge_with_then_delay() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
+        *processed.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
-    assert_no_element_emitted(&mut processed, 0).await;
+    processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(100)).await;
 
     // Assert
     assert_eq!(
-        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
+        *processed.unwrap_next(100).await.unwrap().value(),
         person_bob()
     );
 

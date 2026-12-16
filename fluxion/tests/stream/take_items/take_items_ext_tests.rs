@@ -12,13 +12,12 @@ use fluxion_rx::stream::skip_items::skip_items_ext::SkipItemsExt;
 use fluxion_rx::stream::start_with::start_with_ext::StartWithExt;
 use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
 use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
-use fluxion_test_utils::helpers::{
-    assert_stream_ended, test_channel, test_channel_with_errors, unwrap_stream, unwrap_value,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_dog, person_alice, person_bob, person_charlie, person_dave, person_diane, TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[tokio::test]
 async fn test_map_ordered_then_take_items() -> Result<()> {
@@ -43,19 +42,13 @@ async fn test_map_ordered_then_take_items() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_dave()))?;
 
     // Assert
+    assert_eq!(result.unwrap_next(100).await.unwrap().into_inner(), "Alice");
+    assert_eq!(result.unwrap_next(100).await.unwrap().into_inner(), "Bob");
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        "Alice"
-    );
-    assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
-        "Bob"
-    );
-    assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         "Charlie"
     );
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -72,7 +65,7 @@ async fn test_map_ordered_then_take_items_propagates_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -81,7 +74,7 @@ async fn test_map_ordered_then_take_items_propagates_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -89,7 +82,7 @@ async fn test_map_ordered_then_take_items_propagates_error() -> Result<()> {
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
 
     // Assert
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -110,14 +103,14 @@ async fn test_skip_items_then_take_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_charlie()
     );
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_dave()
     );
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -142,22 +135,22 @@ async fn test_start_with_skip_items_take_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_dave()
     );
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_bob()
     );
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_charlie()
     );
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_diane()
     );
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -180,18 +173,18 @@ async fn test_start_with_then_take_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_alice()
     );
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_bob()
     );
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_charlie()
     );
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -209,14 +202,14 @@ async fn test_take_counts_errors_as_items() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -234,16 +227,16 @@ async fn test_take_limits_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_alice()
     );
 
     assert_eq!(
-        unwrap_stream(&mut result, 100).await.unwrap().into_inner(),
+        result.unwrap_next(100).await.unwrap().into_inner(),
         person_bob()
     );
 
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -262,18 +255,18 @@ async fn test_take_propagates_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -288,7 +281,7 @@ async fn test_take_zero_items() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_stream_ended(&mut result, 100).await;
+    result.assert_ended(100).await;
 
     Ok(())
 }
@@ -323,7 +316,7 @@ async fn test_with_latest_from_then_take_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).value(),
         "Alice with Dog"
     );
 
@@ -332,7 +325,7 @@ async fn test_with_latest_from_then_take_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
+        unwrap_value(Some(stream.unwrap_next(500).await)).value(),
         "Bob with Dog"
     );
 
@@ -340,7 +333,7 @@ async fn test_with_latest_from_then_take_items() -> Result<()> {
     primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
     // Assert
-    assert_stream_ended(&mut stream, 100).await;
+    stream.assert_ended(100).await;
 
     Ok(())
 }

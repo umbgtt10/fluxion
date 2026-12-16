@@ -21,7 +21,8 @@
 //! use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -40,7 +41,7 @@
 //! tx_primary.unbounded_send((1, 2).into()).unwrap();
 //!
 //! // Assert
-//! let result = unwrap_value(Some(unwrap_stream(&mut combined, 500).await));
+//! let result = unwrap_value(Some(combined.unwrap_next(500).await));
 //! let values = result.values();
 //! assert_eq!(values[0] + values[1], 11);
 //! # }

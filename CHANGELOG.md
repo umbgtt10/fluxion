@@ -52,6 +52,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`WithPrevious`, `InstantTimestamped` and `fluxion-test-utils`' `Sequenced` keep their fields private.** Read
   them through `previous()` (an `Option<&T>`), `current()` and `value()`, each a reference; `into_inner()` still
   moves the value out, and an `InstantTimestamped`'s instant comes from `HasTimestamp::timestamp()`.
+- **`fluxion-test-utils`' stream helpers are extension traits.** `TestStreamExt`, on any `Stream + Unpin`:
+  `stream.unwrap_next(ms)` (was `unwrap_stream(&mut stream, ms)`), `stream.unwrap_all(ms)`,
+  `stream.assert_no_element_emitted(ms)` and `stream.assert_ended(ms)` (was `assert_stream_ended`).
+  `TestReceiverExt`, on an `UnboundedReceiver`: `rx.recv_timeout(ms)` and `rx.assert_no_recv(ms)`. Import them from
+  `fluxion_test_utils::test_stream_ext` and `fluxion_test_utils::test_receiver_ext`; the free functions are gone.
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed

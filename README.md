@@ -97,7 +97,8 @@ use async_channel::unbounded;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
-use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
+use fluxion_test_utils::sequenced::Sequenced;
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Value {
@@ -123,7 +124,7 @@ async fn main() -> Result<()> {
     tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 4))?;
 
     // Assert
-    let result1 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    let result1 = pipeline.unwrap_next(500).await.unwrap();
     assert!(matches!(result1.value(), Value::Int(30)));
     assert_eq!(result1.timestamp(), 4);
 
@@ -132,7 +133,7 @@ async fn main() -> Result<()> {
     tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 6))?;
 
     // Assert
-    let result2 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    let result2 = pipeline.unwrap_next(500).await.unwrap();
     assert!(matches!(result2.value(), Value::Int(40)));
     assert_eq!(result2.timestamp(), 6);
 
@@ -141,7 +142,7 @@ async fn main() -> Result<()> {
     tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 8))?;
 
     // Assert
-    let result3 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    let result3 = pipeline.unwrap_next(500).await.unwrap();
     assert!(matches!(result3.value(), Value::Int(50)));
     assert_eq!(result3.timestamp(), 8);
 
@@ -171,7 +172,8 @@ use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
-use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
+use fluxion_test_utils::sequenced::Sequenced;
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Value {
@@ -200,19 +202,19 @@ async fn main() -> Result<()> {
     tx_int.try_send(Sequenced::with_timestamp(Value::Int(75), 5))?;
 
     // Assert
-    let result1 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    let result1 = pipeline.unwrap_next(500).await.unwrap();
     let state1 = result1.into_inner();
     let combined1 = state1.values();
     assert!(matches!(combined1[0], Value::Int(60)));
     assert!(matches!(combined1[1], Value::Str(ref s) if s == "initial"));
 
-    let result2 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    let result2 = pipeline.unwrap_next(500).await.unwrap();
     let state2 = result2.into_inner();
     let combined2 = state2.values();
     assert!(matches!(combined2[0], Value::Int(60)));
     assert!(matches!(combined2[1], Value::Str(ref s) if s == "updated"));
 
-    let result3 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    let result3 = pipeline.unwrap_next(500).await.unwrap();
     let state3 = result3.into_inner();
     let combined3 = state3.values();
     assert!(matches!(combined3[0], Value::Int(75)));
@@ -240,10 +242,9 @@ anyhow = "1.0.100"
 ```rust
 use anyhow::Result;
 use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
-use fluxion_test_utils::{
-    helpers::{test_channel, unwrap_stream},
-    sequenced::Sequenced,
-};
+use fluxion_test_utils::helpers::test_channel;
+use fluxion_test_utils::sequenced::Sequenced;
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 enum Event {
@@ -330,21 +331,21 @@ async fn main() -> Result<()> {
     tx_orders.unbounded_send(order_placed2)?;
 
     // Assert
-    let state1 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
+    let state1 = repository_stream.unwrap_next(500).await.unwrap();
     assert_eq!(state1.value().total_users, 1);
     assert_eq!(state1.value().total_orders, 0);
     assert_eq!(state1.value().total_revenue, 0);
 
-    let state2 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
+    let state2 = repository_stream.unwrap_next(500).await.unwrap();
     assert_eq!(state2.value().total_users, 2);
 
-    let state3 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
+    let state3 = repository_stream.unwrap_next(500).await.unwrap();
     assert_eq!(state3.value().total_orders, 1);
 
-    let state4 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
+    let state4 = repository_stream.unwrap_next(500).await.unwrap();
     assert_eq!(state4.value().total_revenue, 100);
 
-    let state5 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
+    let state5 = repository_stream.unwrap_next(500).await.unwrap();
     assert_eq!(state5.value().total_orders, 2);
 
     Ok(())

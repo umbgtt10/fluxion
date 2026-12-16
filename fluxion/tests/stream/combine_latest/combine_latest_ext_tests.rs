@@ -14,15 +14,13 @@ use fluxion_rx::stream::combined_state::CombinedState;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, assert_stream_ended, test_channel, test_channel_with_errors,
-    unwrap_stream, unwrap_value,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_dog, animal_spider, person_alice, person_bob, person_charlie, person_diane, plant_fern,
     plant_rose, plant_sunflower, DataVariant, TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::channel::mpsc::UnboundedSender;
 use futures::Stream;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -101,7 +99,8 @@ async fn combine_latest_stream_order_test(
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500)
+        result
+            .unwrap_next(500)
             .await
             .unwrap()
             .into_inner()
@@ -139,7 +138,8 @@ async fn combine_latest_template_test(
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500)
+        result
+            .unwrap_next(500)
             .await
             .unwrap()
             .into_inner()
@@ -156,7 +156,7 @@ where
     S: Stream<Item = StreamItem<T>> + Unpin,
     T: Timestamped<Inner = CombinedState<TestData>>,
 {
-    let state = unwrap_value(Some(unwrap_stream(stream, 100).await));
+    let state = unwrap_value(Some(stream.unwrap_next(100).await));
     let actual: Vec<TestData> = state.clone().into_inner().values().clone();
     assert_eq!(actual, expected);
 }
@@ -188,7 +188,7 @@ async fn subject_at_end_forwarding_chain_propagates_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut combined, 200).await,
+        combined.unwrap_next(200).await,
         StreamItem::Value(ref combined_state) if {
             let values = combined_state.values();
             values.len() == 2 &&
@@ -202,7 +202,7 @@ async fn subject_at_end_forwarding_chain_propagates_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut combined, 200).await,
+        combined.unwrap_next(200).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "sink fail"
     ));
 
@@ -226,7 +226,7 @@ async fn subject_combine_latest_then_take_items_limits_output() -> Result<()> {
     primary.send(StreamItem::Value(Sequenced::new(person_alice())))?;
     primary.send(StreamItem::Value(Sequenced::new(person_bob())))?;
 
-    let first = unwrap_stream(&mut stream, 200).await.unwrap().into_inner();
+    let first = stream.unwrap_next(200).await.unwrap().into_inner();
     let vals = first.values();
 
     // Assert
@@ -234,7 +234,7 @@ async fn subject_combine_latest_then_take_items_limits_output() -> Result<()> {
     assert!(matches!(vals[1], TestData::Plant(ref p) if p.species == "Fern"));
 
     // Act
-    let second = unwrap_stream(&mut stream, 200).await.unwrap().into_inner();
+    let second = stream.unwrap_next(200).await.unwrap().into_inner();
     let vals = second.values();
 
     // Assert
@@ -255,10 +255,7 @@ async fn subject_combined_with_stream_via_combine_latest() -> Result<()> {
     gate_subject.send(StreamItem::Value(Sequenced::new(plant_sunflower())))?;
     primary_tx.unbounded_send(Sequenced::new(person_alice()))?; // first combined output
 
-    let first = unwrap_stream(&mut combined, 200)
-        .await
-        .unwrap()
-        .into_inner();
+    let first = combined.unwrap_next(200).await.unwrap().into_inner();
     let vals = first.values();
 
     // Assert
@@ -269,10 +266,7 @@ async fn subject_combined_with_stream_via_combine_latest() -> Result<()> {
 
     // Act
     primary_tx.unbounded_send(Sequenced::new(person_bob()))?; // second combined output
-    let second = unwrap_stream(&mut combined, 200)
-        .await
-        .unwrap()
-        .into_inner();
+    let second = combined.unwrap_next(200).await.unwrap().into_inner();
     let vals = second.values();
 
     // Assert
@@ -411,7 +405,7 @@ async fn test_combine_latest_empty_streams() -> Result<()> {
     drop(plant_tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -431,7 +425,7 @@ async fn test_combine_latest_error_at_start() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -441,7 +435,7 @@ async fn test_combine_latest_error_at_start() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -479,7 +473,7 @@ async fn test_combine_latest_filter_alternates_between_true_false() -> Result<()
     person_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_charlie()))?;
@@ -491,13 +485,13 @@ async fn test_combine_latest_filter_alternates_between_true_false() -> Result<()
     person_tx.unbounded_send(Sequenced::new(person_diane()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     animal_tx.unbounded_send(Sequenced::new(animal_spider()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -534,14 +528,14 @@ async fn test_combine_latest_filter_function_panics() {
         .unbounded_send(Sequenced::new(animal_dog()))
         .unwrap();
 
-    let _ = unwrap_stream(&mut result, 100).await;
+    let _ = result.unwrap_next(100).await;
 
     person_tx
         .unbounded_send(Sequenced::new(person_bob()))
         .unwrap();
 
     // Assert
-    let _ = unwrap_stream(&mut result, 100).await;
+    let _ = result.unwrap_next(100).await;
 }
 
 #[tokio::test]
@@ -562,7 +556,7 @@ async fn test_combine_latest_filter_predicate_continues_after_error() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -571,7 +565,7 @@ async fn test_combine_latest_filter_predicate_continues_after_error() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -581,7 +575,7 @@ async fn test_combine_latest_filter_predicate_continues_after_error() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -615,7 +609,7 @@ async fn test_combine_latest_filter_rejects_initial_state() -> Result<()> {
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_bob()))?;
@@ -640,7 +634,7 @@ async fn test_combine_latest_multiple_errors_from_different_streams() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -649,7 +643,7 @@ async fn test_combine_latest_multiple_errors_from_different_streams() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -658,7 +652,7 @@ async fn test_combine_latest_multiple_errors_from_different_streams() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -667,7 +661,7 @@ async fn test_combine_latest_multiple_errors_from_different_streams() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -690,13 +684,13 @@ async fn test_combine_latest_not_all_streams_have_published_does_not_emit() -> R
     person_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -715,7 +709,7 @@ async fn test_combine_latest_propagates_error_from_primary_stream() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -726,7 +720,7 @@ async fn test_combine_latest_propagates_error_from_primary_stream() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -736,7 +730,7 @@ async fn test_combine_latest_propagates_error_from_primary_stream() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -760,7 +754,7 @@ async fn test_combine_latest_propagates_error_from_secondary_stream() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -771,7 +765,7 @@ async fn test_combine_latest_propagates_error_from_secondary_stream() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -780,7 +774,7 @@ async fn test_combine_latest_propagates_error_from_secondary_stream() -> Result<
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -803,7 +797,7 @@ async fn test_combine_latest_secondary_closes_after_initial_emission_continues()
     person_tx.unbounded_send(Sequenced::new(person_alice()))?;
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
     plant_tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    let state = unwrap_stream(&mut result, 500).await.unwrap();
+    let state = result.unwrap_next(500).await.unwrap();
     let actual: Vec<TestData> = state.clone().into_inner().values().clone();
 
     // Assert
@@ -813,7 +807,7 @@ async fn test_combine_latest_secondary_closes_after_initial_emission_continues()
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    let state = unwrap_stream(&mut result, 500).await.unwrap();
+    let state = result.unwrap_next(500).await.unwrap();
     let actual: Vec<TestData> = state.clone().into_inner().values().clone();
 
     // Assert
@@ -821,7 +815,7 @@ async fn test_combine_latest_secondary_closes_after_initial_emission_continues()
 
     // Act
     animal_tx.unbounded_send(Sequenced::new(animal_spider()))?;
-    let state = unwrap_stream(&mut result, 500).await.unwrap();
+    let state = result.unwrap_next(500).await.unwrap();
     let actual: Vec<TestData> = state.clone().into_inner().values().clone();
 
     // Assert
@@ -846,12 +840,12 @@ async fn test_combine_latest_stream_closes_before_publish_no_output() -> Result<
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     drop(person_tx);
     drop(animal_tx);
 
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -902,7 +896,7 @@ async fn test_combine_with_previous_then_combine_latest_propagates_error() -> Re
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -913,7 +907,7 @@ async fn test_combine_with_previous_then_combine_latest_propagates_error() -> Re
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -936,7 +930,7 @@ async fn test_filter_ordered_then_combine_latest_propagates_error() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -947,7 +941,7 @@ async fn test_filter_ordered_then_combine_latest_propagates_error() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -970,7 +964,7 @@ async fn test_fluxion_stream_combine_latest_composition() -> Result<()> {
     plant_tx.unbounded_send(Sequenced::new(plant_rose()))?;
 
     // Assert
-    let element = unwrap_value(Some(unwrap_stream(&mut combined, 500).await));
+    let element = unwrap_value(Some(combined.unwrap_next(500).await));
     let inner = element.clone().into_inner();
     let state = inner.values();
     assert_eq!(state.len(), 3);
@@ -997,7 +991,7 @@ async fn test_map_ordered_then_combine_latest_propagates_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -1006,7 +1000,7 @@ async fn test_map_ordered_then_combine_latest_propagates_error() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 

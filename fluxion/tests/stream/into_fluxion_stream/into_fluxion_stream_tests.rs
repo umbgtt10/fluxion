@@ -10,7 +10,7 @@ use fluxion_core::stream_item::StreamItem;
 use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
-use fluxion_test_utils::helpers::{assert_no_element_emitted, assert_stream_ended, unwrap_stream};
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 pub use no_coverage_helpers::{CombinedEvent, SensorReading, StatusUpdate};
 use tokio::{spawn, task::yield_now};
 
@@ -151,18 +151,18 @@ async fn test_into_fluxion_stream_basic_transformation() -> Result<()> {
     tx.try_send(reading2.clone())?;
 
     // Assert
-    let item1 = unwrap_stream(&mut stream, 500).await;
+    let item1 = stream.unwrap_next(500).await;
     match item1 {
         StreamItem::Value(ref v) => assert_eq!(v, &CombinedEvent::Sensor(reading1)),
         _ => panic!("Expected Value"),
     }
-    let item2 = unwrap_stream(&mut stream, 500).await;
+    let item2 = stream.unwrap_next(500).await;
     match item2 {
         StreamItem::Value(ref v) => assert_eq!(v, &CombinedEvent::Sensor(reading2)),
         _ => panic!("Expected Value"),
     }
 
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -190,10 +190,10 @@ async fn test_into_fluxion_stream_can_combine_with_other_streams() -> Result<()>
     })?;
 
     // Assert - both items should be in the merged stream
-    assert_eq!(unwrap_stream(&mut merged, 500).await.timestamp(), 100);
-    assert_eq!(unwrap_stream(&mut merged, 500).await.timestamp(), 200);
+    assert_eq!(merged.unwrap_next(500).await.timestamp(), 100);
+    assert_eq!(merged.unwrap_next(500).await.timestamp(), 200);
 
-    assert_no_element_emitted(&mut merged, 100).await;
+    merged.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -209,7 +209,7 @@ async fn test_into_fluxion_stream_empty_channel() -> Result<()> {
     drop(_tx);
 
     // Assert
-    assert_stream_ended(&mut stream, 500).await;
+    stream.assert_ended(500).await;
 
     Ok(())
 }
@@ -233,10 +233,10 @@ async fn test_into_fluxion_stream_high_volume() -> Result<()> {
 
     // Assert
     for i in 0..COUNT {
-        assert_eq!(unwrap_stream(&mut stream, 500).await.timestamp(), i as u64);
+        assert_eq!(stream.unwrap_next(500).await.timestamp(), i as u64);
     }
 
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -266,8 +266,8 @@ async fn test_into_fluxion_stream_late_sends() -> Result<()> {
     });
 
     // Assert
-    assert_eq!(unwrap_stream(&mut stream, 500).await.timestamp(), 100);
-    assert_eq!(unwrap_stream(&mut stream, 500).await.timestamp(), 200);
+    assert_eq!(stream.unwrap_next(500).await.timestamp(), 100);
+    assert_eq!(stream.unwrap_next(500).await.timestamp(), 200);
 
     Ok(())
 }
@@ -293,14 +293,14 @@ async fn test_into_fluxion_stream_multiple_items() -> Result<()> {
             timestamp: i as u64 * 100,
             temperature: (i * 10),
         };
-        let item = unwrap_stream(&mut stream, 500).await;
+        let item = stream.unwrap_next(500).await;
         match item {
             StreamItem::Value(ref v) => assert_eq!(v, &CombinedEvent::Sensor(expected)),
             _ => panic!("Expected Value"),
         }
     }
 
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -320,7 +320,7 @@ async fn test_into_fluxion_stream_no_map() -> Result<()> {
     tx.try_send(reading.clone())?;
 
     // Assert
-    let item = unwrap_stream(&mut stream, 500).await;
+    let item = stream.unwrap_next(500).await;
     match item {
         StreamItem::Value(v) => assert_eq!(v, reading),
         _ => panic!("Expected Value"),
@@ -349,14 +349,14 @@ async fn test_into_fluxion_stream_preserves_order() -> Result<()> {
 
     // Assert
     for expected in &readings {
-        let item = unwrap_stream(&mut stream, 500).await;
+        let item = stream.unwrap_next(500).await;
         match item {
             StreamItem::Value(ref v) => assert_eq!(v, &CombinedEvent::Sensor(expected.clone())),
             _ => panic!("Expected Value"),
         }
     }
 
-    assert_no_element_emitted(&mut stream, 100).await;
+    stream.assert_no_element_emitted(100).await;
 
     Ok(())
 }
@@ -385,7 +385,7 @@ async fn test_into_fluxion_stream_transformation_logic() -> Result<()> {
     tx.try_send(original.clone())?;
 
     // Assert
-    let item = unwrap_stream(&mut stream, 500).await;
+    let item = stream.unwrap_next(500).await;
     match item {
         StreamItem::Value(ref v) => assert_eq!(v, &CombinedEvent::Sensor(expected)),
         _ => panic!("Expected Value"),
@@ -428,18 +428,9 @@ async fn test_two_heterogeneous_streams_packed_into_enum() -> Result<()> {
     tx1.try_send(expected_reading2.clone())?;
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut merged, 500).await,
-        StreamItem::Value(expected1)
-    );
-    assert_eq!(
-        unwrap_stream(&mut merged, 500).await,
-        StreamItem::Value(expected2)
-    );
-    assert_eq!(
-        unwrap_stream(&mut merged, 500).await,
-        StreamItem::Value(expected3)
-    );
+    assert_eq!(merged.unwrap_next(500).await, StreamItem::Value(expected1));
+    assert_eq!(merged.unwrap_next(500).await, StreamItem::Value(expected2));
+    assert_eq!(merged.unwrap_next(500).await, StreamItem::Value(expected3));
 
     Ok(())
 }

@@ -9,16 +9,14 @@ use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, assert_stream_ended, test_channel, test_channel_with_errors,
-    unwrap_all, unwrap_stream, unwrap_value,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_bird, animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie,
     person_dave, person_diane, plant_fern, plant_rose, plant_sunflower, TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[tokio::test]
 async fn test_chained_sample_ratios() -> Result<()> {
@@ -31,7 +29,7 @@ async fn test_chained_sample_ratios() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -40,7 +38,7 @@ async fn test_chained_sample_ratios() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -58,7 +56,7 @@ async fn test_chained_sample_ratios_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -67,7 +65,7 @@ async fn test_chained_sample_ratios_with_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -76,7 +74,7 @@ async fn test_chained_sample_ratios_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -94,7 +92,7 @@ async fn test_chained_sample_ratios_zero_in_chain() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 500).await;
+    result.assert_no_element_emitted(500).await;
 
     Ok(())
 }
@@ -123,7 +121,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -132,7 +130,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
 
@@ -141,7 +139,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -150,7 +148,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
 
@@ -170,7 +168,7 @@ async fn test_sample_ratio_after_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -180,7 +178,7 @@ async fn test_sample_ratio_after_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -200,7 +198,7 @@ async fn test_sample_ratio_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -209,7 +207,7 @@ async fn test_sample_ratio_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("test error")
     ),);
 
@@ -218,7 +216,7 @@ async fn test_sample_ratio_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -246,7 +244,7 @@ async fn test_sample_ratio_after_map_ordered() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Dr. ")
     ));
 
@@ -266,7 +264,7 @@ async fn test_sample_ratio_before_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -276,7 +274,7 @@ async fn test_sample_ratio_before_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -296,7 +294,7 @@ async fn test_sample_ratio_before_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -305,7 +303,7 @@ async fn test_sample_ratio_before_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("test error")
     ),);
 
@@ -333,7 +331,7 @@ async fn test_sample_ratio_before_map_ordered() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Sampled ")
     ));
 
@@ -353,9 +351,9 @@ async fn test_sample_ratio_boundary_values() -> Result<()> {
     tx2.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result1, 500).await;
+    result1.assert_no_element_emitted(500).await;
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result2, 500).await)).value(),
+        *unwrap_value(Some(result2.unwrap_next(500).await)).value(),
         person_alice()
     );
 
@@ -385,7 +383,7 @@ async fn test_sample_ratio_complex_pipeline() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
 
@@ -425,12 +423,14 @@ async fn test_sample_ratio_deterministic_with_same_seed() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_all(&mut result1, 100)
+        result1
+            .unwrap_all(100)
             .await
             .into_iter()
             .map(|s| s.into_inner())
             .collect::<Vec<_>>(),
-        unwrap_all(&mut result2, 100)
+        result2
+            .unwrap_all(100)
             .await
             .into_iter()
             .map(|s| s.into_inner())
@@ -472,12 +472,14 @@ async fn test_sample_ratio_different_seeds_produce_different_results() -> Result
 
     // Assert
     assert_ne!(
-        unwrap_all(&mut result1, 100)
+        result1
+            .unwrap_all(100)
             .await
             .into_iter()
             .map(|s| s.into_inner())
             .collect::<Vec<_>>(),
-        unwrap_all(&mut result2, 100)
+        result2
+            .unwrap_all(100)
             .await
             .into_iter()
             .map(|s| s.into_inner())
@@ -498,10 +500,10 @@ async fn test_sample_ratio_error_on_empty_stream() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("lone error")
     ));
-    assert_no_element_emitted(&mut result, 500).await;
+    result.assert_no_element_emitted(500).await;
 
     Ok(())
 }
@@ -517,7 +519,7 @@ async fn test_sample_ratio_error_preserves_message() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(error_message)))?;
 
     // Assert
-    let item = unwrap_stream(&mut result, 500).await;
+    let item = result.unwrap_next(500).await;
     match item {
         StreamItem::Error(e) => {
             let msg = e.to_string();
@@ -547,7 +549,7 @@ async fn test_sample_ratio_error_preserves_through_composition() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains(error_message)
     ));
 
@@ -565,7 +567,7 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -573,14 +575,14 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 1")))?;
 
     // Assert
-    assert!(unwrap_stream(&mut result, 500).await.is_error());
+    assert!(result.unwrap_next(500).await.is_error());
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -588,14 +590,14 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 2")))?;
 
     // Assert
-    assert!(unwrap_stream(&mut result, 500).await.is_error());
+    assert!(result.unwrap_next(500).await.is_error());
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_charlie()
     );
 
@@ -634,12 +636,14 @@ async fn test_sample_ratio_maintains_determinism_in_composition() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_all(&mut result1, 100)
+        result1
+            .unwrap_all(100)
             .await
             .into_iter()
             .map(|s| s.into_inner())
             .collect::<Vec<_>>(),
-        unwrap_all(&mut result2, 100)
+        result2
+            .unwrap_all(100)
             .await
             .into_iter()
             .map(|s| s.into_inner())
@@ -662,17 +666,17 @@ async fn test_sample_ratio_multiple_errors_pass_through() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("error 1")
     ),);
 
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("error 2")
     ),);
 
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("error 3")
     ),);
 
@@ -690,7 +694,7 @@ async fn test_sample_ratio_one_emits_all() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -699,7 +703,7 @@ async fn test_sample_ratio_one_emits_all() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &animal_dog()
     );
 
@@ -708,7 +712,7 @@ async fn test_sample_ratio_one_emits_all() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &plant_rose()
     );
 
@@ -746,7 +750,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_alice()
     );
 
@@ -755,7 +759,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> Result<()> 
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -764,7 +768,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        unwrap_value(Some(result.unwrap_next(500).await)).value(),
         &person_bob()
     );
 
@@ -783,7 +787,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_zero() -> Result<()>
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ),);
 
@@ -795,7 +799,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_zero() -> Result<()>
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(e) if e.to_string().contains("another error")
     ),);
 
@@ -815,15 +819,15 @@ async fn test_sample_ratio_preserves_item_order() -> Result<()> {
 
     // Assert
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         person_alice()
     );
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         person_bob()
     );
     assert_eq!(
-        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        *unwrap_value(Some(result.unwrap_next(500).await)).value(),
         person_charlie()
     );
 
@@ -840,7 +844,7 @@ async fn test_sample_ratio_send_dropped_empty_stream() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -866,7 +870,7 @@ async fn test_sample_ratio_with_map_ordered_and_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
+        &unwrap_value(Some(result.unwrap_next(500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Mapped: ")
     ));
 
@@ -875,7 +879,7 @@ async fn test_sample_ratio_with_map_ordered_and_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
@@ -894,7 +898,7 @@ async fn test_sample_ratio_zero_emits_nothing() -> Result<()> {
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 500).await;
+    result.assert_no_element_emitted(500).await;
 
     Ok(())
 }
@@ -914,7 +918,7 @@ async fn test_sample_ratio_zero_still_passes_errors_in_composition() -> Result<(
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 500).await,
+        result.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 

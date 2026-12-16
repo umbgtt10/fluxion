@@ -8,8 +8,9 @@ use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::throttle::throttle_stream::ThrottleStream;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
-use fluxion_test_utils::helpers::{assert_no_element_emitted, test_channel, unwrap_stream};
+use fluxion_test_utils::helpers::test_channel;
 use fluxion_test_utils::test_data::{person_alice, person_bob, TestData};
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use std::time::Duration;
 use tokio::time::pause;
 
@@ -30,8 +31,8 @@ async fn poll_next_within_the_window_drops_the_later_value() {
 
     // Act & Assert
     assert_eq!(
-        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
+        *throttled.unwrap_next(100).await.unwrap().value(),
         person_alice()
     );
-    assert_no_element_emitted(&mut throttled, 0).await;
+    throttled.assert_no_element_emitted(0).await;
 }

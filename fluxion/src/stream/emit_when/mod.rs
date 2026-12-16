@@ -22,7 +22,8 @@
 //! use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -44,7 +45,7 @@
 //! tx_data.unbounded_send((42, 2).into()).unwrap();
 //!
 //! // Assert - data emits when enabled
-//! let result = unwrap_value(Some(unwrap_stream(&mut gated, 500).await));
+//! let result = unwrap_value(Some(gated.unwrap_next(500).await));
 //! assert_eq!(*result.value(), 42);
 //! # }
 //! ```

@@ -22,7 +22,8 @@
 //! use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -41,7 +42,7 @@
 //! tx_data.unbounded_send((1, 2).into()).unwrap();
 //!
 //! // Assert
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut gated, 500).await)).value(), &1);
+//! assert_eq!(unwrap_value(Some(gated.unwrap_next(500).await)).value(), &1);
 //! # }
 //! ```
 //!

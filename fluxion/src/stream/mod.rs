@@ -62,7 +62,8 @@
 //! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, test_channel}
+//!     helpers::test_channel,
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # #[tokio::main]
@@ -77,7 +78,7 @@
 //! tx1.unbounded_send((200, 2).into()).unwrap();
 //!
 //! // Items are emitted in temporal order (seq 1, then seq 2)
-//! let first = unwrap_stream(&mut merged, 500).await.unwrap();
+//! let first = merged.unwrap_next(500).await.unwrap();
 //! assert_eq!(*first.value(), 100); // seq=1 arrives first despite being sent second
 //! # }
 //! ```
@@ -201,7 +202,8 @@
 //! use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -218,7 +220,7 @@
 //! config_tx.unbounded_send(("theme=dark".to_string(), 1).into()).unwrap();
 //! click_tx.unbounded_send(("button1".to_string(), 2).into()).unwrap();
 //!
-//! let result = unwrap_value(Some(unwrap_stream(&mut enriched, 500).await));
+//! let result = unwrap_value(Some(enriched.unwrap_next(500).await));
 //! assert_eq!(result.values().len(), 2); // Has both click and config
 //! # }
 //! ```
@@ -232,7 +234,8 @@
 //! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -246,7 +249,7 @@
 //! service1_tx.unbounded_send(("service1: started".to_string(), 1).into()).unwrap();
 //! service2_tx.unbounded_send(("service2: ready".to_string(), 2).into()).unwrap();
 //!
-//! let first = unwrap_value(Some(unwrap_stream(&mut unified_log, 500).await));
+//! let first = unwrap_value(Some(unified_log.unwrap_next(500).await));
 //! assert_eq!(*first.value(), "service1: started");
 //! # }
 //! ```
@@ -260,7 +263,8 @@
 //! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -274,14 +278,14 @@
 //! tx.unbounded_send((1, 2).into()).unwrap(); // Same value
 //! tx.unbounded_send((2, 3).into()).unwrap(); // Changed!
 //!
-//! let result = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
+//! let result = unwrap_value(Some(paired.unwrap_next(500).await));
 //! assert!(result.previous().is_none()); // First has no previous
 //!
-//! let result = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
+//! let result = unwrap_value(Some(paired.unwrap_next(500).await));
 //! let changed = result.previous().unwrap().value() != result.current().value();
 //! assert!(!changed); // 1 == 1, no change
 //!
-//! let result = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
+//! let result = unwrap_value(Some(paired.unwrap_next(500).await));
 //! let changed = result.previous().unwrap().value() != result.current().value();
 //! assert!(changed); // 1 != 2, changed!
 //! # }
@@ -296,7 +300,8 @@
 //! use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{unwrap_stream, unwrap_value, test_channel}
+//!     helpers::{unwrap_value, test_channel},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! # async fn example() {
@@ -314,7 +319,7 @@
 //! // Send event
 //! event_tx.unbounded_send((999, 2).into()).unwrap();
 //!
-//! let result = unwrap_value(Some(unwrap_stream(&mut notifications, 500).await));
+//! let result = unwrap_value(Some(notifications.unwrap_next(500).await));
 //! assert_eq!(*result.value(), 999);
 //! # }
 //! ```
@@ -384,7 +389,8 @@
 //! use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! async fn example() {
@@ -399,7 +405,7 @@
 //! source_tx.unbounded_send(Sequenced::new(42)).unwrap();
 //! filter_tx.unbounded_send(Sequenced::new(1)).unwrap();
 //!
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert!(item.previous().is_none());
 //! assert_eq!(item.current().value(), &42);
 //! }
@@ -415,7 +421,8 @@
 //! use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! async fn example() {
@@ -429,7 +436,7 @@
 //! tx.unbounded_send(Sequenced::new(-1)).unwrap();
 //! tx.unbounded_send(Sequenced::new(5)).unwrap();
 //!
-//! let result = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let result = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert_eq!(*result.value(), "Value: 5");
 //! }
 //! ```
@@ -443,7 +450,8 @@
 //! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! async fn example() {
@@ -458,7 +466,7 @@
 //! tx1.unbounded_send(Sequenced::new(1)).unwrap();
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
 //!
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert!(item.previous().is_none());
 //! assert_eq!(item.current().values().len(), 2);
 //! }
@@ -484,7 +492,8 @@
 //! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! async fn example() {
@@ -497,12 +506,12 @@
 //!     .combine_with_previous();
 //!
 //! tx1.unbounded_send(Sequenced::new(1)).unwrap();
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert!(item.previous().is_none());
 //! assert_eq!(item.current().value(), &1);
 //!
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert_eq!(item.previous().unwrap().value(), &1);
 //! assert_eq!(item.current().value(), &2);
 //! }
@@ -517,7 +526,8 @@
 //! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! async fn example() {
@@ -532,12 +542,12 @@
 //! tx1.unbounded_send(Sequenced::new(1)).unwrap();
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
 //!
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert!(item.previous().is_none());
 //! assert_eq!(item.current().values().len(), 2);
 //!
 //! tx1.unbounded_send(Sequenced::new(3)).unwrap();
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await));
 //! // Previous state had [1, 2], current has [3, 2]
 //! assert!(item.previous().is_some());
 //! }
@@ -552,7 +562,8 @@
 //! use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! async fn example() {
@@ -569,7 +580,7 @@
 //! tx1.unbounded_send(Sequenced::new(1)).unwrap();
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
 //!
-//! let combined = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let combined = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert_eq!(combined.values().len(), 2);
 //! }
 //! ```
@@ -583,7 +594,8 @@
 //! use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! async fn example() {
@@ -599,11 +611,11 @@
 //! filter_tx.unbounded_send(Sequenced::new(true)).unwrap();
 //! tx1.unbounded_send(Sequenced::new(1)).unwrap();
 //!
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value().clone();
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await)).value().clone();
 //! assert_eq!(item, 1);
 //!
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value().clone();
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await)).value().clone();
 //! assert_eq!(item, 2);
 //! }
 //! ```
@@ -617,7 +629,8 @@
 //! use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
-//!     helpers::{test_channel, unwrap_stream, unwrap_value}
+//!     helpers::{test_channel, unwrap_value},
+//!     test_stream_ext::TestStreamExt
 //! };
 //!
 //! async fn example() {
@@ -632,12 +645,12 @@
 //! source_tx.unbounded_send(Sequenced::new(42)).unwrap();
 //! filter_tx.unbounded_send(Sequenced::new(0)).unwrap();
 //!
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert!(item.previous().is_none());
 //! assert_eq!(item.current().value(), &42);
 //!
 //! source_tx.unbounded_send(Sequenced::new(99)).unwrap();
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
+//! let item = unwrap_value(Some(composed.unwrap_next(500).await));
 //! assert_eq!(item.previous().unwrap().value(), &42);
 //! assert_eq!(item.current().value(), &99);
 //! }

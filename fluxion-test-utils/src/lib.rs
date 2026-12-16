@@ -10,4 +10,6 @@ pub mod person;
 pub mod plant;
 pub mod sequenced;
 pub mod test_data;
+pub mod test_receiver_ext;
+pub mod test_stream_ext;
 pub mod test_wrapper;

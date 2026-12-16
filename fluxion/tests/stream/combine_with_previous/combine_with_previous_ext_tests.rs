@@ -17,16 +17,14 @@ use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
-use fluxion_test_utils::helpers::{
-    assert_no_element_emitted, assert_stream_ended, test_channel, test_channel_with_errors,
-    unwrap_stream,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_dog, person, person_alice, person_bob, person_charlie, person_dave, person_diane,
     TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use tokio::spawn;
 
 static COMBINE_FILTER: fn(&CombinedState<TestData, u64>) -> bool = |_| true;
@@ -72,26 +70,20 @@ async fn subject_at_start_complex_chain_propagates_error() -> Result<()> {
     subject.send(StreamItem::Value(Sequenced::new(person_charlie())))?;
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut stream, 200).await.unwrap().into_inner(),
-        36
-    );
+    assert_eq!(stream.unwrap_next(200).await.unwrap().into_inner(), 36);
 
     // Act
     subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut stream, 200).await.unwrap().into_inner(),
-        62
-    );
+    assert_eq!(stream.unwrap_next(200).await.unwrap().into_inner(), 62);
 
     // Act
     subject.send(StreamItem::Error(FluxionError::stream_error("chain fail")))?;
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut stream, 200).await,
+        stream.unwrap_next(200).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context } ) if context == "chain fail"
     ));
     Ok(())
@@ -127,17 +119,11 @@ async fn subject_with_previous_computes_age_deltas() -> Result<()> {
     subject.send(StreamItem::Value(Sequenced::new(person_bob())))?;
     subject.send(StreamItem::Value(Sequenced::new(person_diane())))?;
 
-    let _ = unwrap_stream(&mut deltas, 200).await;
+    let _ = deltas.unwrap_next(200).await;
 
     // Assert
-    assert_eq!(
-        unwrap_stream(&mut deltas, 200).await.unwrap().into_inner(),
-        5
-    );
-    assert_eq!(
-        unwrap_stream(&mut deltas, 200).await.unwrap().into_inner(),
-        10
-    );
+    assert_eq!(deltas.unwrap_next(200).await.unwrap().into_inner(), 5);
+    assert_eq!(deltas.unwrap_next(200).await.unwrap().into_inner(), 10);
     Ok(())
 }
 
@@ -160,7 +146,7 @@ async fn test_combine_latest_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if val.previous().is_none() && {
             let state = val.current().clone().into_inner();
             let values = state.values();
@@ -173,7 +159,7 @@ async fn test_combine_latest_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if {
             let prev_state = val.previous().unwrap().clone().into_inner();
             let prev_values = prev_state.values();
@@ -217,7 +203,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(val) if *val.current().value() == 55 && val.previous().is_none()
     ));
 
@@ -226,7 +212,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(val) if *val.current().value() == 60 && matches!(&val.previous(), Some(prev) if *prev.value() == 55)
     ));
 
@@ -235,7 +221,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(val) if *val.current().value() == 65 && matches!(&val.previous(), Some(prev) if *prev.value() == 60)
     ));
 
@@ -243,14 +229,14 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     stream1_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     stream2_tx.unbounded_send(Sequenced::new(person_dave()))?;
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(val) if *val.current().value() == 58 && matches!(&val.previous(), Some(prev) if *prev.value() == 65)
     ));
 
@@ -272,7 +258,7 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
     tx.unbounded_send(Sequenced::new(person(String::new(), 0)))?;
 
     // Assert
-    let item = unwrap_stream(&mut result, 500).await.unwrap();
+    let item = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             item.previous().map(|s| s.value().clone()),
@@ -285,7 +271,7 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
     tx.unbounded_send(Sequenced::new(person(String::new(), 0)))?;
 
     // Assert
-    let result2 = unwrap_stream(&mut result, 500).await.unwrap();
+    let result2 = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             result2.previous().map(|s| s.value().clone()),
@@ -298,7 +284,7 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    let result3 = unwrap_stream(&mut result, 500).await.unwrap();
+    let result3 = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             result3.previous().map(|s| s.value().clone()),
@@ -326,7 +312,7 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
                 .unwrap();
 
             // Assert
-            let item = unwrap_stream(&mut result, 500).await.unwrap();
+            let item = result.unwrap_next(500).await.unwrap();
             assert_eq!(
                 (
                     item.previous().map(|s| s.value().clone()),
@@ -339,7 +325,7 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
             tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
 
             // Assert
-            let result2 = unwrap_stream(&mut result, 500).await.unwrap();
+            let result2 = result.unwrap_next(500).await.unwrap();
             assert_eq!(
                 (
                     result2.previous().map(|s| s.value().clone()),
@@ -352,7 +338,7 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
             tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
 
             // Assert
-            let result3 = unwrap_stream(&mut result, 500).await.unwrap();
+            let result3 = result.unwrap_next(500).await.unwrap();
             assert_eq!(
                 (
                     result3.previous().map(|s| s.value().clone()),
@@ -384,7 +370,7 @@ async fn test_combine_with_previous_error_at_first_item() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ),);
 
@@ -393,7 +379,7 @@ async fn test_combine_with_previous_error_at_first_item() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(_)),
+        matches!(result.unwrap_next(100).await, StreamItem::Value(_)),
         "Should continue"
     );
 
@@ -412,7 +398,7 @@ async fn test_combine_with_previous_for_types() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    let first_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let first_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             first_result.previous().map(|s| s.value().clone()),
@@ -425,7 +411,7 @@ async fn test_combine_with_previous_for_types() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    let second_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let second_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             second_result.previous().map(|s| s.value().clone()),
@@ -454,7 +440,7 @@ async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
     drop(tx);
 
     // Assert
-    let first = unwrap_stream(&mut result, 500).await.unwrap();
+    let first = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             first.previous().map(|s| s.value().clone()),
@@ -462,7 +448,7 @@ async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
         ),
         (None, person_alice())
     );
-    let second = unwrap_stream(&mut result, 500).await.unwrap();
+    let second = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             second.previous().map(|s| s.value().clone()),
@@ -475,13 +461,13 @@ async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
     let mut last_prev = None;
     let mut last_curr = None;
     for _ in 0..198 {
-        let item = unwrap_stream(&mut result, 500).await.unwrap();
+        let item = result.unwrap_next(500).await.unwrap();
         last_prev = item.previous().map(|s| s.value().clone());
         last_curr = Some(item.current().value().clone());
     }
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
     assert!(last_prev.is_some());
     assert!(last_curr.is_some());
 
@@ -500,7 +486,7 @@ async fn test_combine_with_previous_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -509,7 +495,7 @@ async fn test_combine_with_previous_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -518,7 +504,7 @@ async fn test_combine_with_previous_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -527,7 +513,7 @@ async fn test_combine_with_previous_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -536,7 +522,7 @@ async fn test_combine_with_previous_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -555,7 +541,7 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    let first_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let first_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             first_result.previous().map(|s| s.value().clone()),
@@ -568,7 +554,7 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    let second_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let second_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             second_result.previous().map(|s| s.value().clone()),
@@ -581,7 +567,7 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
     // Assert
-    let third_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let third_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             third_result.previous().map(|s| s.value().clone()),
@@ -603,7 +589,7 @@ async fn test_combine_with_previous_no_previous_value_emits() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    let result = unwrap_stream(&mut result, 500).await.unwrap();
+    let result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             result.previous().map(|s| s.value().clone()),
@@ -627,7 +613,7 @@ async fn test_combine_with_previous_preserves_pairing_after_error() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -636,7 +622,7 @@ async fn test_combine_with_previous_preserves_pairing_after_error() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -645,7 +631,7 @@ async fn test_combine_with_previous_preserves_pairing_after_error() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -654,7 +640,7 @@ async fn test_combine_with_previous_preserves_pairing_after_error() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -675,7 +661,7 @@ async fn test_combine_with_previous_propagates_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -684,7 +670,7 @@ async fn test_combine_with_previous_propagates_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -693,7 +679,7 @@ async fn test_combine_with_previous_propagates_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -702,7 +688,7 @@ async fn test_combine_with_previous_propagates_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -723,7 +709,7 @@ async fn test_combine_with_previous_single_item_stream_with_error() -> Result<()
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -742,7 +728,7 @@ async fn test_combine_with_previous_single_previous_value() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    let first_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let first_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             first_result.previous().map(|s| s.value().clone()),
@@ -755,7 +741,7 @@ async fn test_combine_with_previous_single_previous_value() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    let second_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let second_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             second_result.previous().map(|s| s.value().clone()),
@@ -777,7 +763,7 @@ async fn test_combine_with_previous_single_value_stream() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     drop(tx);
 
-    let item = unwrap_stream(&mut result, 500).await.unwrap();
+    let item = result.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(
@@ -788,7 +774,7 @@ async fn test_combine_with_previous_single_value_stream() -> Result<()> {
         (None, person_alice())
     );
 
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -803,7 +789,7 @@ async fn test_combine_with_previous_stream_ends() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    let first_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let first_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             first_result.previous().map(|s| s.value().clone()),
@@ -816,7 +802,7 @@ async fn test_combine_with_previous_stream_ends() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    let second_result = unwrap_stream(&mut result, 500).await.unwrap();
+    let second_result = result.unwrap_next(500).await.unwrap();
     assert_eq!(
         (
             second_result.previous().map(|s| s.value().clone()),
@@ -829,7 +815,7 @@ async fn test_combine_with_previous_stream_ends() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_stream_ended(&mut result, 500).await;
+    result.assert_ended(500).await;
 
     Ok(())
 }
@@ -852,7 +838,7 @@ async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> R
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
+        stream.unwrap_next(500).await,
         StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
     ));
 
@@ -861,7 +847,7 @@ async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> R
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
+        stream.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
     ));
 
@@ -870,7 +856,7 @@ async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> R
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
+        stream.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
     ));
 
@@ -898,7 +884,7 @@ async fn test_distinct_until_changed_error_propagation_in_composition() -> Resul
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(val) if *val.current().value() == person_alice() && val.previous().is_none()
     ));
 
@@ -909,14 +895,14 @@ async fn test_distinct_until_changed_error_propagation_in_composition() -> Resul
     )))?;
 
     // Assert
-    assert_no_element_emitted(&mut result, 100).await;
+    result.assert_no_element_emitted(100).await;
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -928,7 +914,7 @@ async fn test_distinct_until_changed_error_propagation_in_composition() -> Resul
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(val) if *val.current().value() == person_bob() && val.previous().as_ref().map(|p| p.value()) == Some(&person_alice())
     ));
 
@@ -953,14 +939,14 @@ async fn test_filter_ordered_combine_with_previous() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert_no_element_emitted(&mut stream, 500).await;
+    stream.assert_no_element_emitted(500).await;
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
+        stream.unwrap_next(500).await,
         StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_bob()
     ));
 
@@ -969,7 +955,7 @@ async fn test_filter_ordered_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
+        stream.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
     ));
 
@@ -978,7 +964,7 @@ async fn test_filter_ordered_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut stream, 500).await,
+        stream.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == person_dave() && matches!(&val.previous(), Some(prev) if *prev.value() == person_charlie())
     ));
 
@@ -997,7 +983,7 @@ async fn test_filter_ordered_then_combine_with_previous_propagates_error() -> Re
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -1008,7 +994,7 @@ async fn test_filter_ordered_then_combine_with_previous_propagates_error() -> Re
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -1027,7 +1013,7 @@ async fn test_map_ordered_then_combine_with_previous_propagates_error() -> Resul
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Value(_)
     ));
 
@@ -1036,7 +1022,7 @@ async fn test_map_ordered_then_combine_with_previous_propagates_error() -> Resul
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut result, 100).await,
+        result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
 
@@ -1061,7 +1047,7 @@ async fn test_ordered_merge_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
     ));
 
@@ -1070,7 +1056,7 @@ async fn test_ordered_merge_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == animal_dog() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
     ));
 
@@ -1079,7 +1065,7 @@ async fn test_ordered_merge_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == animal_dog())
     ));
 
@@ -1102,7 +1088,7 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
     ));
 
@@ -1112,7 +1098,7 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
     ));
 
@@ -1122,7 +1108,7 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
     ));
 
@@ -1132,7 +1118,7 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut composed, 500).await,
+        composed.unwrap_next(500).await,
         StreamItem::Value(val) if *val.current().value() == person_dave() && matches!(&val.previous(), Some(prev) if *prev.value() == person_charlie())
     ));
 

@@ -16,14 +16,13 @@ use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::on_error::on_error_ext::OnErrorExt;
 use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_rx::stream::share::share_ext::ShareExt;
-use fluxion_test_utils::helpers::{
-    assert_stream_ended, test_channel, test_channel_with_errors, unwrap_stream, unwrap_value,
-};
+use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     person_alice, person_bob, person_charlie, person_diane, TestData,
 };
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::StreamExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -46,7 +45,7 @@ async fn drop_closes_subject_and_cancels_task() {
 
     // Assert
     // Subscriber should complete (subject closed)
-    assert_stream_ended(&mut sub, 500).await;
+    sub.assert_ended(500).await;
 }
 
 #[tokio::test]
@@ -79,16 +78,16 @@ async fn each_subscriber_can_chain_independently() {
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut filtered, 500).await)).into_inner(),
+        unwrap_value(Some(filtered.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Charlie" && p.age == 35
     ));
 
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut mapped, 500).await)).into_inner(),
+        unwrap_value(Some(mapped.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice" && p.age == 35
     ));
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut mapped, 500).await)).into_inner(),
+        unwrap_value(Some(mapped.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Charlie" && p.age == 45
     ));
 }
@@ -105,7 +104,7 @@ async fn empty_source_stream_completes_subscribers_immediately() {
     drop(tx);
 
     // Assert - subscriber completes without receiving any items
-    assert_stream_ended(&mut sub, 500).await;
+    sub.assert_ended(500).await;
 }
 
 #[tokio::test]
@@ -128,14 +127,14 @@ async fn high_subscriber_count_broadcasts_correctly() {
 
     // Assert - all subscribers receive both items
     for (i, sub) in subscribers.iter_mut().enumerate() {
-        let first = unwrap_value(Some(unwrap_stream(sub, 500).await)).into_inner();
+        let first = unwrap_value(Some(sub.unwrap_next(500).await)).into_inner();
         assert_eq!(
             first,
             person_alice(),
             "Subscriber {i} did not receive Alice"
         );
 
-        let second = unwrap_value(Some(unwrap_stream(sub, 500).await)).into_inner();
+        let second = unwrap_value(Some(sub.unwrap_next(500).await)).into_inner();
         assert_eq!(second, person_bob(), "Subscriber {i} did not receive Bob");
     }
 
@@ -162,7 +161,7 @@ async fn is_closed_reflects_state() {
 
     // Assert
     // Wait for stream to close by checking subscriber completes
-    assert_stream_ended(&mut sub, 500).await;
+    sub.assert_ended(500).await;
 
     assert!(shared.is_closed());
 }
@@ -184,8 +183,8 @@ async fn late_subscriber_does_not_receive_past_items() {
     tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
 
     // Consume items to ensure they're processed
-    let _ = unwrap_stream(&mut _consumer, 500).await;
-    let _ = unwrap_stream(&mut _consumer, 500).await;
+    let _ = _consumer.unwrap_next(500).await;
+    let _ = _consumer.unwrap_next(500).await;
 
     // Late subscriber
     let mut late_sub = shared.subscribe().unwrap();
@@ -195,7 +194,7 @@ async fn late_subscriber_does_not_receive_past_items() {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut late_sub, 500).await)).into_inner(),
+        unwrap_value(Some(late_sub.unwrap_next(500).await)).into_inner(),
         person_charlie()
     );
 }
@@ -215,11 +214,11 @@ async fn share_broadcasts_to_multiple_subscribers() {
 
     // Assert - both subscribers receive the same value
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
         person_alice()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
         person_alice()
     );
 }
@@ -239,10 +238,10 @@ async fn share_completes_subscribers_when_source_completes() {
 
     // Assert - subscriber receives value then completes
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
         person_bob()
     );
-    assert_stream_ended(&mut sub1, 500).await;
+    sub1.assert_ended(500).await;
 }
 
 #[tokio::test]
@@ -260,17 +259,11 @@ async fn share_propagates_errors_to_all_subscribers() {
         .unwrap();
 
     // Assert
-    assert!(matches!(
-        unwrap_stream(&mut sub1, 500).await,
-        StreamItem::Error(_)
-    ));
-    assert!(matches!(
-        unwrap_stream(&mut sub2, 500).await,
-        StreamItem::Error(_)
-    ));
+    assert!(matches!(sub1.unwrap_next(500).await, StreamItem::Error(_)));
+    assert!(matches!(sub2.unwrap_next(500).await, StreamItem::Error(_)));
 
-    assert_stream_ended(&mut sub1, 500).await;
-    assert_stream_ended(&mut sub2, 500).await;
+    sub1.assert_ended(500).await;
+    sub2.assert_ended(500).await;
 }
 
 #[tokio::test]
@@ -293,17 +286,11 @@ async fn shared_error_from_source_operator_propagates_to_subscribers() -> Result
     )))?;
 
     // Assert
-    assert!(matches!(
-        unwrap_stream(&mut sub1, 500).await,
-        StreamItem::Error(_)
-    ));
-    assert!(matches!(
-        unwrap_stream(&mut sub2, 500).await,
-        StreamItem::Error(_)
-    ));
+    assert!(matches!(sub1.unwrap_next(500).await, StreamItem::Error(_)));
+    assert!(matches!(sub2.unwrap_next(500).await, StreamItem::Error(_)));
 
-    assert_stream_ended(&mut sub1, 500).await;
-    assert_stream_ended(&mut sub2, 500).await;
+    sub1.assert_ended(500).await;
+    sub2.assert_ended(500).await;
 
     Ok(())
 }
@@ -342,12 +329,12 @@ async fn shared_error_propagates_through_chained_operators() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
         26
     );
 
     // Act
-    let with_prev = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
+    let with_prev = unwrap_value(Some(sub2.unwrap_next(500).await));
 
     // Assert
     assert!(!with_prev.has_previous());
@@ -359,16 +346,16 @@ async fn shared_error_propagates_through_chained_operators() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut sub1, 500).await,
+        sub1.unwrap_next(500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "pipeline failure"
     ));
     assert!(matches!(
-        unwrap_stream(&mut sub2, 500).await,
+        sub2.unwrap_next(500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "pipeline failure"
     ));
 
-    assert_stream_ended(&mut sub1, 500).await;
-    assert_stream_ended(&mut sub2, 500).await;
+    sub1.assert_ended(500).await;
+    sub2.assert_ended(500).await;
 
     Ok(())
 }
@@ -388,17 +375,17 @@ async fn shared_multiple_errors_propagate_in_order() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut sub, 500).await,
+        sub.unwrap_next(500).await,
         StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
 
     assert!(matches!(
-        unwrap_stream(&mut sub, 500).await,
+        sub.unwrap_next(500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "first error"
     ));
 
     // Note: After error, subject closes, so stream ends
-    assert_stream_ended(&mut sub, 500).await;
+    sub.assert_ended(500).await;
 
     Ok(())
 }
@@ -422,34 +409,34 @@ async fn shared_propagates_error_and_closes_all_subscribers() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut sub1, 500).await,
+        sub1.unwrap_next(500).await,
         StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
     assert!(matches!(
-        unwrap_stream(&mut sub2, 500).await,
+        sub2.unwrap_next(500).await,
         StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
     assert!(matches!(
-        unwrap_stream(&mut sub3, 500).await,
+        sub3.unwrap_next(500).await,
         StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
 
     assert!(matches!(
-        unwrap_stream(&mut sub1, 500).await,
+        sub1.unwrap_next(500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "critical failure"
     ));
     assert!(matches!(
-        unwrap_stream(&mut sub2, 500).await,
+        sub2.unwrap_next(500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "critical failure"
     ));
     assert!(matches!(
-        unwrap_stream(&mut sub3, 500).await,
+        sub3.unwrap_next(500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "critical failure"
     ));
 
-    assert_stream_ended(&mut sub1, 500).await;
-    assert_stream_ended(&mut sub2, 500).await;
-    assert_stream_ended(&mut sub3, 500).await;
+    sub1.assert_ended(500).await;
+    sub2.assert_ended(500).await;
+    sub3.assert_ended(500).await;
 
     Ok(())
 }
@@ -470,7 +457,7 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Resu
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
-    let first1 = unwrap_value(Some(unwrap_stream(&mut sub1, 500).await));
+    let first1 = unwrap_value(Some(sub1.unwrap_next(500).await));
 
     // Assert
     assert!(!first1.has_previous());
@@ -480,7 +467,7 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Resu
     ));
 
     // Act
-    let second1 = unwrap_value(Some(unwrap_stream(&mut sub1, 500).await));
+    let second1 = unwrap_value(Some(sub1.unwrap_next(500).await));
 
     // Assert
     assert!(second1.has_previous());
@@ -494,13 +481,13 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Resu
     ));
 
     // Act
-    let first2 = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
+    let first2 = unwrap_value(Some(sub2.unwrap_next(500).await));
 
     // Assert
     assert!(!first2.has_previous());
 
     // Act
-    let second2 = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
+    let second2 = unwrap_value(Some(sub2.unwrap_next(500).await));
 
     // Assert
     assert!(second2.has_previous());
@@ -529,28 +516,28 @@ async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> Res
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
     ));
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Bob"
     ));
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
     ));
 
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
     ));
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Bob"
     ));
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
     ));
 
@@ -583,16 +570,16 @@ async fn shared_with_filter_ordered_each_subscriber_filters_independently() -> R
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut adults_only, 500).await)).into_inner(),
+        unwrap_value(Some(adults_only.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Bob"
     ));
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut adults_only, 500).await)).into_inner(),
+        unwrap_value(Some(adults_only.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Charlie"
     ));
 
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut young_only, 500).await)).into_inner(),
+        unwrap_value(Some(young_only.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
     ));
 
@@ -629,12 +616,12 @@ async fn shared_with_map_ordered_transforms_per_subscriber() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut add_10_years, 500).await)).into_inner(),
+        unwrap_value(Some(add_10_years.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice" && p.age == 35
     ));
 
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut double_age, 500).await)).into_inner(),
+        unwrap_value(Some(double_age.unwrap_next(500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice" && p.age == 50
     ));
 
@@ -664,7 +651,8 @@ async fn shared_with_mixed_combine_latest_combines_subscribers() -> Result<()> {
     // Assert - combine_latest emits when both have values
     // After Alice is sent, both subscribers receive it, so we get (Alice, Alice)
     assert_eq!(
-        unwrap_stream(&mut combined, 500)
+        combined
+            .unwrap_next(500)
             .await
             .unwrap()
             .clone()
@@ -678,7 +666,8 @@ async fn shared_with_mixed_combine_latest_combines_subscribers() -> Result<()> {
 
     // After Bob is sent, we get a combination with Bob on one side
     assert_eq!(
-        unwrap_stream(&mut combined, 500)
+        combined
+            .unwrap_next(500)
             .await
             .unwrap()
             .clone()
@@ -692,7 +681,8 @@ async fn shared_with_mixed_combine_latest_combines_subscribers() -> Result<()> {
 
     // After Bob is sent, we get a combination with Bob on one side
     assert_eq!(
-        unwrap_stream(&mut combined, 500)
+        combined
+            .unwrap_next(500)
             .await
             .unwrap()
             .clone()
@@ -728,23 +718,23 @@ async fn shared_with_on_error_allows_selective_handling() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_stream(&mut tolerant, 500).await,
+        tolerant.unwrap_next(500).await,
         StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
     assert!(matches!(
-        unwrap_stream(&mut strict, 500).await,
+        strict.unwrap_next(500).await,
         StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
 
     // Note: After error, the shared stream closes, so we check strict first
     assert!(matches!(
-        unwrap_stream(&mut strict, 500).await,
+        strict.unwrap_next(500).await,
         StreamItem::Error(_)
     ));
 
     // Both streams end after the error (shared closes on error)
-    assert_stream_ended(&mut tolerant, 500).await;
-    assert_stream_ended(&mut strict, 500).await;
+    tolerant.assert_ended(500).await;
+    strict.assert_ended(500).await;
 
     Ok(())
 }
@@ -761,72 +751,59 @@ async fn shared_with_scan_ordered_accumulates_per_subscriber() -> Result<()> {
     let mut sum_ages = shared
         .subscribe()
         .unwrap()
-        .scan_ordered(0u32, |acc, data: &TestData| {
+        .scan_ordered::<Sequenced<u32>, _, _>(0u32, |acc, data: &TestData| {
             if let TestData::Person(p) = data {
                 *acc += p.age;
             }
             *acc
         });
 
-    let mut count_people =
-        shared
-            .subscribe()
-            .unwrap()
-            .scan_ordered(0u32, |acc, data: &TestData| {
-                if matches!(data, TestData::Person(_)) {
-                    *acc += 1;
-                }
-                *acc
-            });
+    let mut count_people = shared
+        .subscribe()
+        .unwrap()
+        .scan_ordered::<Sequenced<u32>, _, _>(0u32, |acc, data: &TestData| {
+            if matches!(data, TestData::Person(_)) {
+                *acc += 1;
+            }
+            *acc
+        });
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?; // age 25
     tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
     tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
 
-    let result = unwrap_stream::<Sequenced<u32>, _>(&mut sum_ages, 500)
-        .await
-        .unwrap();
+    let result = sum_ages.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), 25);
 
     // Act
-    let result = unwrap_stream::<Sequenced<u32>, _>(&mut sum_ages, 500)
-        .await
-        .unwrap();
+    let result = sum_ages.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), 55);
 
     // Act
-    let result = unwrap_stream::<Sequenced<u32>, _>(&mut sum_ages, 500)
-        .await
-        .unwrap();
+    let result = sum_ages.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), 90);
 
     // Act
-    let result = unwrap_stream::<Sequenced<u32>, _>(&mut count_people, 500)
-        .await
-        .unwrap();
+    let result = count_people.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), 1);
 
     // Act
-    let result = unwrap_stream::<Sequenced<u32>, _>(&mut count_people, 500)
-        .await
-        .unwrap();
+    let result = count_people.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), 2);
 
     // Act
-    let result = unwrap_stream::<Sequenced<u32>, _>(&mut count_people, 500)
-        .await
-        .unwrap();
+    let result = count_people.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), 3);
@@ -852,12 +829,13 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> Result<(
 
     // Act - send items
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-    let _ = unwrap_stream(&mut delivered, 500).await;
+    let _ = delivered.unwrap_next(500).await;
 
     // Assert - combine_latest emits when both have values
     // After Alice is sent, both subscribers receive it, so we get (Alice, Alice)
     assert_eq!(
-        unwrap_stream(&mut combined, 500)
+        combined
+            .unwrap_next(500)
             .await
             .unwrap()
             .clone()
@@ -868,11 +846,12 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> Result<(
     );
 
     tx.unbounded_send(Sequenced::new(person_bob()))?;
-    let _ = unwrap_stream(&mut delivered, 500).await;
+    let _ = delivered.unwrap_next(500).await;
 
     // After Bob is sent, we get a combination with Bob on one side
     assert_eq!(
-        unwrap_stream(&mut combined, 500)
+        combined
+            .unwrap_next(500)
             .await
             .unwrap()
             .clone()
@@ -883,7 +862,8 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> Result<(
     );
 
     assert_eq!(
-        unwrap_stream(&mut combined, 500)
+        combined
+            .unwrap_next(500)
             .await
             .unwrap()
             .clone()
@@ -920,7 +900,8 @@ async fn shared_with_transient_filtered_combine_latest_combines_subscribers() ->
 
     // Assert - combine_latest emits when both have values with matching timestamps
     assert_eq!(
-        unwrap_stream(&mut combined, 500)
+        combined
+            .unwrap_next(500)
             .await
             .unwrap()
             .clone()
@@ -934,7 +915,8 @@ async fn shared_with_transient_filtered_combine_latest_combines_subscribers() ->
 
     // After Bob is sent, both subscribers receive it with the same timestamp, so we get (Bob, Bob)
     assert_eq!(
-        unwrap_stream(&mut combined, 500)
+        combined
+            .unwrap_next(500)
             .await
             .unwrap()
             .clone()
@@ -995,7 +977,7 @@ async fn subscribe_after_close_returns_error() {
 
     // Close by dropping sender and wait for it to propagate
     drop(tx);
-    assert_stream_ended(&mut sub, 500).await;
+    sub.assert_ended(500).await;
 
     // Act
     let result = shared.subscribe();
@@ -1035,7 +1017,7 @@ async fn subscriber_count_tracks_active_subscribers() {
     tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
 
     // Consume to trigger cleanup
-    let _ = unwrap_stream(&mut sub1, 500).await;
+    let _ = sub1.unwrap_next(500).await;
 
     // Assert
     // Count decreases after cleanup
@@ -1057,8 +1039,8 @@ async fn subscriber_dropped_mid_stream_does_not_affect_others() {
     tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
 
     // Consume from all three
-    let _ = unwrap_stream(&mut sub1, 500).await;
-    let _ = unwrap_stream(&mut sub2, 500).await;
+    let _ = sub1.unwrap_next(500).await;
+    let _ = sub2.unwrap_next(500).await;
 
     // Drop sub3 mid-stream (simulating subscriber being dropped)
     drop(sub3);
@@ -1069,19 +1051,19 @@ async fn subscriber_dropped_mid_stream_does_not_affect_others() {
 
     // Assert - sub1 and sub2 still receive items
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
         person_bob()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
         person_bob()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
+        unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
         person_charlie()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
+        unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
         person_charlie()
     );
 }
