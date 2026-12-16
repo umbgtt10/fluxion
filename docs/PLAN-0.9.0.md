@@ -696,6 +696,26 @@ choice: strip the reports and keep the code history, and delete the nine old bra
   holding that run's report, which is all the regression check reads, so the branch stops gaining a full report a
   run.
 
+## S9b to S9f, as built (2026-12-16)
+
+- S9b: `~/scratch/fluxion-pre-s9.bundle`, every ref as it stood, verified complete; kept until the owner lets it go.
+- S9c: in a mirror, `git filter-repo --path benches/baseline/ --invert-paths --prune-degenerate never`, with a
+  mailmap the owner asked for: every author, committer and tagger is the `umbertogotti.dev` address. The bot's 351
+  commits fell away -- 416 by the push, the bot having added 65 meanwhile, all of them `benches/baseline` alone -- and
+  every merge stayed: the default would have dropped 40 merges left degenerate, 17 of them feature merges with their
+  messages. Each of the 816 commits kept has its original's tree less `benches/baseline`, and its names, dates and
+  message, checked one by one; no old address is left in a message or a file.
+- S9d: every commit rebuilt with `git commit-tree -S` from its own tree, parents, author, committer and message, and
+  every tag with `git tag -s` from its tagger, date and message: all signed again, each checked against its filtered
+  original.
+- S9e: `gh-pages` is one signed commit holding the report published on 2026-12-16, in place of 416.
+- S9f, with the owner's yes: the Benchmarks workflow disabled (the old `bench.yml` still on `main` ran daily and on
+  each push to `main`), `main`, the eleven tags and `gh-pages` force-pushed with a lease, `master` and the eight
+  `feature/*` branches deleted. The clone went from 4.5 GB to 18 MB; GitHub reports its own size again once it has
+  collected the old objects.
+- The local branches and tags moved onto the rewritten history; this branch's tree is unchanged.
+- For S10: the merge brings `main` the on-demand `bench.yml`, after which the Benchmarks workflow can be enabled again.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
