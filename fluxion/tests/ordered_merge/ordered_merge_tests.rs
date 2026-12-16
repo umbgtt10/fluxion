@@ -3,17 +3,27 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::ordered_merge::permutations::{
+    assert_every_permutation_merges_in_send_order, Channels, Merged,
+};
 use anyhow::Result;
 use fluxion_rx::ordered_merge::ordered_merge::OrderedMergeExt;
+use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value};
+use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_dog, animal_spider, person_alice, person_bob, person_charlie, plant_rose,
     plant_sunflower, TestData,
 };
-use fluxion_test_utils::{
-    helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value},
-    sequenced::Sequenced,
-};
 use tokio::spawn;
+
+#[tokio::test]
+async fn test_ordered_merge_all_permutations() {
+    // Arrange
+    let merge: fn(Channels) -> Merged = |streams| Box::pin(streams.ordered_merge());
+
+    // Act & Assert
+    assert_every_permutation_merges_in_send_order(merge).await;
+}
 
 #[tokio::test]
 async fn test_ordered_merge_all_streams_close_simultaneously() -> Result<()> {

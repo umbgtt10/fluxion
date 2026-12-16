@@ -5,4 +5,4 @@
 
 pub mod indexed_ordered_merge_tests;
 pub mod ordered_merge_tests;
-pub mod permutation_tests;
+pub mod permutations;

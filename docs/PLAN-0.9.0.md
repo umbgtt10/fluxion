@@ -430,6 +430,26 @@ permutation tests; S7d3 the runtime folders; S7d4 the README.
 - Test counts unchanged: fluxion-core 118, fluxion-test-utils 70, fluxion-rx 772.
 - The baselines: stern4rust 186 to 177 (paired-test-file 5, registry-completeness 3, tests-layout 1).
 
+## S7d2, as built
+
+- Each stream operator's four test files merged into one beside its source: `<op>_ext_tests.rs`, and for the three
+  whose source has another name, `merged_stream_tests.rs` (`merge_with`), `ordered_stream_ext_tests.rs`
+  (`ordered_merge`) and `take_while_ext_tests.rs` (`take_while_with`). `tests/stream/fluxion_shared/` became
+  `tests/stream/share/fluxion_shared_tests.rs`, beside `src/stream/share/fluxion_shared.rs`. A script did the merge:
+  every import expanded, unioned and regrouped by module, constants and helpers deduplicated where identical, each
+  group sorted as the test-file structure asks, and the imports no test used dropped by the compiler's own report.
+- One collision: on_error's plain and composition files each had a `test_on_error_chain_of_responsibility`, different
+  tests. The composition one is `test_on_error_chain_of_responsibility_through_operators`.
+- The 18 FluxionSubject composition tests moved to the file of the operator each composes the subject with -- the one
+  its name leads with, or the first in its chain -- with the two helpers they read, `animal_legs` and `person_age`,
+  copied to the two files whose tests read them.
+- The permutation tests split: `test_ordered_merge_all_permutations` beside `ordered_merge.rs`,
+  `test_ordered_stream_merge_all_permutations` beside `ordered_stream_ext.rs`, their shared helpers in
+  `tests/ordered_merge/permutations.rs`, a helper module with no tests of its own.
+- 772 tests before and after, the same names but the one renamed. The largest file is `on_error_ext_tests.rs`, 1,913
+  lines.
+- The baselines: stern4rust 177 to 86, the 91 paired-test-file entries outside `tests/runtime`.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

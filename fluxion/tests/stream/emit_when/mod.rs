@@ -3,7 +3,4 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-pub mod emit_when_composition_error_tests;
-pub mod emit_when_composition_tests;
-pub mod emit_when_error_tests;
-pub mod emit_when_tests;
+pub mod emit_when_ext_tests;

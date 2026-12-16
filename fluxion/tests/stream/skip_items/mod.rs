@@ -3,7 +3,4 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-pub mod skip_items_composition_error_tests;
-pub mod skip_items_composition_tests;
-pub mod skip_items_error_tests;
-pub mod skip_items_tests;
+pub mod skip_items_ext_tests;

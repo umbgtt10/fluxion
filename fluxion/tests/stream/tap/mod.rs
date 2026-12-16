@@ -3,7 +3,4 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-pub mod tap_composition_error_tests;
-pub mod tap_composition_tests;
-pub mod tap_error_tests;
-pub mod tap_tests;
+pub mod tap_ext_tests;
