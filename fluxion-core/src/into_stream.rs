@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use futures::Stream;
 
@@ -13,7 +14,7 @@ use futures::Stream;
 /// # Examples
 ///
 /// ```
-/// use fluxion_core::IntoStream;
+/// use fluxion_core::into_stream::IntoStream;
 /// use futures::stream;
 ///
 /// let values = vec![1, 2, 3];

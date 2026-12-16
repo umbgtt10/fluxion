@@ -1,8 +1,10 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 use std::cmp::Ordering;
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 
@@ -10,7 +12,7 @@ static GLOBAL_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone)]
 pub struct Sequenced<T> {
-    pub value: T,
+    value: T,
     timestamp: u64,
 }
 
@@ -36,6 +38,10 @@ impl<T> Sequenced<T> {
 
     pub fn into_inner(self) -> T {
         self.value
+    }
+
+    pub fn value(&self) -> &T {
+        &self.value
     }
 }
 

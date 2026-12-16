@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Embassy Sensor Fusion Example
 //!
@@ -46,9 +47,11 @@ mod types;
 use crate::heap::init_heap;
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use fusion::fusion_task;
-use sensors::{humidity::humidity_sensor, pressure::pressure_sensor, temperature::temperature_sensor};
+use sensors::{
+    humidity::humidity_sensor, pressure::pressure_sensor, temperature::temperature_sensor,
+};
 
 use panic_semihosting as _;
 

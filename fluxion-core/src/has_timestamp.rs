@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use core::fmt::Debug;
 
@@ -24,7 +25,7 @@ use core::fmt::Debug;
 /// # Examples
 ///
 /// ```
-/// use fluxion_core::HasTimestamp;
+/// use fluxion_core::has_timestamp::HasTimestamp;
 ///
 /// #[derive(Clone, Debug)]
 /// struct TimestampedEvent<T> {
@@ -47,7 +48,7 @@ use core::fmt::Debug;
 ///
 /// **Monotonic counters** (u64, u128) - For test scenarios and event sourcing:
 /// ```rust
-/// use fluxion_core::HasTimestamp;
+/// use fluxion_core::has_timestamp::HasTimestamp;
 ///
 /// #[derive(Clone, Debug)]
 /// struct SequenceNumbered<T> {
@@ -63,7 +64,7 @@ use core::fmt::Debug;
 ///
 /// **Wall-clock time** (Instant, SystemTime) - For real-time systems:
 /// ```rust
-/// use fluxion_core::HasTimestamp;
+/// use fluxion_core::has_timestamp::HasTimestamp;
 /// use std::time::Instant;
 ///
 /// #[derive(Clone, Debug)]

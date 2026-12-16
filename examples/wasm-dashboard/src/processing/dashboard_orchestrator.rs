@@ -1,14 +1,17 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use crate::gui::DashboardSink;
 use crate::processing::{StreamProvider, WasmStream};
 use crate::source::SensorValue;
-use fluxion_core::{CancellationToken, FluxionTask, StreamItem};
-use fluxion_exec::SubscribeExt;
-use fluxion_stream::share::SharedBoxStream;
-use fluxion_stream_time::WasmTimestamped;
+use fluxion_core::cancellation_token::CancellationToken;
+use fluxion_core::stream_item::StreamItem;
+use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
+use fluxion_rx::runtime::fluxion_task::FluxionTask;
+use fluxion_rx::stream::share::fluxion_shared::SharedBoxStream;
+use fluxion_rx::time::wasm_timestamped::WasmTimestamped;
 use std::cell::RefCell;
 use std::convert::Infallible;
 use std::rc::Rc;
@@ -191,7 +194,7 @@ impl<P: StreamProvider, S: DashboardSink + 'static> DashboardOrchestrator<P, S> 
                         async move {
                             match item {
                                 StreamItem::Value(sum) => {
-                                    sink.borrow_mut().update_combined(sum.value);
+                                    sink.borrow_mut().update_combined(*sum.value());
                                 }
                                 StreamItem::Error(e) => {
                                     console::error_1(

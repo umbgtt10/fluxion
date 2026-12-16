@@ -54,7 +54,8 @@ Use this for wrapper types like `Sequenced<T>` that wrap an inner value with a t
 A hot, multi-subscriber broadcast subject for reactive programming patterns:
 
 ```rust
-use fluxion_core::{FluxionSubject, StreamItem};
+use fluxion_core::fluxion_subject::FluxionSubject;
+use fluxion_core::stream_item::StreamItem;
 use futures::StreamExt;
 
 #[tokio::main]

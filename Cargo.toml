@@ -3,12 +3,8 @@ resolver = "2"
 members = [
     "fluxion",
     "fluxion-core",
-    "fluxion-exec",
-    "fluxion-ordered-merge",
-    "fluxion-runtime",
-    "fluxion-stream",
-    "fluxion-stream-time",
     "fluxion-test-utils",
+    "xtask",
 ]
 
 [workspace.package]
@@ -21,33 +17,29 @@ repository = "https://github.com/umbgtt10/fluxion"
 [workspace.dependencies]
 # Stream utilities
 futures = { version = "0.3.31", default-features = false, features = ["alloc"] }
-futures-util = { version = "0.3.31", default-features = false, features = ["alloc"] }
-futures-channel = { version = "0.3.31", default-features = false, features = ["alloc"] }
 async-channel = { version = "2.5", default-features = false }
 tokio = { version = "1.49.0", default-features = false, features = ["macros", "time", "rt-multi-thread"] }
 tokio-stream = { version = "0.1.18", features = ["sync"] }
-tokio-util = "0.7.18"
 pin-project = "1.1.10"
 async-trait = "0.1.89"
-async-stream = "0.3.6"
 async-io = "2.6.0"
 # ⚠️ DEPRECATED: async-std is unmaintained (RUSTSEC-2025-0052)
 # Kept for compatibility only; new projects should use tokio or smol
 async-std = { version = "1.13", features = ["attributes"] }
 smol = "2.0"
 embassy-time = "0.5.0"
+embassy-executor = { version = "0.9.1", features = ["nightly", "arch-std", "executor-thread"] }
+critical-section = "1.2"
 
-quick-xml = { version = "0.39.0", features = ["serialize"] }
-csv = "1.4"
-rand = "0.9.2"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"
+regex = "1"
 fastrand = { version = "2.3.0", default-features = false }
 
 # Synchronization
-parking_lot = { version = "0.12.5", default-features = false }
+parking_lot = { version = "0.13.0", default-features = false }
 event-listener = { version = "5.4", default-features = false }
-spin = { version = "0.10.0", default-features = false }
+spin = { version = "0.12.3", default-features = false }
 
 # Logging
 tracing = { version = "0.1.44", default-features = false }
@@ -57,21 +49,18 @@ thiserror = "2.0.18"
 anyhow = "1.0.100"
 
 # Bench & testing utilities
-criterion = { version = "0.7.0", features = ["async", "html_reports"] }
+criterion = { version = "0.8.2", features = ["async", "html_reports"] }
 
 # WASM support
-wasm-bindgen = "0.2"
 gloo-timers = "0.3"
 js-sys = "0.3"
 wasm-bindgen-test = "0.3"
 wasm-bindgen-futures = "0.4"
 
 # Internal workspace dependencies
-fluxion-rx = { version = "0.8.0", path = "fluxion" }
 fluxion-core = { version = "0.8.0", path = "fluxion-core", default-features = false }
-fluxion-exec = { version = "0.8.0", path = "fluxion-exec" }
-fluxion-ordered-merge = { version = "0.8.0", path = "fluxion-ordered-merge" }
-fluxion-runtime = { version = "0.8.0", path = "fluxion-runtime", default-features = false }
-fluxion-stream = { version = "0.8.0", path = "fluxion-stream" }
-fluxion-stream-time = { version = "0.8.0", path = "fluxion-stream-time" }
 fluxion-test-utils = { version = "0.8.0", path = "fluxion-test-utils" }
+
+[workspace.metadata.ripe4rust]
+gates = ["just stage1", "just stage2"]
+published = ["fluxion-core", "fluxion-rx", "fluxion-test-utils"]

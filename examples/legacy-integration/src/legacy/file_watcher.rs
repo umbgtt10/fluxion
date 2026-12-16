@@ -1,12 +1,13 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Simulates a legacy file watcher producing CSV inventory updates
 //! In production, this would watch a directory for new CSV files
 
 use crate::domain::models::Inventory;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use futures::{channel::mpsc::UnboundedSender, FutureExt};
 use tokio::time::{sleep, Duration};
 

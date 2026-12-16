@@ -32,14 +32,10 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) for details on our communi
    cargo build --all
    ```
 
-3. Run tests to ensure everything works:
+3. Run the two gates, as CI does (`CLAUDE.md` lists the tools they need):
    ```bash
-   cargo test --all-features --all-targets
-   ```
-
-4. Run the CI checks locally (Windows):
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\.ci\ci.ps1
+   just stage1   # every test and every build check, under every runtime
+   just stage2   # the house tools against their baselines
    ```
 
 ## Development Workflow
@@ -60,24 +56,15 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) for details on our communi
 
 3. Write or update tests for your changes
 
-4. Ensure all tests pass:
+4. Run both gates; a local `just stage1` formats your code in place:
    ```bash
-   cargo test --all-features --all-targets
+   just stage1
+   just stage2
    ```
 
-5. Run clippy and fix any warnings:
-   ```bash
-   cargo clippy --workspace --all-targets --all-features -- -D warnings
-   ```
+5. Commit your changes with clear, descriptive messages
 
-6. Format your code:
-   ```bash
-   cargo fmt --all
-   ```
-
-7. Commit your changes with clear, descriptive messages
-
-8. Push to your fork and create a pull request
+6. Push to your fork and create a pull request
 
 ## Code Style Guidelines
 
@@ -109,7 +96,7 @@ All public items **must** have documentation:
 ///
 /// ```rust
 /// // Runnable example demonstrating usage
-/// use fluxion_stream::{IntoFluxionStream, FilterOrderedExt};
+/// use fluxion_rx::stream::{IntoFluxionStream, FilterOrderedExt};
 /// let stream = rx.into_fluxion_stream()
 ///     .filter_ordered(|x| *x > 0);
 /// ```
@@ -178,9 +165,8 @@ mod tests {
 
 ### Before Submitting
 
-- [ ] All tests pass (`cargo test --all-features --all-targets`)
-- [ ] Code is formatted (`cargo fmt --all`)
-- [ ] No clippy warnings (`cargo clippy --workspace --all-targets --all-features -- -D warnings`)
+- [ ] `just stage1` passes: every test, formatting, clippy, the builds and docs
+- [ ] `just stage2` passes: the house tools add nothing to their baselines
 - [ ] Documentation is complete and accurate
 - [ ] Examples are runnable and tested
 - [ ] Benchmarks added for performance-sensitive changes (if applicable)
@@ -218,14 +204,10 @@ Describe the tests you ran and how to reproduce them
 
 ```
 fluxion/
-├── fluxion/              # Main crate re-exporting types
-├── fluxion-core/         # Core traits and utilities
-├── fluxion-core/         # Core traits, types, and errors
-├── fluxion-stream/       # Stream operators
-├── fluxion-exec/         # Execution utilities
-├── fluxion-merge/        # Merge operations
-├── fluxion-ordered-merge/# Ordered merge implementation
-└── fluxion-test-utils/   # Test helpers (dev-only)
+├── fluxion/              # fluxion-rx, the library: src/{stream,time,exec,runtime,ordered_merge}
+├── fluxion-core/         # Core traits, types, and errors; no runtime
+├── fluxion-test-utils/   # Test helpers (dev-only)
+└── xtask/                # The gates (cargo xtask stage2)
 ```
 
 ## Testing Strategy
@@ -264,14 +246,13 @@ Ensure your changes pass all CI checks before requesting review.
 
 When adding a new operator:
 
-1. Create a new file in `fluxion-stream/src/` (e.g., `my_operator.rs`)
+1. Create a module in `fluxion/src/stream/` (e.g., `my_operator/`)
 2. Define an extension trait with comprehensive documentation
 3. Implement the trait for appropriate stream types
-4. Add the module to `fluxion-stream/src/lib.rs`
-5. Create tests in `fluxion-stream/tests/my_operator_tests.rs`
+4. Add the module to `fluxion/src/stream/mod.rs`
+5. Create tests in `fluxion/tests/stream/my_operator/my_operator_tests.rs`, registered in `fluxion/tests/stream/mod.rs`
 6. Add benchmarks if performance-critical
 7. Update README with examples
-8. Add to main `FluxionStream` wrapper if appropriate
 
 ## Questions?
 

@@ -1,0 +1,117 @@
+// Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
+// Licensed under the Apache License, Version 2.0
+// http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
+
+use crate::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge;
+use crate::stream::combined_state::CombinedState;
+use crate::stream::with_latest_from::intermediate_state::IntermediateState;
+use alloc::boxed::Box;
+use alloc::sync::Arc;
+use alloc::vec;
+use alloc::vec::Vec;
+use core::fmt::Debug;
+use core::pin::Pin;
+use fluxion_core::fluxion::Fluxion;
+use fluxion_core::fluxion_mutex::FluxionMutex;
+use fluxion_core::into_stream::IntoStream;
+use fluxion_core::maybe_send::MaybeSend;
+use fluxion_core::maybe_send_stream::MaybeSendStream;
+use fluxion_core::maybe_sync::MaybeSync;
+use fluxion_core::stream_item::StreamItem;
+use futures::{Stream, StreamExt};
+
+type PinnedStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>;
+
+pub trait WithLatestFromExt<T>: Stream<Item = StreamItem<T>> + Sized
+where
+    T: Fluxion,
+    T::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
+    T::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
+{
+    fn with_latest_from<IS, R>(
+        self,
+        other: IS,
+        result_selector: impl Fn(&CombinedState<T::Inner, T::Timestamp>) -> R
+            + MaybeSend
+            + MaybeSync
+            + 'static,
+    ) -> impl Stream<Item = StreamItem<R>>
+    where
+        IS: IntoStream<Item = StreamItem<T>>,
+        IS::Stream: MaybeSend + MaybeSync + 'static,
+        R: Fluxion,
+        R::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
+        R::Timestamp: From<T::Timestamp> + Debug + Ord + Copy + MaybeSend + MaybeSync + 'static;
+}
+
+impl<T, S> WithLatestFromExt<T> for S
+where
+    T: Fluxion,
+    T::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
+    T::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
+    S: Stream<Item = StreamItem<T>> + Sized + Unpin + MaybeSend + MaybeSync + 'static,
+{
+    fn with_latest_from<IS, R>(
+        self,
+        other: IS,
+        result_selector: impl Fn(&CombinedState<T::Inner, T::Timestamp>) -> R
+            + MaybeSend
+            + MaybeSync
+            + 'static,
+    ) -> impl Stream<Item = StreamItem<R>>
+    where
+        IS: IntoStream<Item = StreamItem<T>>,
+        IS::Stream: MaybeSend + MaybeSync + 'static,
+        R: Fluxion,
+        R::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
+        R::Timestamp: From<T::Timestamp> + Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
+    {
+        let streams: Vec<PinnedStream<T>> = vec![Box::pin(self), Box::pin(other.into_stream())];
+
+        let num_streams = streams.len();
+        let state = Arc::new(FluxionMutex::new(IntermediateState::new(num_streams)));
+        let selector = Arc::new(result_selector);
+
+        let combined_stream = IndexedOrderedMerge::new(streams).filter_map({
+            let state = Arc::clone(&state);
+            let selector = Arc::clone(&selector);
+
+            move |(item, stream_index)| {
+                let state = Arc::clone(&state);
+                let selector = Arc::clone(&selector);
+
+                async move {
+                    match item {
+                        StreamItem::Value(value) => {
+                            let timestamp = value.timestamp();
+                            let mut guard = state.lock();
+                            guard.insert(stream_index, value);
+
+                            if guard.is_complete() && stream_index == 0 {
+                                let values = guard.get_values();
+
+                                let combined_state = CombinedState::new(
+                                    vec![
+                                        (values[0].clone().into_inner(), values[0].timestamp()),
+                                        (values[1].clone().into_inner(), values[1].timestamp()),
+                                    ],
+                                    timestamp,
+                                );
+
+                                let result = selector(&combined_state);
+
+                                Some(StreamItem::Value(result))
+                            } else {
+                                None
+                            }
+                        }
+                        StreamItem::Error(e) => Some(StreamItem::Error(e)),
+                    }
+                }
+            }
+        });
+
+        Box::pin(combined_stream)
+    }
+}

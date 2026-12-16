@@ -1,12 +1,13 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use std::collections::HashMap;
 
+use fluxion_core::into_stream::IntoStream;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_core::IntoStream;
-use fluxion_stream::prelude::*;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use futures::{Stream, StreamExt};
 
 use super::{

@@ -1,10 +1,12 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Aggregated event domain type
 
-use fluxion_rx::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct AggregatedEvent {

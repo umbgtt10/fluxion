@@ -308,7 +308,7 @@ To run on physical ARM Cortex-M hardware:
 - Change runtime: `Timer::after(Duration::from_secs(30))`
 
 **Add more operators:**
-- See [fluxion-stream](../../fluxion-stream) for available operators
+- See [the stream module's guide](../../docs/modules/stream.md) for available operators
 - Chain operators in sensor pipelines
 - Add filtering/transformation logic
 

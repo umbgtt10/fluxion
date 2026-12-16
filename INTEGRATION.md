@@ -37,7 +37,7 @@ Fluxion processes streams of timestamped events. The `HasTimestamp` trait is the
 ### Implementation
 
 ```rust
-use fluxion_core::HasTimestamp;
+use fluxion_core::has_timestamp::HasTimestamp;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct SensorReading {
@@ -61,7 +61,8 @@ Implement `Timestamped` only if you need construction methods and access to an i
 ### Usage
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use futures::channel::mpsc;
 
 #[tokio::main]
@@ -97,7 +98,7 @@ async fn main() {
 Fluxion provides the `Sequenced<T>` wrapper in the `fluxion-test-utils` crate:
 
 ```rust
-use fluxion_test_utils::Sequenced;
+use fluxion_test_utils::sequenced::Sequenced;
 
 // Your domain type doesn't need timestamp information
 #[derive(Clone, Debug)]
@@ -113,8 +114,9 @@ let event2 = Sequenced::with_timestamp(Event { data: "second".into() }, 200);
 ### Usage
 
 ```rust
-use fluxion_rx::prelude::*;
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::channel::mpsc;
 use futures::StreamExt;
 
@@ -163,7 +165,8 @@ async fn test_ordered_filtering() {
 ### Implementation
 
 ```rust
-use fluxion_core::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 // External system provides non-timestamped events
@@ -215,7 +218,9 @@ impl Timestamped for TimestampedEvent {
 ### Usage
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_core::timestamped::Timestamped;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 
 async fn handle_webhook(external_event: ThirdPartyEvent, tx: mpsc::UnboundedSender<TimestampedEvent>) {
     // Add timestamp at the system boundary
@@ -316,4 +321,4 @@ Run it: `cargo run --bin legacy-integration`
 
 ### Pattern 2: Extrinsic Timestamps - Test Suites
 
-For testing examples using `Sequenced<T>`, see the test suites in `fluxion-stream/tests/` which extensively use extrinsic timestamps for controlled scenario testing.
+For testing examples using `Sequenced<T>`, see the test suites in `fluxion/tests/stream/` which extensively use extrinsic timestamps for controlled scenario testing.

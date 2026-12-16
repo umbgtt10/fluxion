@@ -9,3 +9,12 @@ allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
 
 # Optionally, you can add SPDX exceptions or more strict rules later.
 # See: https://embarkstudios.github.io/cargo-deny/ for configuration details.
+
+[advisories]
+# Each accepted advisory with its reason. Both come with async-std, kept for now
+# by the owner's decision of 2026-12-15 (docs/PLAN-0.9.0.md): dropping async-std
+# drops both.
+ignore = [
+    { id = "RUSTSEC-2025-0052", reason = "async-std is discontinued; the async-std runtime is kept for now (owner, 2026-12-15)" },
+    { id = "RUSTSEC-2026-0441", reason = "pin-utils is unmaintained; reached only through async-std, kept for now (owner, 2026-12-15)" },
+]

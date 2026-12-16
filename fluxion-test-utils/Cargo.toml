@@ -10,8 +10,13 @@ description = "Test utilities and infrastructure for fluxion workspace"
 keywords = ["testing", "async", "stream"]
 categories = ["development-tools::testing"]
 readme = "README.md"
+autotests = false
 
 [dependencies]
-fluxion-core = { workspace = true, default-features = false, features = ["std", "runtime-tokio"] }
+fluxion-core = { workspace = true, default-features = false, features = ["std"] }
 futures = { workspace = true }
 tokio = { workspace = true, features = ["rt", "sync", "macros", "time", "test-util"] }
+
+[[test]]
+name = "all_tests"
+path = "tests/all_tests.rs"

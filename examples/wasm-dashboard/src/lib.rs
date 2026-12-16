@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 mod gui;
 mod processing;
@@ -11,7 +12,7 @@ use crate::{
     processing::{DashboardOrchestrator, ProcessingLayer},
     source::SensorStreams,
 };
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use gui::DashboardUI;
 use std::cell::RefCell;
 use std::rc::Rc;

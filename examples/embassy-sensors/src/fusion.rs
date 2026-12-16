@@ -1,18 +1,26 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use crate::aggregate::sensor_aggregate::SensorAggregate;
 use crate::types::{humidity::Humidity, pressure::Pressure, temperature::Temperature};
 use crate::{info, warn};
 use core::time::Duration;
-use fluxion_core::{CancellationToken, StreamItem};
-use fluxion_stream::{
-    DistinctUntilChangedByExt, DistinctUntilChangedExt, FilterOrderedExt, IntoFluxionStream,
-    MergedStream, SkipItemsExt, TapExt, WindowByCountExt,
-};
-use fluxion_stream_time::EmbassyTimestamped;
-use fluxion_stream_time::{DebounceExt, SampleExt, ThrottleExt};
+use fluxion_core::cancellation_token::CancellationToken;
+use fluxion_core::stream_item::StreamItem;
+use fluxion_rx::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt;
+use fluxion_rx::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
+use fluxion_rx::stream::skip_items::skip_items_ext::SkipItemsExt;
+use fluxion_rx::stream::tap::tap_ext::TapExt;
+use fluxion_rx::stream::window_by_count::window_by_count_ext::WindowByCountExt;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::embassy_timestamped::EmbassyTimestamped;
+use fluxion_rx::time::sample::sample_ext::SampleExt;
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 use futures::StreamExt;
 
 extern crate alloc;
@@ -97,8 +105,8 @@ pub async fn fusion_task(
             .await
         {
             Ok(Some(StreamItem::Value(aggregate))) => {
-                if aggregate.value.is_complete() {
-                    info!("Complete sensor aggregate received: {}", aggregate.value);
+                if aggregate.value().is_complete() {
+                    info!("Complete sensor aggregate received: {}", aggregate.value());
                 }
             }
             Ok(Some(StreamItem::Error(e))) => {

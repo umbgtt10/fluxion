@@ -5,6 +5,81 @@ All notable changes to the Fluxion project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Three crates.** `fluxion-stream`, `fluxion-stream-time`, `fluxion-exec`, `fluxion-runtime` and
+  `fluxion-ordered-merge` are modules of `fluxion-rx`: `fluxion_rx::stream`, `fluxion_rx::time`, `fluxion_rx::exec`,
+  `fluxion_rx::runtime` and `fluxion_rx::ordered_merge`. Depend on `fluxion-rx` (with `fluxion-core` and
+  `fluxion-test-utils` beside it) and replace `fluxion_stream::` with `fluxion_rx::stream::`, and so on.
+- **`fluxion-core` names no runtime.** Its `runtime-*` features gave way to `multi-threaded` (on by default), and it
+  depends on no executor. `FluxionTask` is `fluxion_rx::runtime::fluxion_task::FluxionTask`, built under tokio, smol,
+  async-std or wasm32, and spawning on the runtime the features pick: under `runtime-smol` and `runtime-async-std`,
+  smol and async-std.
+- **One ordered merge.** `fluxion_rx::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge` yields each stream's
+  item with its index; `OrderedMerge` and the `ordered_merge` operator are built on it, their APIs unchanged.
+- **`fluxion-core` re-exports nothing at its root.** Each item is imported from the file that defines it:
+  `fluxion_core::stream_item::StreamItem`, `fluxion_core::timestamped::Timestamped`,
+  `fluxion_core::has_timestamp::HasTimestamp`, `fluxion_core::fluxion_error::{FluxionError, Result, ResultExt}`,
+  `fluxion_core::fluxion_subject::FluxionSubject`, `fluxion_core::cancellation_token::CancellationToken`, and so on.
+- **`fluxion-rx` re-exports nothing either.** Every item is imported from the file that defines it:
+  `fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt`,
+  `fluxion_rx::time::debounce::debounce_ext::DebounceExt`, `fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt`.
+  The time aliases have a file each -- `fluxion_rx::time::default_runtime::DefaultRuntime`,
+  `fluxion_rx::time::tokio_timestamped::TokioTimestamped` and so on -- and `HasTimestamp`, `Timestamped` and
+  `IntoStream` come from `fluxion-core`.
+- **One trait per operator.** Each operator's extension trait, `Fluxion` and `FluxionSubject` were each defined twice,
+  `Send + Sync` and not, and the features picked one. Each is one definition now, its bounds written with
+  `fluxion_core::maybe_send::MaybeSend` and `fluxion_core::maybe_sync::MaybeSync`: `Send` and `Sync` under
+  `multi-threaded` outside wasm32, nothing otherwise.
+- **The time operators' streams are public**, each generic over its runtime: `DebounceStream`, `DelayFuture`,
+  `DelayStream`, `SampleStream`, `ThrottleStream` and `TimeoutStream`, under `fluxion_rx::time::<operator>::`. So are
+  `PartitionedStream::new` and `combine_latest`'s `IntermediateState`, and, each in a file of its own,
+  `with_latest_from`'s `IntermediateState` (`fluxion_rx::stream::with_latest_from::intermediate_state`) and
+  `subscribe_latest`'s state, `fluxion_rx::exec::subscribe_latest::subscribe_latest_context::SubscribeLatestContext`.
+- **A file per runtime type.** Each runtime's adapter is a folder of `fluxion_rx::runtime::impls`, built only under
+  its feature, with one file per type: `tokio::tokio_runtime::TokioRuntime`, `tokio::tokio_timer::TokioTimer`,
+  `smol::smol_sleep::SmolSleep`, `wasm::wasm_instant::WasmInstant`, `embassy::embassy_instant::EmbassyInstant` and
+  so on. `SmolSleep::new`, `AsyncStdSleep::new` and `WasmInstant::now` are public.
+- **Files named after what they hold.** `fluxion_rx::stream::types` is two files, `stream::with_previous::WithPrevious`
+  and `stream::combined_state::CombinedState`; `fluxion_rx::runtime::mutex` is `runtime::mutex_like`;
+  `fluxion_test_utils::error_injection` is `error_injecting_stream`; `take_while_with`'s merged item, `Item`, is
+  `take_while_with::take_while_item::TakeWhileItem`. `CancellationToken::cancelled()`'s future is
+  `fluxion_core::cancelled::Cancelled`, built by `Cancelled::new(&token)`, and `CancellationToken::listen()` hands
+  out the listener it waits on.
+- **`partition` returns a record**, `fluxion_rx::stream::partition::partitioned::Partitioned`, in place of a tuple:
+  `let Partitioned { matching, non_matching } = stream.partition(predicate);`.
+- **`WithPrevious`, `InstantTimestamped` and `fluxion-test-utils`' `Sequenced` keep their fields private.** Read
+  them through `previous()` (an `Option<&T>`), `current()` and `value()`, each a reference; `into_inner()` still
+  moves the value out, and an `InstantTimestamped`'s instant comes from `HasTimestamp::timestamp()`.
+- **`fluxion-test-utils`' stream helpers are extension traits.** `TestStreamExt`, on any `Stream + Unpin`:
+  `stream.unwrap_next(ms)` (was `unwrap_stream(&mut stream, ms)`), `stream.unwrap_all(ms)`,
+  `stream.assert_no_element_emitted(ms)` and `stream.assert_ended(ms)` (was `assert_stream_ended`).
+  `TestReceiverExt`, on an `UnboundedReceiver`: `rx.recv_timeout(ms)` and `rx.assert_no_recv(ms)`. Import them from
+  `fluxion_test_utils::test_stream_ext` and `fluxion_test_utils::test_receiver_ext`; the free functions are gone.
+- **`fluxion-test-utils`' fixtures are `TestData`'s associated functions**: `TestData::person_alice()`,
+  `TestData::animal_dog()`, `TestData::plant_rose()` and so on, and `TestData::person(name, age)`,
+  `TestData::animal(species, legs)` and `TestData::plant(species, height)`. `DataVariant` is
+  `fluxion_test_utils::data_variant::DataVariant`. `Person`, `Animal` and `Plant` are plain records without `new`:
+  `Person { name, age }`.
+- The crate guides moved to `docs/modules/`, one per module.
+- **Rust 1.100.1.** The pinned toolchain moves from 1.91.1 to 1.100.1; Embassy still builds on nightly.
+- **`FluxionMutex`.** `fluxion_core::fluxion_mutex::Mutex`, a re-export of parking_lot's `Mutex` with `std` and
+  spin's without, is a type of its own: `fluxion_core::fluxion_mutex::FluxionMutex`, over the same two, with `new`
+  and `lock`; the guard `lock` returns dereferences to the value.
+- **spin 0.12.** Without `std`, `FluxionMutex` holds spin 0.12's `Mutex`, and the Embassy runtime's
+  `Runtime::Mutex` is spin 0.12's.
+- **parking_lot 0.13.** With `std`, `FluxionMutex` holds parking_lot 0.13's `Mutex`, and the tokio, smol, async-std
+  and WASM runtimes' `Runtime::Mutex` is parking_lot 0.13's. parking_lot 0.13 needs Rust 1.95 or later.
+
+### Removed
+- The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.
+- `ordered_merge_with_index`: `IndexedOrderedMerge::new(streams)` yields the same `(item, index)` pairs.
+- `WithPrevious::as_pair`: `previous()` and `current()` return the two values.
+- The benchmark results no longer live in the repository; `just bench` runs the benchmarks on demand.
+- The README's examples are `fluxion-rx`'s doc tests, each a `main` on tokio's current-thread runtime, run under
+  tokio, smol, async-std and Embassy; `cargo xtask readme`, which copied them from test files, is gone.
+
 ## [0.8.0] - 2026-01-13
 
 ### Added

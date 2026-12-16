@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Error types for Fluxion reactive streaming library
 //!
@@ -11,7 +12,7 @@
 //! # Examples
 //!
 //! ```
-//! use fluxion_core::{FluxionError, Result};
+//! use fluxion_core::fluxion_error::{FluxionError, Result};
 //!
 //! fn process_data() -> Result<()> {
 //!     Err(FluxionError::stream_error("Stream not ready"))
@@ -25,6 +26,9 @@
 use alloc::format;
 use alloc::string::String;
 use core::fmt::{self, Display, Formatter};
+use core::result::Result as CoreResult;
+#[cfg(feature = "std")]
+use std::error::Error;
 
 #[derive(Debug)]
 pub enum FluxionError {
@@ -44,7 +48,7 @@ impl Display for FluxionError {
 }
 
 #[cfg(feature = "std")]
-impl std::error::Error for FluxionError {}
+impl Error for FluxionError {}
 
 impl FluxionError {
     pub fn stream_error(context: impl Into<String>) -> Self {
@@ -60,17 +64,17 @@ impl FluxionError {
     }
 
     #[must_use]
-    pub const fn is_recoverable(&self) -> bool {
-        false
-    }
-
-    #[must_use]
     pub const fn is_permanent(&self) -> bool {
         matches!(self, Self::StreamProcessingError { .. })
     }
+
+    #[must_use]
+    pub const fn is_recoverable(&self) -> bool {
+        false
+    }
 }
 
-pub type Result<T> = core::result::Result<T, FluxionError>;
+pub type Result<T> = CoreResult<T, FluxionError>;
 
 pub trait ResultExt<T> {
     fn context(self, context: impl Into<String>) -> Result<T>;
@@ -79,7 +83,7 @@ pub trait ResultExt<T> {
         F: FnOnce() -> String;
 }
 
-impl<T, E> ResultExt<T> for core::result::Result<T, E>
+impl<T, E> ResultExt<T> for CoreResult<T, E>
 where
     E: Into<FluxionError>,
 {

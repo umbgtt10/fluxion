@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Legacy System Integration Demo
 //!
@@ -23,7 +24,7 @@ use crate::adapters::{InventoryAdapter, OrderAdapter, UserAdapter};
 use crate::domain::repository::Repository;
 use crate::processing::event_processor::EventProcessor;
 use anyhow::Result;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use tokio::time::sleep;
 use tokio::{select, signal};
 

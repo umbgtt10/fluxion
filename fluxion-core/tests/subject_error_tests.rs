@@ -1,14 +1,15 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::SubjectError;
+use fluxion_core::subject_error::SubjectError;
 use std::error::Error;
 
 #[test]
-fn test_subject_error_closed_display() {
+fn test_subject_error_boxed_error() {
     // Arrange & Act
-    let error = SubjectError::Closed;
+    let error: Box<dyn Error> = Box::new(SubjectError::Closed);
 
     // Assert
     assert_eq!(error.to_string(), "Subject is closed");
@@ -27,13 +28,12 @@ fn test_subject_error_clone() {
 }
 
 #[test]
-fn test_subject_error_partial_eq() {
+fn test_subject_error_closed_display() {
     // Arrange & Act
-    let error1 = SubjectError::Closed;
-    let error2 = SubjectError::Closed;
+    let error = SubjectError::Closed;
 
     // Assert
-    assert_eq!(error1, error2);
+    assert_eq!(error.to_string(), "Subject is closed");
 }
 
 #[test]
@@ -49,6 +49,26 @@ fn test_subject_error_debug() {
 }
 
 #[test]
+fn test_subject_error_eq_trait() {
+    // Arrange & Act
+    let error = SubjectError::Closed;
+
+    // Assert
+    assert_eq!(error, SubjectError::Closed);
+}
+
+#[test]
+fn test_subject_error_error_chain() {
+    // Arrange & Act
+    let error = SubjectError::Closed;
+    let err_ref: &dyn Error = &error;
+
+    // Assert
+    assert!(error.source().is_none());
+    assert_eq!(err_ref.to_string(), "Subject is closed");
+}
+
+#[test]
 fn test_subject_error_implements_error_trait() {
     // Arrange & Act
     let error = SubjectError::Closed;
@@ -58,12 +78,13 @@ fn test_subject_error_implements_error_trait() {
 }
 
 #[test]
-fn test_subject_error_source_is_none() {
+fn test_subject_error_in_result() {
     // Arrange & Act
-    let error = SubjectError::Closed;
+    let result: Result<(), SubjectError> = Err(SubjectError::Closed);
 
     // Assert
-    assert!(error.source().is_none());
+    assert!(result.is_err());
+    assert_eq!(result, Err(SubjectError::Closed));
 }
 
 #[test]
@@ -81,40 +102,20 @@ fn test_subject_error_is_sync() {
 }
 
 #[test]
-fn test_subject_error_eq_trait() {
+fn test_subject_error_partial_eq() {
+    // Arrange & Act
+    let error1 = SubjectError::Closed;
+    let error2 = SubjectError::Closed;
+
+    // Assert
+    assert_eq!(error1, error2);
+}
+
+#[test]
+fn test_subject_error_source_is_none() {
     // Arrange & Act
     let error = SubjectError::Closed;
-
-    // Assert
-    assert_eq!(error, SubjectError::Closed);
-}
-
-#[test]
-fn test_subject_error_boxed_error() {
-    // Arrange & Act
-    let error: Box<dyn Error> = Box::new(SubjectError::Closed);
-
-    // Assert
-    assert_eq!(error.to_string(), "Subject is closed");
-}
-
-#[test]
-fn test_subject_error_in_result() {
-    // Arrange & Act
-    let result: Result<(), SubjectError> = Err(SubjectError::Closed);
-
-    // Assert
-    assert!(result.is_err());
-    assert_eq!(result, Err(SubjectError::Closed));
-}
-
-#[test]
-fn test_subject_error_error_chain() {
-    // Arrange & Act
-    let error = SubjectError::Closed;
-    let err_ref: &dyn Error = &error;
 
     // Assert
     assert!(error.source().is_none());
-    assert_eq!(err_ref.to_string(), "Subject is closed");
 }

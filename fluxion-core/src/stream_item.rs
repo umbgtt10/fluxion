@@ -1,8 +1,11 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
-use crate::{fluxion_error::FluxionError, HasTimestamp, Timestamped};
+use crate::fluxion_error::FluxionError;
+use crate::has_timestamp::HasTimestamp;
+use crate::timestamped::Timestamped;
 use core::cmp::Ordering;
 
 /// A stream item that can be either a value or an error.
@@ -14,7 +17,8 @@ use core::cmp::Ordering;
 /// # Examples
 ///
 /// ```
-/// use fluxion_core::{StreamItem, FluxionError};
+/// use fluxion_core::fluxion_error::FluxionError;
+/// use fluxion_core::stream_item::StreamItem;
 ///
 /// let value: StreamItem<i32> = StreamItem::Value(42);
 /// assert!(value.is_value());
@@ -64,18 +68,13 @@ impl<T: Ord> Ord for StreamItem<T> {
 }
 
 impl<T> StreamItem<T> {
-    pub const fn is_value(&self) -> bool {
-        matches!(self, StreamItem::Value(_))
-    }
-
-    pub const fn is_error(&self) -> bool {
-        matches!(self, StreamItem::Error(_))
-    }
-
-    pub fn ok(self) -> Option<T> {
+    pub fn and_then<U, F>(self, f: F) -> StreamItem<U>
+    where
+        F: FnOnce(T) -> StreamItem<U>,
+    {
         match self {
-            StreamItem::Value(v) => Some(v),
-            StreamItem::Error(_) => None,
+            StreamItem::Value(v) => f(v),
+            StreamItem::Error(e) => StreamItem::Error(e),
         }
     }
 
@@ -84,6 +83,24 @@ impl<T> StreamItem<T> {
             StreamItem::Value(_) => None,
             StreamItem::Error(e) => Some(e),
         }
+    }
+
+    pub fn expect(self, msg: &str) -> T
+    where
+        FluxionError: core::fmt::Debug,
+    {
+        match self {
+            StreamItem::Value(v) => v,
+            StreamItem::Error(e) => panic!("{}: {:?}", msg, e),
+        }
+    }
+
+    pub const fn is_error(&self) -> bool {
+        matches!(self, StreamItem::Error(_))
+    }
+
+    pub const fn is_value(&self) -> bool {
+        matches!(self, StreamItem::Value(_))
     }
 
     pub fn map<U, F>(self, f: F) -> StreamItem<U>
@@ -96,13 +113,10 @@ impl<T> StreamItem<T> {
         }
     }
 
-    pub fn and_then<U, F>(self, f: F) -> StreamItem<U>
-    where
-        F: FnOnce(T) -> StreamItem<U>,
-    {
+    pub fn ok(self) -> Option<T> {
         match self {
-            StreamItem::Value(v) => f(v),
-            StreamItem::Error(e) => StreamItem::Error(e),
+            StreamItem::Value(v) => Some(v),
+            StreamItem::Error(_) => None,
         }
     }
 
@@ -115,16 +129,6 @@ impl<T> StreamItem<T> {
             StreamItem::Error(e) => {
                 panic!("called `StreamItem::unwrap()` on an `Error` value: {:?}", e)
             }
-        }
-    }
-
-    pub fn expect(self, msg: &str) -> T
-    where
-        FluxionError: core::fmt::Debug,
-    {
-        match self {
-            StreamItem::Value(v) => v,
-            StreamItem::Error(e) => panic!("{}: {:?}", msg, e),
         }
     }
 }

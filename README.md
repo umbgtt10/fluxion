@@ -15,7 +15,7 @@
 
 Fluxion-rx is a 100% Rust-idiomatic reactive streams library with temporal ordering guarantees, supporting **5 async runtimes** (Tokio, smol, async-std, WASM, Embassy) through a unified API. It emphasizes correctness and reliability, backed by 990+ comprehensive tests, a 10.8:1 test-to-code ratio, zero warnings, zero unwraps, and no unsafe code. The library includes comprehensive performance benchmarks, is published on crates.io, and demonstrates production-quality Rust engineering.
 
-**📊 [See why Fluxion sets new standards for quality →](PITCH.md)**
+**📊 [See why Fluxion sets new standards for quality →](docs/history/PITCH.md)**
 
 ## Table of Contents
 - [Features](#features)
@@ -39,13 +39,13 @@ Fluxion-rx is a 100% Rust-idiomatic reactive streams library with temporal order
 
 ### 📋 Independent Code Reviews
 
-- **[CHATGPT](assessments/ASSESSMENT_CHATGPT.md)**
-- **[GEMINI](assessments/ASSESSMENT_GEMINI.md)**
-- **[CLAUDE](assessments/ASSESSMENT_CLAUDE.md)**
+- **[CHATGPT](docs/history/assessments/ASSESSMENT_CHATGPT.md)**
+- **[GEMINI](docs/history/assessments/ASSESSMENT_GEMINI.md)**
+- **[CLAUDE](docs/history/assessments/ASSESSMENT_CLAUDE.md)**
 
 ### 📋 Other Assesssments
 
-- **[Ordering](assessments/ORDERED-MERGE-VS-SELECT-ALL-PERFORMANCE-COMPARISON.md)**
+- **[Ordering](docs/history/assessments/ORDERED-MERGE-VS-SELECT-ALL-PERFORMANCE-COMPARISON.md)**
 
 ### 📋 Benchmarks
 
@@ -87,26 +87,28 @@ fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime
 - ✅ **Cross-platform**: Same code works on native, WASM, and embedded (Embassy)
 - ✅ **Flexible choice**: Tokio, smol, async-std, WASM runtime, or Embassy for `no_std`
 
-**Note:** Embassy requires `no_std` + `alloc` and manual timer trait implementation. See [fluxion-stream-time README](fluxion-stream-time/README.md) for details.
+**Note:** Embassy requires `no_std` + `alloc` and manual timer trait implementation. See [the time module's guide](docs/modules/time.md) for details.
 
 ### Basic Usage
 
 ```rust
+use anyhow::Result;
 use async_channel::unbounded;
-use fluxion_core::HasTimestamp;
-use fluxion_stream::prelude::*;
-use fluxion_test_utils::{unwrap_stream, Sequenced};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
+use fluxion_test_utils::sequenced::Sequenced;
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
-#[tokio::test]
-async fn test_take_latest_when_int_bool() -> anyhow::Result<()> {
-    // Define enum to hold int and bool types
-    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-    enum Value {
-        Int(i32),
-        Bool(bool),
-    }
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Value {
+    Int(i32),
+    Bool(bool),
+}
 
-    // Create int stream and bool trigger stream
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
+    // Arrange
     let (tx_int, rx_int) = unbounded::<Sequenced<Value>>();
     let (tx_trigger, rx_trigger) = unbounded::<Sequenced<Value>>();
 
@@ -115,35 +117,35 @@ async fn test_take_latest_when_int_bool() -> anyhow::Result<()> {
 
     let mut pipeline = int_stream.take_latest_when(trigger_stream, |_| true);
 
-    // Send int values first - they will be buffered
-    // Use realistic nanosecond timestamps
-    tx_int.try_send(Sequenced::with_timestamp(Value::Int(10), 1))?; // 1 sec
-    tx_int.try_send(Sequenced::with_timestamp(Value::Int(20), 2))?; // 2 sec
-    tx_int.try_send(Sequenced::with_timestamp(Value::Int(30), 3))?; // 3 sec
+    // Act
+    tx_int.try_send(Sequenced::with_timestamp(Value::Int(10), 1))?;
+    tx_int.try_send(Sequenced::with_timestamp(Value::Int(20), 2))?;
+    tx_int.try_send(Sequenced::with_timestamp(Value::Int(30), 3))?;
+    tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 4))?;
 
-    // Trigger with bool - should emit latest int value (30) with trigger's sequence
-    tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 4))?; // 4 sec
-
-    let result1 = unwrap_stream(&mut pipeline, 500).await.unwrap();
-    assert!(matches!(&result1.value, Value::Int(30)));
+    // Assert
+    let result1 = pipeline.unwrap_next(500).await.unwrap();
+    assert!(matches!(result1.value(), Value::Int(30)));
     assert_eq!(result1.timestamp(), 4);
 
-    // After first trigger, send more int values
-    tx_int.try_send(Sequenced::with_timestamp(Value::Int(40), 5))?; // 5 sec
+    // Act
+    tx_int.try_send(Sequenced::with_timestamp(Value::Int(40), 5))?;
+    tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 6))?;
 
-    // Need another trigger to emit the buffered value
-    tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 6))?; // 6 sec
-
-    let result2 = unwrap_stream(&mut pipeline, 500).await.unwrap();
-    assert!(matches!(&result2.value, Value::Int(40)));
+    // Assert
+    let result2 = pipeline.unwrap_next(500).await.unwrap();
+    assert!(matches!(result2.value(), Value::Int(40)));
     assert_eq!(result2.timestamp(), 6);
-    // Send another int and trigger
-    tx_int.try_send(Sequenced::with_timestamp(Value::Int(50), 7))?; // 7 sec
-    tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 8))?; // 8 sec
 
-    let result3 = unwrap_stream(&mut pipeline, 500).await.unwrap();
-    assert!(matches!(&result3.value, Value::Int(50)));
+    // Act
+    tx_int.try_send(Sequenced::with_timestamp(Value::Int(50), 7))?;
+    tx_trigger.try_send(Sequenced::with_timestamp(Value::Bool(true), 8))?;
+
+    // Assert
+    let result3 = pipeline.unwrap_next(500).await.unwrap();
+    assert!(matches!(result3.value(), Value::Int(50)));
     assert_eq!(result3.timestamp(), 8);
+
     Ok(())
 }
 ```
@@ -164,55 +166,55 @@ anyhow = "1.0.100"
 **Example: `combine_latest -> filter_ordered` - Sampling on Trigger Events**
 
 ```rust
+use anyhow::Result;
 use async_channel::unbounded;
-use fluxion_core::Timestamped;
-use fluxion_stream::prelude::*;
-use fluxion_test_utils::{unwrap_stream, Sequenced};
+use fluxion_core::timestamped::Timestamped;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_test_utils::sequenced::Sequenced;
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
-#[tokio::test]
-async fn test_combine_latest_int_string_filter_order() -> anyhow::Result<()> {
-    // Define enum to hold both int and string types
-    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-    enum Value {
-        Int(i32),
-        Str(String),
-    }
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Value {
+    Int(i32),
+    Str(String),
+}
 
-    // Create two input streams
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
+    // Arrange
     let (tx_int, rx_int) = unbounded::<Sequenced<Value>>();
     let (tx_str, rx_str) = unbounded::<Sequenced<Value>>();
 
     let int_stream = rx_int.into_fluxion_stream();
     let str_stream = rx_str.into_fluxion_stream();
 
-    // Chain: combine_latest -> filter
     let mut pipeline = int_stream
         .combine_latest(vec![str_stream], |_| true)
-        .filter_ordered(|combined| {
-            // Keep only if first value (int) is > 50
-            matches!(combined.values()[0], Value::Int(x) if x > 50)
-        });
+        .filter_ordered(|combined| matches!(combined.values()[0], Value::Int(x) if x > 50));
 
-    // Send initial values
+    // Act
     tx_str.try_send(Sequenced::with_timestamp(Value::Str("initial".into()), 1))?;
     tx_int.try_send(Sequenced::with_timestamp(Value::Int(30), 2))?;
-    tx_int.try_send(Sequenced::with_timestamp(Value::Int(60), 3))?; // Passes filter (60 > 50)
+    tx_int.try_send(Sequenced::with_timestamp(Value::Int(60), 3))?;
     tx_str.try_send(Sequenced::with_timestamp(Value::Str("updated".into()), 4))?;
-    tx_int.try_send(Sequenced::with_timestamp(Value::Int(75), 5))?; // Passes filter (75 > 50)
-                                                                    // Results: seq 3 (Int 60), seq 4 (Int 60 + Str updated), seq 5 (Int 75)
-    let result1 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    tx_int.try_send(Sequenced::with_timestamp(Value::Int(75), 5))?;
+
+    // Assert
+    let result1 = pipeline.unwrap_next(500).await.unwrap();
     let state1 = result1.into_inner();
     let combined1 = state1.values();
     assert!(matches!(combined1[0], Value::Int(60)));
     assert!(matches!(combined1[1], Value::Str(ref s) if s == "initial"));
 
-    let result2 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    let result2 = pipeline.unwrap_next(500).await.unwrap();
     let state2 = result2.into_inner();
     let combined2 = state2.values();
     assert!(matches!(combined2[0], Value::Int(60)));
     assert!(matches!(combined2[1], Value::Str(ref s) if s == "updated"));
 
-    let result3 = unwrap_stream(&mut pipeline, 500).await.unwrap();
+    let result3 = pipeline.unwrap_next(500).await.unwrap();
     let state3 = result3.into_inner();
     let combined3 = state3.values();
     assert!(matches!(combined3[0], Value::Int(75)));
@@ -238,28 +240,29 @@ anyhow = "1.0.100"
 **Example: Event Sourcing with Repository Pattern**
 
 ```rust
-use fluxion_stream::MergedStream;
-use fluxion_test_utils::{test_channel, unwrap_stream, Sequenced};
+use anyhow::Result;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
+use fluxion_test_utils::helpers::test_channel;
+use fluxion_test_utils::sequenced::Sequenced;
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
-#[tokio::test]
-async fn test_merge_with_repository_pattern() -> anyhow::Result<()> {
-    // Define domain events
-    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-    enum Event {
-        UserCreated { id: u32, name: String },
-        OrderPlaced { user_id: u32, amount: u32 },
-        PaymentReceived { user_id: u32, amount: u32 },
-    }
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Event {
+    UserCreated { id: u32, name: String },
+    OrderPlaced { user_id: u32, amount: u32 },
+    PaymentReceived { user_id: u32, amount: u32 },
+}
 
-    // Repository state tracking users and orders
-    #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
-    struct Repository {
-        total_users: u32,
-        total_orders: u32,
-        total_revenue: u32,
-    }
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
+struct Repository {
+    total_users: u32,
+    total_orders: u32,
+    total_revenue: u32,
+}
 
-    // Create event streams
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
+    // Arrange
     let (tx_users, user_stream) = test_channel::<Sequenced<Event>>();
     let (tx_orders, order_stream) = test_channel::<Sequenced<Event>>();
     let (tx_payments, payment_stream) = test_channel::<Sequenced<Event>>();
@@ -300,55 +303,50 @@ async fn test_merge_with_repository_pattern() -> anyhow::Result<()> {
         5,
     );
 
-    // Merge all event streams into a single repository state
-    let mut repository_stream = MergedStream::seed::<Sequenced<Repository>>(Repository {
-        total_users: 0,
-        total_orders: 0,
-        total_revenue: 0,
-    })
-    .merge_with(user_stream, |event: Event, repo: &mut Repository| {
-        if let Event::UserCreated { .. } = event {
-            repo.total_users += 1;
-        }
-        repo.clone()
-    })
-    .merge_with(order_stream, |event: Event, repo: &mut Repository| {
-        if let Event::OrderPlaced { .. } = event {
-            repo.total_orders += 1;
-        }
-        repo.clone()
-    })
-    .merge_with(payment_stream, |event: Event, repo: &mut Repository| {
-        if let Event::PaymentReceived { amount, .. } = event {
-            repo.total_revenue += amount;
-        }
-        repo.clone()
-    });
+    let mut repository_stream = MergedStream::seed::<Sequenced<Repository>>(Repository::default())
+        .merge_with(user_stream, |event: Event, repo: &mut Repository| {
+            if let Event::UserCreated { .. } = event {
+                repo.total_users += 1;
+            }
+            repo.clone()
+        })
+        .merge_with(order_stream, |event: Event, repo: &mut Repository| {
+            if let Event::OrderPlaced { .. } = event {
+                repo.total_orders += 1;
+            }
+            repo.clone()
+        })
+        .merge_with(payment_stream, |event: Event, repo: &mut Repository| {
+            if let Event::PaymentReceived { amount, .. } = event {
+                repo.total_revenue += amount;
+            }
+            repo.clone()
+        });
 
-    // Emit events in temporal order
+    // Act
     tx_users.unbounded_send(user_created1)?;
     tx_users.unbounded_send(user_created2)?;
     tx_orders.unbounded_send(order_placed1)?;
     tx_payments.unbounded_send(payment_received1)?;
     tx_orders.unbounded_send(order_placed2)?;
 
-    // Verify repository state updates
-    let state1 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state1.value.total_users, 1);
-    assert_eq!(state1.value.total_orders, 0);
-    assert_eq!(state1.value.total_revenue, 0);
+    // Assert
+    let state1 = repository_stream.unwrap_next(500).await.unwrap();
+    assert_eq!(state1.value().total_users, 1);
+    assert_eq!(state1.value().total_orders, 0);
+    assert_eq!(state1.value().total_revenue, 0);
 
-    let state2 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state2.value.total_users, 2);
+    let state2 = repository_stream.unwrap_next(500).await.unwrap();
+    assert_eq!(state2.value().total_users, 2);
 
-    let state3 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state3.value.total_orders, 1);
+    let state3 = repository_stream.unwrap_next(500).await.unwrap();
+    assert_eq!(state3.value().total_orders, 1);
 
-    let state4 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state4.value.total_revenue, 100);
+    let state4 = repository_stream.unwrap_next(500).await.unwrap();
+    assert_eq!(state4.value().total_revenue, 100);
 
-    let state5 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state5.value.total_orders, 2);
+    let state5 = repository_stream.unwrap_next(500).await.unwrap();
+    assert_eq!(state5.value().total_orders, 2);
 
     Ok(())
 }
@@ -390,44 +388,42 @@ async fn test_merge_with_repository_pattern() -> anyhow::Result<()> {
 **Dependencies:**
 ```toml
 [dependencies]
-fluxion-exec = "0.8.0"
+fluxion-rx = "0.8.0"
 tokio = { version = "1.49.0", features = ["full"] }
+anyhow = "1.0.100"
 tokio-stream = "0.1.18"
 ```
 
 **Example:**
 ```rust
-use fluxion_core::CancellationToken;
-use fluxion_exec::subscribe::SubscribeExt;
+use anyhow::Result;
+use fluxion_core::cancellation_token::CancellationToken;
+use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::Arc;
 use tokio::spawn;
 use tokio_stream::StreamExt as _;
 
-/// Example test demonstrating subscribe usage
-#[tokio::test]
-async fn test_subscribe_example() -> anyhow::Result<()> {
-    // Define a simple data type
-    #[derive(Debug, Clone, PartialEq, Eq)]
-    struct Item {
-        id: u32,
-        value: String,
-    }
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Item {
+    id: u32,
+    value: String,
+}
 
-    #[derive(Debug, thiserror::Error)]
-    #[error("Test error: {0}")]
-    struct TestError(String);
+#[derive(Debug, thiserror::Error)]
+#[error("Test error: {0}")]
+struct TestError(String);
 
-    // Step 1: Create a stream
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
+    // Arrange
     let (tx, rx) = unbounded::<Item>();
     let stream = rx;
 
-    // Step 2: Create a shared results container
     let results = Arc::new(FutureMutex::new(Vec::new()));
     let (notify_tx, mut notify_rx) = unbounded();
 
-    // Step 3: Define the async processing function
     let process_func = {
         let results = results.clone();
         let notify_tx = notify_tx.clone();
@@ -435,15 +431,13 @@ async fn test_subscribe_example() -> anyhow::Result<()> {
             let results = results.clone();
             let notify_tx = notify_tx.clone();
             async move {
-                // Process the item (in this example, just store it)
                 results.lock().await.push(item);
-                let _ = notify_tx.unbounded_send(()); // Signal completion
+                let _ = notify_tx.unbounded_send(());
                 Ok::<(), TestError>(())
             }
         }
     };
 
-    // Step 4: Subscribe to the stream
     let task = spawn(async move {
         stream
             .subscribe(process_func, |_| {}, None)
@@ -451,7 +445,6 @@ async fn test_subscribe_example() -> anyhow::Result<()> {
             .expect("subscribe should succeed");
     });
 
-    // Step 5: Publish items and assert results
     let item1 = Item {
         id: 1,
         value: "Alice".to_string(),
@@ -465,20 +458,27 @@ async fn test_subscribe_example() -> anyhow::Result<()> {
         value: "Charlie".to_string(),
     };
 
-    // Act & Assert
+    // Act
     tx.unbounded_send(item1.clone())?;
     notify_rx.next().await.unwrap();
+
+    // Assert
     assert_eq!(*results.lock().await, vec![item1.clone()]);
 
+    // Act
     tx.unbounded_send(item2.clone())?;
     notify_rx.next().await.unwrap();
+
+    // Assert
     assert_eq!(*results.lock().await, vec![item1.clone(), item2.clone()]);
 
+    // Act
     tx.unbounded_send(item3.clone())?;
     notify_rx.next().await.unwrap();
+
+    // Assert
     assert_eq!(*results.lock().await, vec![item1, item2, item3]);
 
-    // Clean up
     drop(tx);
     task.await.unwrap();
 
@@ -492,29 +492,36 @@ async fn test_subscribe_example() -> anyhow::Result<()> {
 **Dependencies:**
 ```toml
 [dependencies]
-fluxion-exec = "0.8.0"
+fluxion-rx = "0.8.0"
 tokio = { version = "1.49.0", features = ["full"] }
+anyhow = "1.0.100"
 tokio-stream = "0.1.18"
 ```
 
 **Example:**
 ```rust
-use fluxion_core::CancellationToken;
-use fluxion_exec::subscribe_latest::SubscribeLatestExt;
+use anyhow::Result;
+use fluxion_core::cancellation_token::CancellationToken;
+use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::Arc;
 use tokio::spawn;
 use tokio_stream::StreamExt as _;
 
-/// Example demonstrating subscribe_latest with automatic substitution
-#[tokio::test]
-async fn test_subscribe_latest_example() -> anyhow::Result<()> {
-    #[derive(Debug, thiserror::Error)]
-    #[error("Error")]
-    struct Err;
+#[derive(Debug, thiserror::Error)]
+#[error("Error")]
+struct Err;
 
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
+    // Arrange
     let (tx, rx) = unbounded::<u32>();
+    let (pulled_tx, mut pulled_rx) = unbounded::<()>();
+    let rx = rx.map(move |id| {
+        pulled_tx.unbounded_send(()).ok();
+        id
+    });
     let completed = Arc::new(FutureMutex::new(Vec::new()));
     let (notify_tx, mut notify_rx) = unbounded();
     let (gate_tx, gate_rx) = unbounded::<()>();
@@ -549,17 +556,21 @@ async fn test_subscribe_latest_example() -> anyhow::Result<()> {
         rx.subscribe_latest(process, |_| {}, None).await.unwrap();
     });
 
+    // Act
     tx.unbounded_send(1)?;
     start_rx.next().await.unwrap();
     for i in 2..=5 {
         tx.unbounded_send(i)?;
     }
+    for _ in 1..=5 {
+        pulled_rx.next().await.unwrap();
+    }
     gate_tx.unbounded_send(())?;
     notify_rx.next().await.unwrap();
     notify_rx.next().await.unwrap();
 
-    let result = completed.lock().await;
-    assert_eq!(*result, vec![1, 5]);
+    // Assert
+    assert_eq!(*completed.lock().await, vec![1, 5]);
 
     Ok(())
 }
@@ -574,15 +585,19 @@ async fn test_subscribe_latest_example() -> anyhow::Result<()> {
 - **[Error Handling Guide](docs/ERROR-HANDLING.md)** - Comprehensive guide to error propagation and recovery strategies
 - **[Future Architecture](docs/FUTURE_ARCHITECTURE.md)** - Complete runtime abstraction vision and migration path
 
-### 📦 Crate Documentation
+### 📦 Module and Crate Documentation
 
-- **[fluxion-rx](fluxion/README.md)** - Main convenience crate (re-exports all operators)
-- **[fluxion-stream](fluxion-stream/README.md)** - Stream operators and composition patterns
-- **[fluxion-stream-time](fluxion-stream-time/README.md)** - Time-based operators (delay, debounce, throttle, sample, timeout)
-- **[fluxion-runtime](fluxion-runtime/README.md)** - Runtime abstraction for multi-platform support (Tokio, smol, WASM, Embassy)
-- **[fluxion-exec](fluxion-exec/README.md)** - Async execution and subscription utilities
+`fluxion-rx`, by module:
+
+- **[`fluxion_rx::stream`](docs/modules/stream.md)** - Stream operators and composition patterns
+- **[`fluxion_rx::time`](docs/modules/time.md)** - Time-based operators (delay, debounce, throttle, sample, timeout)
+- **[`fluxion_rx::runtime`](docs/modules/runtime.md)** - Runtime abstraction for multi-platform support (Tokio, smol, async-std, WASM, Embassy) and `FluxionTask`
+- **[`fluxion_rx::exec`](docs/modules/exec.md)** - Async execution and subscription utilities
+- **[`fluxion_rx::ordered_merge`](docs/modules/ordered_merge.md)** - Generic ordered merging
+
+The other crates:
+
 - **[fluxion-core](fluxion-core/README.md)** - Core traits, types, and utilities
-- **[fluxion-ordered-merge](fluxion-ordered-merge/README.md)** - Generic ordered merging
 - **[fluxion-test-utils](fluxion-test-utils/README.md)** - Testing helpers and fixtures
 
 ### 💡 Complete Examples
@@ -669,10 +684,10 @@ Generate and browse full API documentation:
 cargo doc --no-deps --open
 ```
 
-Or for specific crates:
+Or for one crate:
 ```bash
-cargo doc --package fluxion-stream --open
-cargo doc --package fluxion-exec --open
+cargo doc --package fluxion-rx --open
+cargo doc --package fluxion-core --open
 ```
 
 ## Development
@@ -685,28 +700,27 @@ cargo doc --package fluxion-exec --open
 ### Building
 
 ```bash
-# Run CI checks locally (PowerShell)
-.\.ci\ci.ps1
+# The gates CI runs, on any OS
+just stage1   # formatting, lints, builds and every test, under every runtime
+just stage2   # the house tools, cargo-shear and cargo-deny
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the tools each stage needs.
 
 ### Workspace Structure
 
-This repository is organized as a Cargo workspace with the following crates:
+This repository is a Cargo workspace of three crates, and the gates' own `xtask`:
 
-- **[fluxion-rx](fluxion/README.md)** - Main convenience crate (re-exports from other crates)
-- **[fluxion-stream](fluxion-stream/README.md)** - Stream operators and combinators
-- **[fluxion-stream-time](fluxion-stream-time/README.md)** - Time-based operators (delay, debounce, throttle, sample, timeout)
-- **[fluxion-exec](fluxion-exec/README.md)** - Execution utilities and subscriptions
-- **[fluxion-core](fluxion-core/README.md)** - Core traits, types, and utilities
-- **[fluxion-ordered-merge](fluxion-ordered-merge/README.md)** - Generic ordered merging implementation
+- **[fluxion-rx](fluxion/README.md)** - The library: the `stream`, `time`, `exec`, `runtime` and `ordered_merge` modules
+- **[fluxion-core](fluxion-core/README.md)** - Core traits, types, and utilities, with no runtime
 - **[fluxion-test-utils](fluxion-test-utils/README.md)** - Test helpers and fixtures
 
-See individual crate READMEs for detailed documentation.
+See [the module guides](docs/modules/) for each module's documentation.
 
 ### Development Notes
 
 - All clippy, formatting, and documentation warnings are treated as errors in CI
-- Use `.ci/coverage.ps1` to collect code coverage locally (requires `cargo-llvm-cov`)
+- Use `just coverage` to collect code coverage locally (requires `cargo-llvm-cov`)
 - See [ROADMAP.md](ROADMAP.md) for planned features and release schedule
 
 ## Project Status

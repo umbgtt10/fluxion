@@ -1,0 +1,7 @@
+{
+  "offences": {
+    "src/stream/combine_latest/intermediate_state.rs\u001fconstructor-injection\u001fIntermediateState::insert": 1,
+    "src/stream/combine_latest/intermediate_state.rs\u001finjected-dependencies\u001fIntermediateState::insert": 1,
+    "src/stream/combine_latest/intermediate_state.rs\u001finjected-dependencies\u001fIntermediateState::new": 1
+  }
+}

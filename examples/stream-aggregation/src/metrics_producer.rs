@@ -1,12 +1,13 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Metrics data producer - simulates Queue 2
 
 use crate::domain::MetricData;
 use async_channel::Sender;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use tokio::select;
 use tokio::task::JoinHandle;
 use tokio::time::{interval, Duration};

@@ -8,10 +8,10 @@ The main entry point for Fluxion, providing a unified API that re-exports all st
 
 `fluxion-rx` is the convenience crate that brings together all Fluxion components:
 
-- **Stream operators** from [`fluxion-stream`](../fluxion-stream)
+- **Stream operators** in [`fluxion_rx::stream`](../docs/modules/stream.md)
 - **Core traits and types** from [`fluxion-core`](../fluxion-core)
-- **Async execution** from [`fluxion-exec`](../fluxion-exec)
-- **Stream merging** from [`fluxion-ordered-merge`](../fluxion-ordered-merge)
+- **Async execution** in [`fluxion_rx::exec`](../docs/modules/exec.md)
+- **Stream merging** in [`fluxion_rx::ordered_merge`](../docs/modules/ordered_merge.md)
 
 It serves as a **container crate** with no implementation code of its own - all functionality is delegated to specialized crates. This design keeps the codebase modular while providing a single, convenient import point.
 
@@ -42,9 +42,10 @@ This solves a fundamental conflict:
 ### Basic Usage
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use futures::channel::mpsc;
-use fluxion_test_utils::Sequenced;
+use fluxion_test_utils::sequenced::Sequenced;
 
 #[tokio::main]
 async fn main() {
@@ -65,9 +66,10 @@ async fn main() {
 Or use `into_fluxion_stream` to transform the channel type:
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use futures::channel::mpsc;
-use fluxion_test_utils::Sequenced;
+use fluxion_test_utils::sequenced::Sequenced;
 
 #[tokio::main]
 async fn main() {
@@ -88,7 +90,9 @@ async fn main() {
 When combining multiple channel types, use `into_fluxion_stream` to map them to a common type:
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use futures::channel::mpsc;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -121,7 +125,7 @@ async fn main() {
 
 ## Stream Operators
 
-For detailed information about stream operators, see the [`fluxion-stream` README](../fluxion-stream/README.md).
+For detailed information about stream operators, see [the stream module's guide](../docs/modules/stream.md).
 
 Quick reference:
 
@@ -147,12 +151,15 @@ For comprehensive operator documentation, see:
 
 ## Async Execution
 
-For async processing patterns like `subscribe` and `subscribe_latest`, see the [`fluxion-exec` README](../fluxion-exec/README.md).
+For async processing patterns like `subscribe` and `subscribe_latest`, see [the exec module's guide](../docs/modules/exec.md).
 
 ## Complete Example
 
 ```rust
-use fluxion_rx::FluxionStream;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 use futures::StreamExt;
 use futures::channel::mpsc;
 
@@ -187,22 +194,24 @@ async fn main() {
 ## Documentation
 
 - [Main Project README](../README.md) - Overview and getting started
-- [fluxion-stream README](../fluxion-stream/README.md) - All stream operators
-- [fluxion-exec README](../fluxion-exec/README.md) - Async execution patterns
+- [The stream module's guide](../docs/modules/stream.md) - All stream operators
+- [The exec module's guide](../docs/modules/exec.md) - Async execution patterns
 - [Error Handling Guide](../docs/ERROR-HANDLING.md) - Error propagation patterns
 - [Operator Summary](../docs/FLUXION_OPERATOR_SUMMARY.md) - Quick reference
 
 ## Architecture
 
-The Fluxion project is organized into focused crates:
+The Fluxion project is three crates:
 
 ```
-fluxion-rx          ← You are here (convenience re-exports)
-├── fluxion-core           (traits, types, error handling)
-├── fluxion-stream         (all stream operators)
-├── fluxion-exec           (async execution utilities)
-├── fluxion-ordered-merge  (ordered stream merging)
-└── fluxion-test-utils     (testing utilities)
+fluxion-rx          ← You are here (the library)
+├── stream                 (all stream operators)
+├── time                   (time-based operators)
+├── exec                   (async execution utilities)
+├── runtime                (the runtime abstraction, FluxionTask)
+└── ordered_merge          (ordered stream merging)
+fluxion-core        (traits, types, error handling; no runtime)
+fluxion-test-utils  (testing utilities)
 ```
 
 ## License

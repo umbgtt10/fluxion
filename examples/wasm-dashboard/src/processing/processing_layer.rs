@@ -1,11 +1,12 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use super::{CombinedStream, ResultStreams, StreamProvider, WasmStream};
 use crate::source::{SensorValue, SourceLayer};
-use fluxion_stream::share::SharedBoxStream;
-use fluxion_stream_time::WasmTimestamped;
+use fluxion_rx::stream::share::fluxion_shared::SharedBoxStream;
+use fluxion_rx::time::wasm_timestamped::WasmTimestamped;
 
 pub struct ProcessingLayer<'a> {
     source: &'a SourceLayer,

@@ -20,12 +20,12 @@ Shared test utilities and fixtures used across the fluxion workspace. This crate
 | `Sequenced::new(value)` | Auto-assigned sequence number | Quick test values |
 | `Sequenced::with_timestamp(value, ts)` | Explicit timestamp | Control ordering precisely |
 | `test_channel()` | Create test channel | Simplified test setup |
-| `unwrap_stream()` | Extract values from StreamItem | Clean test assertions |
-| `assert_no_element_emitted()` | Verify stream silence | Timeout testing |
+| `TestStreamExt::unwrap_next()` | Next item, within a timeout | Clean test assertions |
+| `TestStreamExt::assert_no_element_emitted()` | Verify stream silence | Timeout testing |
 
 ## Why Sequenced<T>?
 
-Unlike `InstantTimestamped<T>` in `fluxion-stream-time` (which uses real monotonic time), `Sequenced<T>` provides:
+Unlike `InstantTimestamped<T>` in `fluxion_rx::time` (which uses real monotonic time), `Sequenced<T>` provides:
 
 - ✅ **Deterministic behavior**: Tests always produce same results
 - ✅ **No time dependencies**: No `tokio::time::sleep()` needed
@@ -40,8 +40,8 @@ Perfect for unit tests, integration tests, and CI environments.
 ### Basic Sequencing
 
 ```rust
-use fluxion_test_utils::Sequenced;
-use fluxion_stream::{FluxionStream, IntoFluxionStream};
+use fluxion_test_utils::sequenced::Sequenced;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 
 #[tokio::test]
 async fn example() {
@@ -60,42 +60,44 @@ async fn example() {
 ### Using Test Fixtures
 
 ```rust
-use fluxion_test_utils::test_data::{person_alice, person_bob, animal_cat};
+use fluxion_test_utils::test_data::TestData;
 
 #[test]
 fn test_with_fixtures() {
-    let alice = person_alice(); // Person { id: 1, name: "Alice" }
-    let bob = person_bob();     // Person { id: 2, name: "Bob" }
-    let cat = animal_cat();     // Animal { id: 1, species: "Cat" }
+    let alice = TestData::person_alice(); // Person { name: "Alice", age: 25 }
+    let bob = TestData::person_bob();     // Person { name: "Bob", age: 30 }
+    let cat = TestData::animal_cat();     // Animal { species: "Cat", legs: 4 }
 
-    assert_eq!(alice.name, "Alice");
+    assert!(matches!(alice, TestData::Person(ref p) if p.name == "Alice"));
 }
 ```
 
 ### Helper Functions
 
 ```rust
-use fluxion_test_utils::{test_channel, unwrap_stream};
-use fluxion_stream::FluxionStream;
+use fluxion_test_utils::helpers::{test_channel, unwrap_value};
+use fluxion_test_utils::test_stream_ext::TestStreamExt;
+use fluxion_test_utils::sequenced::Sequenced;
 
 #[tokio::test]
 async fn test_with_helpers() {
     // Simplified channel creation
-    let (tx, stream) = test_channel::<Sequenced<i32>>();
+    let (tx, mut stream) = test_channel::<Sequenced<i32>>();
 
-    tx.send(Sequenced::new(42)).unwrap();
+    tx.unbounded_send(Sequenced::new(42)).unwrap();
 
     // Extract values easily
-    let values = unwrap_stream(stream, 1).await;
-    assert_eq!(values, vec![42]);
+    let item = unwrap_value(Some(stream.unwrap_next(500).await));
+    assert_eq!(*item.value(), 42);
 }
 ```
 
 ### Error Injection Testing
 
 ```rust
-use fluxion_test_utils::ErrorInjectingStream;
-use fluxion_core::{StreamItem, FluxionError};
+use fluxion_test_utils::error_injecting_stream::ErrorInjectingStream;
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::stream_item::StreamItem;
 use futures::stream;
 
 #[tokio::test]
@@ -155,24 +157,34 @@ Pre-defined test data available in `test_data` module:
 
 ```rust
 // People
-person_alice()  // Person { id: 1, name: "Alice" }
-person_bob()    // Person { id: 2, name: "Bob" }
-person_carol()  // Person { id: 3, name: "Carol" }
+TestData::person_alice()    // Person { name: "Alice", age: 25 }
+TestData::person_bob()      // Person { name: "Bob", age: 30 }
+TestData::person_charlie()  // Person { name: "Charlie", age: 35 }
+TestData::person_dave()     // Person { name: "Dave", age: 28 }
+TestData::person_diane()    // Person { name: "Diane", age: 40 }
 
 // Animals
-animal_cat()    // Animal { id: 1, species: "Cat" }
-animal_dog()    // Animal { id: 2, species: "Dog" }
+TestData::animal_ant()      // Animal { species: "Ant", legs: 6 }
+TestData::animal_bird()     // Animal { species: "Bird", legs: 2 }
+TestData::animal_cat()      // Animal { species: "Cat", legs: 4 }
+TestData::animal_dog()      // Animal { species: "Dog", legs: 4 }
+TestData::animal_spider()   // Animal { species: "Spider", legs: 8 }
 
 // Plants
-plant_rose()    // Plant { id: 1, name: "Rose" }
-plant_tulip()   // Plant { id: 2, name: "Tulip" }
+TestData::plant_fern()      // Plant { species: "Fern", height: 150 }
+TestData::plant_oak()       // Plant { species: "Oak", height: 1000 }
+TestData::plant_rose()      // Plant { species: "Rose", height: 15 }
+TestData::plant_sunflower() // Plant { species: "Sunflower", height: 180 }
+
+// Your own
+TestData::person(name, age), TestData::animal(species, legs), TestData::plant(species, height)
 ```
 
 ### Helper Functions
 
 ```rust
-// Create test channel with FluxionStream
-pub fn test_channel<T>() -> (UnboundedSender<T>, FluxionStream<...>);
+// Create a test channel: a sender and its stream of StreamItem values
+pub fn test_channel<T>() -> (UnboundedSender<T>, impl Stream<Item = StreamItem<T>>);
 
 // Extract values from stream
 pub async fn unwrap_stream<T>(stream: S, count: usize) -> Vec<T>;
@@ -195,9 +207,9 @@ cargo test --package fluxion-test-utils --all-features --all-targets
 
 ## See Also
 
-- **[fluxion-stream-time](../fluxion-stream-time/README.md)** - Time-based operators with `InstantTimestamped<T>`
+- **[`fluxion_rx::time`](../docs/modules/time.md)** - Time-based operators with `InstantTimestamped<T>`
 - **[Fluxion Documentation](../README.md)** - Main project documentation
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
+Licensed under the Apache License, Version 2.0. See [LICENSE](../LICENSE) for details.

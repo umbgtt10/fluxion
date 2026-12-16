@@ -1,11 +1,13 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Event aggregation logic
 
 use crate::domain::{AggregatedEvent, DataEvent};
-use fluxion_rx::prelude::*;
+use fluxion_core::timestamped::Timestamped;
+use fluxion_rx::stream::combined_state::CombinedState;
 
 /// Creates an aggregated event from combined stream state
 pub fn create_aggregated_event(combined: CombinedState<DataEvent, u64>) -> AggregatedEvent {

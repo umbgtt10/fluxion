@@ -1,12 +1,13 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! Final consumer - consumes aggregated events from Queue 4
 
 use crate::domain::AggregatedEvent;
 use async_channel::Receiver;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use tokio::select;
 use tokio::task::JoinHandle;
 

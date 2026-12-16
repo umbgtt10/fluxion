@@ -1,14 +1,16 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 use crate::processing::CombinedStream;
-use fluxion_core::{StreamItem, Timestamped};
-use fluxion_stream_time::DebounceExt;
-use fluxion_stream_time::DelayExt;
-use fluxion_stream_time::SampleExt;
-use fluxion_stream_time::ThrottleExt;
-use fluxion_stream_time::TimeoutExt;
+use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::delay::delay_ext::DelayExt;
+use fluxion_rx::time::sample::sample_ext::SampleExt;
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
+use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
 use futures::stream::Stream;
 use futures::StreamExt;
 use std::pin::Pin;

@@ -1,6 +1,7 @@
 // Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
 // Licensed under the Apache License, Version 2.0
 // http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
 
 //! # Fluxion
 //!
@@ -26,7 +27,7 @@
 //! ## Quick Start
 //!
 //! ```rust
-//! use fluxion_rx::prelude::*;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 //! use futures::StreamExt;
 //!
 //! #[tokio::main]
@@ -53,11 +54,11 @@
 //!
 //! ### Timestamped Trait
 //!
-//! All stream operators work with types implementing the [`Timestamped`] trait, which
+//! All stream operators work with types implementing the [`Timestamped`](fluxion_core::timestamped::Timestamped) trait, which
 //! provides temporal ordering:
 //!
 //! ```rust
-//! use fluxion_rx::Timestamped;
+//! use fluxion_core::timestamped::Timestamped;
 //!
 //! // Items must provide a timestamp
 //! fn process_timestamped<T: Timestamped>(item: T) {
@@ -76,39 +77,30 @@
 //! - **take_latest_when** - Sample on filter condition
 //! - **emit_when** - Gate stream emissions based on conditions
 //!
-//! See [`fluxion_stream`] for the complete list.
+//! See [`stream`] for the complete list.
 //!
 //! ## Workspace Structure
 //!
-//! - [`fluxion`](crate) - Main crate (this crate), re-exports core types
+//! - [`fluxion`](crate) - Main crate (this crate)
 //! - [`fluxion_core`] - Core traits and utilities
-//! - [`fluxion_stream`] - Stream operators and combinators
-//! - `fluxion_exec` - Async execution and subscription utilities
-// fluxion_error - Error types and handling
+//! - [`stream`] - Stream operators and combinators
+//! - [`time`] - Time-based operators
+//! - [`exec`] - Async execution and subscription utilities
+//! - [`runtime`] - The runtime abstraction
+//! - [`ordered_merge`] - A generic ordered merge
 
-pub use fluxion_core::into_stream::IntoStream;
-pub use fluxion_core::{HasTimestamp, Timestamped};
-pub use fluxion_exec;
-pub use fluxion_stream::{CombinedState, WithPrevious};
+#![cfg_attr(not(feature = "std"), no_std)]
+#![allow(clippy::multiple_crate_versions, clippy::doc_markdown)]
 
-/// Prelude module for convenient imports.
-///
-/// Import this module to bring the most commonly used Fluxion types into scope:
-///
-/// ```rust
-/// use fluxion_rx::prelude::*;
-///
-/// // Now you have access to:
-/// // - Extension traits via fluxion_stream::prelude
-/// // - Timestamped trait
-/// // - IntoStream trait
-/// // - CombinedState, WithPrevious
-/// ```
-///
-/// This is the recommended way to use Fluxion in most applications.
-pub mod prelude {
-    pub use fluxion_core::into_stream::IntoStream;
-    pub use fluxion_core::{HasTimestamp, Timestamped};
-    pub use fluxion_stream::prelude::*;
-    pub use fluxion_stream::{CombinedState, WithPrevious};
-}
+extern crate alloc;
+
+#[macro_use]
+pub mod logging;
+
+pub mod exec;
+pub mod ordered_merge;
+#[cfg(doctest)]
+pub mod readme;
+pub mod runtime;
+pub mod stream;
+pub mod time;
