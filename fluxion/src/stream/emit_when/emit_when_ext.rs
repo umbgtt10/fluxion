@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 use core::fmt::Debug;
 use core::pin::Pin;
 use fluxion_core::fluxion::Fluxion;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
@@ -20,7 +20,7 @@ use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
 use futures::{Stream, StreamExt};
 
-type SharedState<V, TS> = Arc<Mutex<Option<(V, TS)>>>;
+type SharedState<V, TS> = Arc<FluxionMutex<Option<(V, TS)>>>;
 
 pub trait EmitWhenExt<T>: Stream<Item = StreamItem<T>> + Sized
 where
@@ -63,8 +63,8 @@ where
         let streams: Vec<Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>>>>> =
             vec![Box::pin(self), Box::pin(filter_stream.into_stream())];
 
-        let source_value: SharedState<T::Inner, T::Timestamp> = Arc::new(Mutex::new(None));
-        let filter_value: SharedState<T::Inner, T::Timestamp> = Arc::new(Mutex::new(None));
+        let source_value: SharedState<T::Inner, T::Timestamp> = Arc::new(FluxionMutex::new(None));
+        let filter_value: SharedState<T::Inner, T::Timestamp> = Arc::new(FluxionMutex::new(None));
         let filter = Arc::new(filter);
 
         let combined_stream = IndexedOrderedMerge::new(streams).filter_map(move |(item, index)| {

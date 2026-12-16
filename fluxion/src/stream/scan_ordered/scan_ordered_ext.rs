@@ -6,7 +6,7 @@
 use alloc::sync::Arc;
 use core::fmt::Debug;
 use fluxion_core::fluxion::Fluxion;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
@@ -50,7 +50,7 @@ where
         Out::Timestamp: From<T::Timestamp> + Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
         F: FnMut(&mut Acc, &T::Inner) -> Out::Inner + MaybeSend + MaybeSync + 'static,
     {
-        let state = Arc::new(Mutex::new((initial, accumulator)));
+        let state = Arc::new(FluxionMutex::new((initial, accumulator)));
 
         let result = self.then(move |item| {
             let state = Arc::clone(&state);

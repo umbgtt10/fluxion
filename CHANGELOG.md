@@ -64,10 +64,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Person { name, age }`.
 - The crate guides moved to `docs/modules/`, one per module.
 - **Rust 1.100.1.** The pinned toolchain moves from 1.91.1 to 1.100.1; Embassy still builds on nightly.
-- **spin 0.12.** Without `std`, `fluxion_core::fluxion_mutex::Mutex` is spin 0.12's `Mutex`, and so is the Embassy
-  runtime's `Runtime::Mutex`; the API fluxion uses, `Mutex::new` and `lock`, is unchanged.
-- **parking_lot 0.13.** With `std`, `fluxion_core::fluxion_mutex::Mutex` is parking_lot 0.13's `Mutex`, and so is
-  the tokio, smol, async-std and WASM runtimes' `Runtime::Mutex`. parking_lot 0.13 needs Rust 1.95 or later.
+- **`FluxionMutex`.** `fluxion_core::fluxion_mutex::Mutex`, a re-export of parking_lot's `Mutex` with `std` and
+  spin's without, is a type of its own: `fluxion_core::fluxion_mutex::FluxionMutex`, over the same two, with `new`
+  and `lock`; the guard `lock` returns dereferences to the value.
+- **spin 0.12.** Without `std`, `FluxionMutex` holds spin 0.12's `Mutex`, and the Embassy runtime's
+  `Runtime::Mutex` is spin 0.12's.
+- **parking_lot 0.13.** With `std`, `FluxionMutex` holds parking_lot 0.13's `Mutex`, and the tokio, smol, async-std
+  and WASM runtimes' `Runtime::Mutex` is parking_lot 0.13's. parking_lot 0.13 needs Rust 1.95 or later.
 
 ### Removed
 - The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.

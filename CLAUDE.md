@@ -105,8 +105,8 @@ why and update it to the new specific value.
 ### No re-export shims
 
 No module whose purpose is to re-export (`pub use other::*`, a file of `pub use` lines only). Every `use` points to the
-module that defines the symbol. `fluxion-rx`'s facade and the operators' `mod.rs` re-exports predate this rule and go
-with the consolidation.
+module that defines the symbol. stern4rust's `module-registry` holds `lib.rs` and `mod.rs` to it; any other file of
+`pub use` lines is review's to catch, as `fluxion_mutex.rs` was in S7e9.
 
 ### No unsafe, no unwrap
 

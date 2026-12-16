@@ -12,7 +12,7 @@ use alloc::vec::Vec;
 use core::fmt::Debug;
 use core::pin::Pin;
 use fluxion_core::fluxion::Fluxion;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
@@ -64,7 +64,7 @@ where
         let streams: Vec<PinnedStream<TakeWhileItem<TItem, TFilter>>> =
             vec![Box::pin(source_stream), Box::pin(filter_stream)];
 
-        let state = Arc::new(Mutex::new((None::<TFilter::Inner>, false)));
+        let state = Arc::new(FluxionMutex::new((None::<TFilter::Inner>, false)));
 
         let combined_stream = IndexedOrderedMerge::new(streams).filter_map({
             let state = Arc::clone(&state);

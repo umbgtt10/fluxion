@@ -7,7 +7,7 @@ use alloc::boxed::Box;
 use alloc::sync::Arc;
 use core::fmt::Debug;
 use fluxion_core::fluxion::Fluxion;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
@@ -31,7 +31,7 @@ where
     T::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
 {
     fn distinct_until_changed(self) -> impl Stream<Item = StreamItem<T>> + MaybeSend + MaybeSync {
-        let last_value: Arc<Mutex<Option<T::Inner>>> = Arc::new(Mutex::new(None));
+        let last_value: Arc<FluxionMutex<Option<T::Inner>>> = Arc::new(FluxionMutex::new(None));
 
         let stream = self.filter_map(move |item| {
             let last_value = Arc::clone(&last_value);

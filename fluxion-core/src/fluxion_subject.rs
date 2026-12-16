@@ -42,7 +42,7 @@
 //! ```
 
 use crate::fluxion_error::FluxionError;
-use crate::fluxion_mutex::Mutex;
+use crate::fluxion_mutex::FluxionMutex;
 use crate::maybe_send::MaybeSend;
 use crate::maybe_send_stream::MaybeSendStream;
 use crate::maybe_sync::MaybeSync;
@@ -63,14 +63,14 @@ struct SubjectState<T> {
 type SubjectBoxStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>;
 
 pub struct FluxionSubject<T: Clone + MaybeSend + MaybeSync + 'static> {
-    state: Arc<Mutex<SubjectState<T>>>,
+    state: Arc<FluxionMutex<SubjectState<T>>>,
 }
 
 impl<T: Clone + MaybeSend + MaybeSync + 'static> FluxionSubject<T> {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            state: Arc::new(Mutex::new(SubjectState {
+            state: Arc::new(FluxionMutex::new(SubjectState {
                 closed: false,
                 senders: Vec::new(),
             })),

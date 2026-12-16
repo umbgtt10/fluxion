@@ -5,11 +5,10 @@
 
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::fluxion_subject::FluxionSubject;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::runtime::mutex_like::MutexLike;
 use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
 use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
@@ -67,8 +66,8 @@ async fn test_on_error_before_ordered_merge_handles_individual_stream_errors() -
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let stream1_errors = Arc::new(Mutex::new(0));
-    let stream2_errors = Arc::new(Mutex::new(0));
+    let stream1_errors = Arc::new(FluxionMutex::new(0));
+    let stream2_errors = Arc::new(FluxionMutex::new(0));
     let s1_errors_clone = stream1_errors.clone();
     let s2_errors_clone = stream2_errors.clone();
 
@@ -168,9 +167,9 @@ async fn test_on_error_chain_of_responsibility() -> Result<()> {
 async fn test_on_error_chain_of_responsibility_through_operators() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let network_errors = Arc::new(Mutex::new(0));
-    let validation_errors = Arc::new(Mutex::new(0));
-    let other_errors = Arc::new(Mutex::new(0));
+    let network_errors = Arc::new(FluxionMutex::new(0));
+    let validation_errors = Arc::new(FluxionMutex::new(0));
+    let other_errors = Arc::new(FluxionMutex::new(0));
     let network_errors_clone = network_errors.clone();
     let validation_errors_clone = validation_errors.clone();
     let other_errors_clone = other_errors.clone();
@@ -436,7 +435,7 @@ async fn test_on_error_empty_pipeline_with_errors() -> Result<()> {
     // Arrange Pipeline that only receives errors, no values
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
-    let errors_count = Arc::new(Mutex::new(0));
+    let errors_count = Arc::new(FluxionMutex::new(0));
     let errors_clone = errors_count.clone();
 
     let mut result = stream.filter_ordered(|_| true).on_error(move |_| {
@@ -698,7 +697,7 @@ async fn test_on_error_handler_preserves_error_details_on_propagate() -> Result<
 #[tokio::test]
 async fn test_on_error_handler_receives_correct_error_type() -> Result<()> {
     // Arrange
-    let received_errors = Arc::new(Mutex::new(Vec::new()));
+    let received_errors = Arc::new(FluxionMutex::new(Vec::new()));
     let received_errors_clone = Arc::clone(&received_errors);
 
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -745,7 +744,7 @@ async fn test_on_error_handler_receives_correct_error_type() -> Result<()> {
 #[tokio::test]
 async fn test_on_error_handler_tracks_error_history() -> Result<()> {
     // Arrange Handler that tracks history and makes decisions based on patterns
-    let history = Arc::new(Mutex::new(Vec::<String>::new()));
+    let history = Arc::new(FluxionMutex::new(Vec::<String>::new()));
     let history_clone = Arc::clone(&history);
 
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -927,7 +926,7 @@ async fn test_on_error_handles_errors_from_combine_latest() -> Result<()> {
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<i32>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<i32>>();
 
-    let handled_errors = Arc::new(Mutex::new(Vec::new()));
+    let handled_errors = Arc::new(FluxionMutex::new(Vec::new()));
     let handled_errors_clone = handled_errors.clone();
 
     let mut result = stream1
@@ -965,7 +964,7 @@ async fn test_on_error_handles_errors_from_ordered_merge() -> Result<()> {
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let handled_errors = Arc::new(Mutex::new(Vec::new()));
+    let handled_errors = Arc::new(FluxionMutex::new(Vec::new()));
     let handled_errors_clone = handled_errors.clone();
 
     let mut result = stream1.ordered_merge(vec![stream2]).on_error(move |err| {
@@ -1021,8 +1020,8 @@ async fn test_on_error_handles_errors_from_take_latest_when() -> Result<()> {
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let source_errors = Arc::new(Mutex::new(0));
-    let trigger_errors = Arc::new(Mutex::new(0));
+    let source_errors = Arc::new(FluxionMutex::new(0));
+    let trigger_errors = Arc::new(FluxionMutex::new(0));
     let source_errors_clone = source_errors.clone();
     let trigger_errors_clone = trigger_errors.clone();
 
@@ -1088,7 +1087,7 @@ async fn test_on_error_handles_rapid_consecutive_errors_in_pipeline() -> Result<
     // Arrange Test that rapid consecutive errors are all handled correctly
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
-    let errors_handled = Arc::new(Mutex::new(0));
+    let errors_handled = Arc::new(FluxionMutex::new(0));
     let errors_clone = errors_handled.clone();
 
     let mut result = stream
@@ -1119,8 +1118,8 @@ async fn test_on_error_handles_rapid_consecutive_errors_in_pipeline() -> Result<
 async fn test_on_error_in_middle_of_chain() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
-    let early_errors = Arc::new(Mutex::new(0));
-    let late_errors = Arc::new(Mutex::new(0));
+    let early_errors = Arc::new(FluxionMutex::new(0));
+    let late_errors = Arc::new(FluxionMutex::new(0));
     let early_errors_clone = early_errors.clone();
     let late_errors_clone = late_errors.clone();
 
@@ -1252,7 +1251,7 @@ async fn test_on_error_multiple_consecutive_errors() -> Result<()> {
 #[tokio::test]
 async fn test_on_error_multiple_errors_same_message() -> Result<()> {
     // Arrange Multiple errors with identical messages
-    let seen_messages = Arc::new(Mutex::new(Vec::<String>::new()));
+    let seen_messages = Arc::new(FluxionMutex::new(Vec::<String>::new()));
     let seen_messages_clone = Arc::clone(&seen_messages);
 
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -1496,9 +1495,9 @@ async fn test_on_error_propagation_stops_at_first_handler() -> Result<()> {
     // Arrange Multiple on_error handlers - error stops at first matching handler
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
-    let handler1_count = Arc::new(Mutex::new(0));
-    let handler2_count = Arc::new(Mutex::new(0));
-    let handler3_count = Arc::new(Mutex::new(0));
+    let handler1_count = Arc::new(FluxionMutex::new(0));
+    let handler2_count = Arc::new(FluxionMutex::new(0));
+    let handler3_count = Arc::new(FluxionMutex::new(0));
     let h1 = handler1_count.clone();
     let h2 = handler2_count.clone();
     let h3 = handler3_count.clone();
@@ -1635,8 +1634,8 @@ async fn test_on_error_selective_handling_in_composed_pipeline() -> Result<()> {
     // source -> map_ordered -> on_error(handles "transient") -> filter_ordered -> on_error(handles "validation")
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let transient_errors = Arc::new(Mutex::new(0));
-    let validation_errors = Arc::new(Mutex::new(0));
+    let transient_errors = Arc::new(FluxionMutex::new(0));
+    let validation_errors = Arc::new(FluxionMutex::new(0));
     let transient_clone = transient_errors.clone();
     let validation_clone = validation_errors.clone();
 
@@ -1767,7 +1766,7 @@ async fn test_on_error_with_combine_with_previous_maintains_previous_value() -> 
     // Arrange combine_with_previous tracks previous value, on_error handles errors
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let errors_handled = Arc::new(Mutex::new(0));
+    let errors_handled = Arc::new(FluxionMutex::new(0));
     let errors_clone = errors_handled.clone();
 
     let mut result = stream.combine_with_previous().on_error(move |_err| {
@@ -1807,7 +1806,7 @@ async fn test_on_error_with_scan_ordered_preserves_accumulator_state() -> Result
     // Arrange scan_ordered accumulates state, on_error handles errors without affecting state
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
-    let errors_handled = Arc::new(Mutex::new(0));
+    let errors_handled = Arc::new(FluxionMutex::new(0));
     let errors_clone = errors_handled.clone();
 
     let mut result = stream
@@ -1857,7 +1856,7 @@ async fn test_on_error_with_scan_ordered_preserves_accumulator_state() -> Result
 #[tokio::test]
 async fn test_on_error_with_side_effects() -> Result<()> {
     // Arrange
-    let error_log = Arc::new(Mutex::new(Vec::new()));
+    let error_log = Arc::new(FluxionMutex::new(Vec::new()));
     let error_log_clone = Arc::clone(&error_log);
 
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();

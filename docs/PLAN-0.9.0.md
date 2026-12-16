@@ -610,6 +610,17 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
   they were. The stream guide's `combine_with_previous` example reads them too, in place of the fields S7e4 made
   private. stern4rust 4 to 3.
 
+## S7e9, as built
+
+- `fluxion_mutex.rs` was two `pub use` lines, parking_lot's `Mutex` with `std` and spin's without: a re-export shim,
+  which stern4rust's `module-registry` does not see outside `lib.rs` and `mod.rs`. With the owner's choice it is a
+  type, `FluxionMutex<T>`, holding the one or the other, with `new` and `lock`; `lock` returns
+  `impl DerefMut<Target = T>`, the two guards being different types. Its three tests were written first and failed
+  for want of it. The eleven operators, `FluxionSubject` and three test files hold it; two of those test files had
+  imported `MutexLike` only because `Arc<parking_lot::Mutex<T>>` implements it, and no longer do.
+- `docs/FUTURE_ARCHITECTURE.md`'s plan stands: the operators on their runtime's `Runtime::Mutex`, and
+  `FluxionMutex` gone, in 0.11. `CLAUDE.md`'s no-shims rule says what the gate does not catch.
+
 ## S8, the dependencies, in rounds
 
 `cargo ripe4rust plan` on 2026-12-16 (S7e6's tree): Rust 1.91.1 to 1.100.1, criterion 0.7 to 0.8 and spin 0.10 to

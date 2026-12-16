@@ -5,7 +5,7 @@
 
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
@@ -232,7 +232,7 @@ async fn test_tap_after_filter_ordered_with_errors() -> Result<()> {
 #[tokio::test]
 async fn test_tap_after_map_ordered() -> Result<()> {
     // Arrange
-    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observed = Arc::new(FluxionMutex::new(Vec::new()));
     let observed_clone = observed.clone();
 
     let (tx, stream) = test_channel();
@@ -337,7 +337,7 @@ async fn test_tap_before_filter_ordered_with_errors() -> Result<()> {
 #[tokio::test]
 async fn test_tap_before_map_ordered() -> Result<()> {
     // Arrange
-    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observed = Arc::new(FluxionMutex::new(Vec::new()));
     let observed_clone = observed.clone();
 
     let (tx, stream) = test_channel();
@@ -401,9 +401,9 @@ async fn test_tap_chained_taps() -> Result<()> {
 #[tokio::test]
 async fn test_tap_complex_pipeline() -> Result<()> {
     // Arrange
-    let observed_before_filter = Arc::new(Mutex::new(Vec::new()));
+    let observed_before_filter = Arc::new(FluxionMutex::new(Vec::new()));
     let observed_before_filter_clone = observed_before_filter.clone();
-    let observed_after_transform = Arc::new(Mutex::new(Vec::new()));
+    let observed_after_transform = Arc::new(FluxionMutex::new(Vec::new()));
     let observed_after_transform_clone = observed_after_transform.clone();
 
     let (tx, stream) = test_channel();
@@ -538,7 +538,7 @@ async fn test_tap_interleaved_values_and_errors() -> Result<()> {
 #[tokio::test]
 async fn test_tap_maintains_order() -> Result<()> {
     // Arrange
-    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observed = Arc::new(FluxionMutex::new(Vec::new()));
     let observed_clone = observed.clone();
 
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
@@ -607,7 +607,7 @@ async fn test_tap_multiple_errors_pass_through() -> Result<()> {
 #[tokio::test]
 async fn test_tap_multiple_types() -> Result<()> {
     // Arrange
-    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observed = Arc::new(FluxionMutex::new(Vec::new()));
     let observed_clone = observed.clone();
 
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
@@ -754,7 +754,7 @@ async fn test_tap_preserves_timestamps() -> Result<()> {
 #[tokio::test]
 async fn test_tap_receives_correct_values() -> Result<()> {
     // Arrange
-    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observed = Arc::new(FluxionMutex::new(Vec::new()));
     let observed_clone = observed.clone();
 
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
@@ -872,7 +872,7 @@ async fn test_tap_with_filter_that_blocks_all() -> Result<()> {
 #[tokio::test]
 async fn test_tap_with_map_ordered_and_errors() -> Result<()> {
     // Arrange
-    let observed = Arc::new(Mutex::new(Vec::new()));
+    let observed = Arc::new(FluxionMutex::new(Vec::new()));
     let observed_clone = observed.clone();
 
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();

@@ -13,7 +13,7 @@ use alloc::vec::Vec;
 use core::fmt::Debug;
 use core::pin::Pin;
 use fluxion_core::fluxion::Fluxion;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
@@ -89,7 +89,7 @@ where
         }
 
         let num_streams = streams.len();
-        let state = Arc::new(Mutex::new(IntermediateState::new(num_streams)));
+        let state = Arc::new(FluxionMutex::new(IntermediateState::new(num_streams)));
 
         let combined_stream = IndexedOrderedMerge::new(streams)
             .filter_map({

@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 use core::fmt::Debug;
 use core::mem::take;
 use fluxion_core::fluxion::Fluxion;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
@@ -49,7 +49,10 @@ where
     {
         assert!(n >= 1, "window_by_count: window size must be at least 1");
 
-        let state = Arc::new(Mutex::new((Vec::with_capacity(n), None::<T::Timestamp>)));
+        let state = Arc::new(FluxionMutex::new((
+            Vec::with_capacity(n),
+            None::<T::Timestamp>,
+        )));
 
         let window_size = n;
         let state_clone = Arc::clone(&state);

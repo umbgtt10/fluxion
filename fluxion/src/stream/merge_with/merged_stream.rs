@@ -11,7 +11,7 @@ use core::fmt::Debug;
 use core::marker::PhantomData;
 use core::pin::Pin;
 use fluxion_core::fluxion::Fluxion;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
@@ -26,7 +26,7 @@ use pin_project::pin_project;
 pub struct MergedStream<S, State, Item> {
     #[pin]
     inner: S,
-    state: Arc<Mutex<State>>,
+    state: Arc<FluxionMutex<State>>,
     _marker: PhantomData<Item>,
 }
 
@@ -43,7 +43,7 @@ where
     {
         MergedStream {
             inner: empty::<StreamItem<OutWrapper>>(),
-            state: Arc::new(Mutex::new(initial_state)),
+            state: Arc::new(FluxionMutex::new(initial_state)),
             _marker: PhantomData,
         }
     }
@@ -78,7 +78,7 @@ where
         <Item as HasTimestamp>::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
         <NewItem as HasTimestamp>::Timestamp: Into<<Item as HasTimestamp>::Timestamp> + Copy,
     {
-        let shared_state: Arc<Mutex<State>> = Arc::clone(&self.state);
+        let shared_state: Arc<FluxionMutex<State>> = Arc::clone(&self.state);
         let new_stream_mapped = new_stream.map(move |stream_item| {
             let shared_state = Arc::clone(&shared_state);
             let mut process_fn = process_fn.clone();

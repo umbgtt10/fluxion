@@ -5,10 +5,9 @@
 
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
-use fluxion_core::fluxion_mutex::Mutex;
+use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::runtime::mutex_like::MutexLike;
 use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
@@ -798,7 +797,7 @@ async fn test_window_by_count_with_map_extracts_first() -> Result<()> {
 async fn test_window_by_count_with_tap() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
-    let tapped_values = Arc::new(Mutex::new(Vec::new()));
+    let tapped_values = Arc::new(FluxionMutex::new(Vec::new()));
     let tapped_clone = Arc::clone(&tapped_values);
 
     let mut result =
