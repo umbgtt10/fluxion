@@ -24,7 +24,7 @@ use futures::Stream;
 ///
 /// ```rust
 /// use fluxion_test_utils::sequenced::Sequenced;
-/// use fluxion_test_utils::error_injection::ErrorInjectingStream;
+/// use fluxion_test_utils::error_injecting_stream::ErrorInjectingStream;
 /// use fluxion_core::stream_item::StreamItem;
 /// use fluxion_core::timestamped::Timestamped;
 /// use futures::{stream, StreamExt};

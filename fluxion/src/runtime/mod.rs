@@ -11,7 +11,7 @@
 ))]
 pub mod fluxion_task;
 pub mod impls;
-pub mod mutex;
+pub mod mutex_like;
 #[allow(clippy::module_inception)]
 pub mod runtime;
 pub mod timer;

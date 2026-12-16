@@ -7,7 +7,7 @@
 
 use crate::domain::{AggregatedEvent, DataEvent};
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::types::CombinedState;
+use fluxion_rx::stream::combined_state::CombinedState;
 
 /// Creates an aggregated event from combined stream state
 pub fn create_aggregated_event(combined: CombinedState<DataEvent, u64>) -> AggregatedEvent {

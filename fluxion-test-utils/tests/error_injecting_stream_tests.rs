@@ -5,7 +5,7 @@
 
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_test_utils::{error_injection::ErrorInjectingStream, sequenced::Sequenced};
+use fluxion_test_utils::{error_injecting_stream::ErrorInjectingStream, sequenced::Sequenced};
 use futures::{stream, StreamExt};
 
 #[tokio::test]

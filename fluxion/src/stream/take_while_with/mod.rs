@@ -52,3 +52,4 @@
 //! - Conditional data forwarding with external control
 
 pub mod take_while_ext;
+pub mod take_while_item;

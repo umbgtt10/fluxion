@@ -64,13 +64,13 @@ impl FluxionError {
     }
 
     #[must_use]
-    pub const fn is_recoverable(&self) -> bool {
-        false
+    pub const fn is_permanent(&self) -> bool {
+        matches!(self, Self::StreamProcessingError { .. })
     }
 
     #[must_use]
-    pub const fn is_permanent(&self) -> bool {
-        matches!(self, Self::StreamProcessingError { .. })
+    pub const fn is_recoverable(&self) -> bool {
+        false
     }
 }
 

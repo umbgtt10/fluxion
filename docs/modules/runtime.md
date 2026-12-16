@@ -10,7 +10,7 @@ Runtime abstraction layer enabling Fluxion to work across multiple async runtime
 
 - **`Runtime` trait** (`fluxion_rx::runtime::runtime::Runtime`) - a runtime's mutex, timer and instant types
 - **`Timer` trait** (`fluxion_rx::runtime::timer::Timer`) - runtime-agnostic sleep and instant operations
-- **`MutexLike` trait** (`fluxion_rx::runtime::mutex::MutexLike`) - the mutex a runtime shares state through
+- **`MutexLike` trait** (`fluxion_rx::runtime::mutex_like::MutexLike`) - the mutex a runtime shares state through
 - **Runtime implementations** (`fluxion_rx::runtime::impls`) - one runtime and timer for each of 5 runtimes
 - **`FluxionTask`** (`fluxion_rx::runtime::fluxion_task::FluxionTask`) - a cancellable task spawned on the runtime the features pick
 

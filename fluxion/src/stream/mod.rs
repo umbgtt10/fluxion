@@ -672,6 +672,7 @@
 
 pub mod combine_latest;
 pub mod combine_with_previous;
+pub mod combined_state;
 pub mod distinct_until_changed;
 pub mod distinct_until_changed_by;
 pub mod emit_when;
@@ -703,6 +704,6 @@ pub mod take_items;
 pub mod take_latest_when;
 pub mod take_while_with;
 pub mod tap;
-pub mod types;
 pub mod window_by_count;
 pub mod with_latest_from;
+pub mod with_previous;

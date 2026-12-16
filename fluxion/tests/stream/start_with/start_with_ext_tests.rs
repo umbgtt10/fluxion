@@ -12,7 +12,7 @@ use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_rx::stream::start_with::start_with_ext::StartWithExt;
 use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
-use fluxion_rx::stream::types::WithPrevious;
+use fluxion_rx::stream::with_previous::WithPrevious;
 use fluxion_test_utils::helpers::{
     assert_stream_ended, test_channel, test_channel_with_errors, unwrap_stream, unwrap_value,
 };

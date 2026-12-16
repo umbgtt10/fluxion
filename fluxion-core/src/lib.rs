@@ -7,6 +7,7 @@
 extern crate alloc;
 
 pub mod cancellation_token;
+pub mod cancelled;
 pub mod fluxion;
 pub mod fluxion_error;
 pub mod fluxion_mutex;

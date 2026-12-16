@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge;
-use crate::stream::types::CombinedState;
+use crate::stream::combined_state::CombinedState;
 use crate::stream::with_latest_from::intermediate_state::IntermediateState;
 use alloc::boxed::Box;
 use alloc::sync::Arc;

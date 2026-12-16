@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::runtime::{mutex::MutexLike, timer::Timer};
+use crate::runtime::{mutex_like::MutexLike, timer::Timer};
 use core::cmp::Ord;
 use core::default::Default;
 use core::fmt::Debug;

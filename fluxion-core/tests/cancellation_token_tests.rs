@@ -13,6 +13,31 @@ use std::sync::Arc;
 use tokio::spawn;
 use tokio::task::yield_now;
 
+#[test]
+fn listen_then_cancel_notifies_the_listener() {
+    // Arrange
+    let token = CancellationToken::new();
+    let listener = token.listen();
+
+    // Act
+    token.cancel();
+
+    // Assert
+    assert_eq!(listener.now_or_never(), Some(()));
+}
+
+#[test]
+fn listen_without_cancel_leaves_the_listener_pending() {
+    // Arrange
+    let token = CancellationToken::new();
+
+    // Act
+    let listener = token.listen();
+
+    // Assert
+    assert_eq!(listener.now_or_never(), None);
+}
+
 #[tokio::test]
 async fn test_basic_cancellation_flow() {
     // Arrange

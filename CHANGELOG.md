@@ -41,6 +41,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   its feature, with one file per type: `tokio::tokio_runtime::TokioRuntime`, `tokio::tokio_timer::TokioTimer`,
   `smol::smol_sleep::SmolSleep`, `wasm::wasm_instant::WasmInstant`, `embassy::embassy_instant::EmbassyInstant` and
   so on. `SmolSleep::new`, `AsyncStdSleep::new` and `WasmInstant::now` are public.
+- **Files named after what they hold.** `fluxion_rx::stream::types` is two files, `stream::with_previous::WithPrevious`
+  and `stream::combined_state::CombinedState`; `fluxion_rx::runtime::mutex` is `runtime::mutex_like`;
+  `fluxion_test_utils::error_injection` is `error_injecting_stream`; `take_while_with`'s merged item, `Item`, is
+  `take_while_with::take_while_item::TakeWhileItem`. `CancellationToken::cancelled()`'s future is
+  `fluxion_core::cancelled::Cancelled`, built by `Cancelled::new(&token)`, and `CancellationToken::listen()` hands
+  out the listener it waits on.
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed

@@ -5,7 +5,7 @@
 
 use crate::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge;
 use crate::stream::combine_latest::intermediate_state::IntermediateState;
-use crate::stream::types::CombinedState;
+use crate::stream::combined_state::CombinedState;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec;

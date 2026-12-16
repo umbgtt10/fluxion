@@ -8,7 +8,7 @@ use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::runtime::mutex::MutexLike;
+use fluxion_rx::runtime::mutex_like::MutexLike;
 use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;

@@ -10,10 +10,10 @@ use fluxion_core::stream_item::StreamItem;
 use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
 use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+use fluxion_rx::stream::combined_state::CombinedState;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
-use fluxion_rx::stream::types::CombinedState;
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, assert_stream_ended, test_channel, test_channel_with_errors,
     unwrap_stream, unwrap_value,

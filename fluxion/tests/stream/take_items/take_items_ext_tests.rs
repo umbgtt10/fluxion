@@ -6,11 +6,11 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
+use fluxion_rx::stream::combined_state::CombinedState;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::skip_items::skip_items_ext::SkipItemsExt;
 use fluxion_rx::stream::start_with::start_with_ext::StartWithExt;
 use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
-use fluxion_rx::stream::types::CombinedState;
 use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 use fluxion_test_utils::helpers::{
     assert_stream_ended, test_channel, test_channel_with_errors, unwrap_stream, unwrap_value,

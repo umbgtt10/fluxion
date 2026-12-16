@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::stream::types::WithPrevious;
+use crate::stream::with_previous::WithPrevious;
 use alloc::boxed::Box;
 use core::fmt::Debug;
 use fluxion_core::fluxion::Fluxion;

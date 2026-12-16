@@ -526,6 +526,21 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
 - The baselines: stern4rust 19 to 14, the five named subjects; grout4rust 57 to 46, nine single-implemented types and
   the two free conversions; shuck4rust's two smol delay entries moved with their file.
 
+## S7e2, as built
+
+- Named after their subjects: `stream/types.rs` split into `with_previous.rs` and `combined_state.rs`, its tests
+  likewise; `runtime/mutex.rs` is `mutex_like.rs`; fluxion-test-utils' `error_injection.rs` is
+  `error_injecting_stream.rs`, its test file with it; `take_while_ext.rs`'s `Item` moved to `take_while_item.rs` as
+  `TakeWhileItem`, `take_while_ext.rs` keeping the trait.
+- `CancellationToken`: its state, `Inner`, is `TokenState`, a private record -- grout4rust's record-home matched the
+  bare name `Inner` against every `T::Inner`. `Cancelled` has a file of its own; it reached the token's private state,
+  so it is built by `Cancelled::new(&token)` and listens through `CancellationToken::listen()`, both new and public,
+  their four tests seen red first.
+- The impls of `StreamItem`, `FluxionError`, `CombinedState` and `WithPrevious` list constructors, then `pub`
+  functions, each alphabetical.
+- Counts: fluxion-core's tests 118 to 122; fluxion-rx's 767, the types tests split 19 and 18. stern4rust 14 to 5 --
+  `partition`'s and `as_pair`'s tuples wait for S7e3 and S7e4, the three directory counts stay; grout4rust 46 to 42.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

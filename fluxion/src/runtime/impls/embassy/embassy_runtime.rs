@@ -5,7 +5,7 @@
 
 use crate::runtime::impls::embassy::embassy_instant::EmbassyInstant;
 use crate::runtime::impls::embassy::embassy_timer::EmbassyTimer;
-use crate::runtime::mutex::MutexLike;
+use crate::runtime::mutex_like::MutexLike;
 use crate::runtime::runtime::Runtime;
 use alloc::sync::Arc;
 use spin::{Mutex, MutexGuard};

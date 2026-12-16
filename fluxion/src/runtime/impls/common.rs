@@ -33,7 +33,7 @@ use parking_lot::{Mutex, MutexGuard};
     feature = "runtime-smol",
     feature = "runtime-async-std"
 ))]
-use crate::runtime::mutex::MutexLike;
+use crate::runtime::mutex_like::MutexLike;
 
 #[cfg(any(
     feature = "runtime-tokio",

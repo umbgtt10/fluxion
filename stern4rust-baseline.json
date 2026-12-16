@@ -1,18 +1,9 @@
 {
   "offences": {
     "benches/stream\u001fdirectory-file-count\u001fbenches/stream": 1,
-    "src/cancellation_token.rs\u001fordered-impl-functions\u001fCancellationToken": 1,
-    "src/error_injection.rs\u001fnamed-subject\u001fErrorInjectingStream": 1,
-    "src/fluxion_error.rs\u001fordered-impl-functions\u001fFluxionError": 1,
-    "src/runtime/mutex.rs\u001fnamed-subject\u001fMutexLike": 1,
     "src/stream/mod.rs\u001fdirectory-subfolder-count\u001fsrc/stream": 1,
     "src/stream/partition/partition_ext.rs\u001fdistinct-tuple-elements\u001fpartition": 1,
-    "src/stream/take_while_with/take_while_ext.rs\u001fnamed-subject\u001fItem": 1,
-    "src/stream/types.rs\u001fdistinct-tuple-elements\u001fas_pair": 1,
-    "src/stream/types.rs\u001fnamed-subject\u001fWithPrevious": 1,
-    "src/stream/types.rs\u001fordered-impl-functions\u001fCombinedState": 1,
-    "src/stream/types.rs\u001fordered-impl-functions\u001fWithPrevious": 1,
-    "src/stream_item.rs\u001fordered-impl-functions\u001fStreamItem": 1,
+    "src/stream/with_previous.rs\u001fdistinct-tuple-elements\u001fas_pair": 1,
     "tests/stream/mod.rs\u001fdirectory-subfolder-count\u001ftests/stream": 1
   }
 }

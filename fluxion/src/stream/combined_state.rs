@@ -3,66 +3,10 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-//! Common types and type aliases used throughout the fluxion-stream crate.
-//!
-//! This module centralizes shared types to reduce duplication and improve maintainability.
-
 use alloc::vec::Vec;
 use core::fmt::Debug;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
-
-/// Represents a value paired with its previous value in the stream.
-///
-/// Used by [`CombineWithPreviousExt`](crate::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt) to provide
-/// both current and previous values.
-#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct WithPrevious<T> {
-    /// The previous value in the stream, if any
-    pub previous: Option<T>,
-    /// The current value in the stream
-    pub current: T,
-}
-
-impl<T> WithPrevious<T> {
-    /// Creates a new WithPrevious with the given previous and current values.
-    pub fn new(previous: Option<T>, current: T) -> Self {
-        Self { previous, current }
-    }
-
-    /// Returns true if there is a previous value.
-    pub fn has_previous(&self) -> bool {
-        self.previous.is_some()
-    }
-
-    /// Returns a tuple of references to (previous, current) if previous exists.
-    pub fn as_pair(&self) -> Option<(&T, &T)> {
-        self.previous.as_ref().map(|prev| (prev, &self.current))
-    }
-}
-
-impl<T: Timestamped> HasTimestamp for WithPrevious<T> {
-    type Timestamp = T::Timestamp;
-
-    fn timestamp(&self) -> Self::Timestamp {
-        self.current.timestamp()
-    }
-}
-
-impl<T: Timestamped> Timestamped for WithPrevious<T> {
-    type Inner = T::Inner;
-
-    fn with_timestamp(value: Self::Inner, timestamp: Self::Timestamp) -> Self {
-        Self {
-            previous: None,
-            current: T::with_timestamp(value, timestamp),
-        }
-    }
-
-    fn into_inner(self) -> Self::Inner {
-        self.current.into_inner()
-    }
-}
 
 /// State container holding the latest values from multiple combined streams.
 ///
@@ -76,7 +20,7 @@ impl<T: Timestamped> Timestamped for WithPrevious<T> {
 /// # Examples
 ///
 /// ```
-/// use fluxion_rx::stream::types::CombinedState;
+/// use fluxion_rx::stream::combined_state::CombinedState;
 ///
 /// let state = CombinedState::new(vec![(1, 100u64), (2, 100u64), (3, 100u64)], 100u64);
 /// assert_eq!(state.values().len(), 3);
@@ -106,12 +50,19 @@ where
         Self { state, timestamp }
     }
 
-    /// Returns the values as a vector.
-    ///
-    /// If you need access to individual timestamps, use [`pairs()`](Self::pairs) or
-    /// [`timestamps()`](Self::timestamps) instead.
-    pub fn values(&self) -> Vec<V> {
-        self.state.iter().map(|(v, _)| v.clone()).collect()
+    /// Returns true if there are no streams in the combined state.
+    pub fn is_empty(&self) -> bool {
+        self.state.is_empty()
+    }
+
+    /// Returns the number of streams in the combined state.
+    pub fn len(&self) -> usize {
+        self.state.len()
+    }
+
+    /// Returns a slice of the raw value-timestamp pairs.
+    pub fn pairs(&self) -> &[(V, TS)] {
+        &self.state
     }
 
     /// Returns the values as a vector of timestamps.
@@ -120,19 +71,12 @@ where
         self.state.iter().map(|(_, ts)| ts.clone()).collect()
     }
 
-    /// Returns a slice of the raw value-timestamp pairs.
-    pub fn pairs(&self) -> &[(V, TS)] {
-        &self.state
-    }
-
-    /// Returns the number of streams in the combined state.
-    pub fn len(&self) -> usize {
-        self.state.len()
-    }
-
-    /// Returns true if there are no streams in the combined state.
-    pub fn is_empty(&self) -> bool {
-        self.state.is_empty()
+    /// Returns the values as a vector.
+    ///
+    /// If you need access to individual timestamps, use [`pairs()`](Self::pairs) or
+    /// [`timestamps()`](Self::timestamps) instead.
+    pub fn values(&self) -> Vec<V> {
+        self.state.iter().map(|(v, _)| v.clone()).collect()
     }
 }
 
