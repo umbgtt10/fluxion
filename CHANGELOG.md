@@ -71,12 +71,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Runtime::Mutex` is spin 0.12's.
 - **parking_lot 0.13.** With `std`, `FluxionMutex` holds parking_lot 0.13's `Mutex`, and the tokio, smol, async-std
   and WASM runtimes' `Runtime::Mutex` is parking_lot 0.13's. parking_lot 0.13 needs Rust 1.95 or later.
+- **Every example runs in `just stage2`**, through `cargo xtask examples`: embassy-sensors under QEMU, and the WASM
+  dashboard, which no check built before, for `wasm32`. The benchmarks are `just stage3`.
 
 ### Removed
 - The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.
 - `ordered_merge_with_index`: `IndexedOrderedMerge::new(streams)` yields the same `(item, index)` pairs.
 - `WithPrevious::as_pair`: `previous()` and `current()` return the two values.
-- The benchmark results no longer live in the repository; `just bench` runs the benchmarks on demand.
+- The benchmark results no longer live in the repository; the benchmarks run on demand.
 - The README's examples are `fluxion-rx`'s doc tests, each a `main` on tokio's current-thread runtime, run under
   tokio, smol, async-std and Embassy; `cargo xtask readme`, which copied them from test files, is gone.
 

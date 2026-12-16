@@ -5,18 +5,25 @@
 
 use crate::process::command_outcome::CommandOutcome;
 use crate::process::command_runner::CommandRunner;
+use crate::process::invocation::Invocation;
 use crate::process::launch_failure::LaunchFailure;
+use crate::process::ticker::Ticker;
 use std::env::consts::EXE_SUFFIX;
 use std::env::split_paths;
 use std::env::var_os;
+use std::io;
 use std::path::PathBuf;
+use std::process::Child;
 use std::process::Command;
+use std::time::Duration;
 
-pub struct SystemCommandRunner;
+pub struct SystemCommandRunner {
+    ticker: Box<dyn Ticker>,
+}
 
 impl SystemCommandRunner {
-    pub fn new() -> Self {
-        Self
+    pub fn new(ticker: Box<dyn Ticker>) -> Self {
+        Self { ticker }
     }
 
     fn locate(binary_name: &str) -> Option<PathBuf> {
@@ -26,11 +33,25 @@ impl SystemCommandRunner {
             .map(|directory| directory.join(&exe_name))
             .find(|candidate| candidate.is_file())
     }
-}
 
-impl Default for SystemCommandRunner {
-    fn default() -> Self {
-        Self::new()
+    // A time limit counts in ticks, one poll each, then a last look before the
+    // kill.
+    fn wait_within(&self, mut child: Child, limit: Duration) -> io::Result<Option<i32>> {
+        let ticks = limit
+            .as_millis()
+            .div_ceil(self.ticker.period().as_millis().max(1));
+        for _ in 0..ticks {
+            if let Some(status) = child.try_wait()? {
+                return Ok(status.code());
+            }
+            self.ticker.tick();
+        }
+        if let Some(status) = child.try_wait()? {
+            return Ok(status.code());
+        }
+        child.kill()?;
+        child.wait()?;
+        Ok(None)
     }
 }
 
@@ -62,5 +83,22 @@ impl CommandRunner for SystemCommandRunner {
             String::from_utf8_lossy(&output.stdout).into_owned(),
             String::from_utf8_lossy(&output.stderr).into_owned(),
         ))
+    }
+
+    fn run_invocation(&self, invocation: &Invocation) -> Result<Option<i32>, LaunchFailure> {
+        let launch_failure =
+            |error: io::Error| LaunchFailure::new(&invocation.program, &error.to_string());
+        let mut child = Command::new(&invocation.program)
+            .args(&invocation.arguments)
+            .current_dir(&invocation.directory)
+            .spawn()
+            .map_err(launch_failure)?;
+        match invocation.time_limit {
+            Some(limit) => self.wait_within(child, limit).map_err(launch_failure),
+            None => child
+                .wait()
+                .map(|status| status.code())
+                .map_err(launch_failure),
+        }
     }
 }

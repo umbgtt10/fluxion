@@ -26,7 +26,7 @@ default:
 
 # Every test and every build check: docs/PLAN-0.9.0.md lists each check the
 # PowerShell scripts and the CI workflow ran and where it went.
-stage1: format consistency builds lints tests runtimes wasm examples
+stage1: format consistency builds lints tests runtimes wasm
 
 # Formatting, the workspace's and the WASM dashboard's.
 format:
@@ -80,37 +80,19 @@ runtimes:
 wasm:
     cargo xtask wasm
 
-examples: stream-aggregation legacy-integration embassy-sensors
-
-[working-directory: 'examples/stream-aggregation']
-stream-aggregation:
-    cargo run --release
-
-[working-directory: 'examples/legacy-integration']
-legacy-integration:
-    cargo run --release
-
-# Built for the Cortex-M4F; run for its 30-second demo under QEMU where QEMU is
-# installed, as the script this replaces did.
-[unix]
-[working-directory: 'examples/embassy-sensors']
-embassy-sensors:
-    cargo build --release --target thumbv7em-none-eabihf
-    if command -v qemu-system-arm >/dev/null; then timeout 35 qemu-system-arm -cpu cortex-m4 -machine mps2-an386 -nographic -semihosting-config enable=on,target=native -kernel target/thumbv7em-none-eabihf/release/embassy-sensors || test $? -eq 124; else echo "qemu-system-arm not found: embassy-sensors built, not run"; fi
-
-[windows]
-[working-directory: 'examples/embassy-sensors']
-embassy-sensors:
-    cargo build --release --target thumbv7em-none-eabihf
-
-# The house tools against their baselines: shape and style, design, tests,
-# duplication, CRAP, mirrored tests, file risk, unused dependencies and the
-# supply chain.
+# Every example run, then the house tools against their baselines: shape and
+# style, design, tests, duplication, CRAP, mirrored tests, file risk, unused
+# dependencies and the supply chain.
 stage2:
     cargo xtask stage2
 
-# On demand only: nothing commits benchmark results back.
-bench:
+# The examples alone: stream-aggregation and legacy-integration on the host,
+# embassy-sensors on the Cortex-M4F under QEMU, the WASM dashboard built.
+examples:
+    cargo xtask examples
+
+# The benchmarks, on demand only: nothing commits their results back.
+stage3:
     cargo bench -p fluxion-core -p fluxion-rx
 
 # On demand: an HTML coverage report.

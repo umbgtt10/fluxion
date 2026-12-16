@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::process::command_outcome::CommandOutcome;
+use crate::process::invocation::Invocation;
 use crate::process::launch_failure::LaunchFailure;
 
 pub trait CommandRunner {
@@ -16,4 +17,8 @@ pub trait CommandRunner {
         program: &str,
         args: &[String],
     ) -> Result<CommandOutcome, LaunchFailure>;
+
+    // Streams like `run_streaming`, from the invocation's directory. A program
+    // still running at its time limit is killed and answers `None`.
+    fn run_invocation(&self, invocation: &Invocation) -> Result<Option<i32>, LaunchFailure>;
 }

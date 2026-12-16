@@ -1,8 +1,8 @@
 name: CI
 
 # The same two commands as a local run: `just stage1` is every test and every
-# build check, `just stage2` the house tools against their baselines. The
-# toolchain is the one rust-toolchain.toml pins.
+# build check, `just stage2` every example run, then the house tools against
+# their baselines. The toolchain is the one rust-toolchain.toml pins.
 on:
   push:
     branches: [main]
@@ -60,6 +60,8 @@ jobs:
 
       - name: Tools
         run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-arm
           rustup component add llvm-tools-preview
           cargo install --locked just cargo-llvm-cov cargo-shear
           cargo install --locked cargo-deny --version 0.20.2

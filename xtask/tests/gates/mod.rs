@@ -7,6 +7,7 @@ pub mod crap_gate_tests;
 pub mod crap_sweep_tests;
 pub mod deny_gate_tests;
 pub mod dry_gate_tests;
+pub mod example_gate_tests;
 pub mod gate_failure_tests;
 pub mod grout_gate_tests;
 pub mod house_rules_command_tests;

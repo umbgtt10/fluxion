@@ -83,6 +83,7 @@ One branch, one revertable commit per slice, stages 1 and 2 green after each fro
 | S8 | dependencies, in ripe4rust rounds |
 | S9 | the history rewrite and force push (confirmed by the owner right before) |
 | S10 | release 0.9.0 (the owner's go); the README's dependency versions by hand (S7d4) |
+| S11 | every example run by `cargo xtask examples`, the first part of `just stage2`; the benchmarks become `just stage3` |
 
 ## S3, as built
 
@@ -715,6 +716,28 @@ choice: strip the reports and keep the code history, and delete the nine old bra
   collected the old objects.
 - The local branches and tags moved onto the rewritten history; this branch's tree is unchanged.
 - For S10: the merge brings `main` the on-demand `bench.yml`, after which the Benchmarks workflow can be enabled again.
+
+## S11, as built (2026-12-16)
+
+- The owner asked for every example to run in stage 2, from one xtask action as the old `build.ps1` did, and for the
+  benchmarks to move to stage 3 or later.
+- `cargo xtask examples` runs `xtask::examples::example_catalogue::ExampleCatalogue`'s four examples, each an
+  `ExampleGate` of build and run steps, each step an `Invocation` the `CommandRunner` runs from the example's directory,
+  killed past its time limit:
+  - stream-aggregation and legacy-integration: `cargo build --release`, then `cargo run --release` within 120 s.
+  - embassy-sensors: built for `thumbv7em-none-eabihf`, then run on QEMU's mps2-an386 within 60 s. The firmware
+    exits through semihosting after its 30-second demo, so a run past the limit fails; the recipe it replaces
+    accepted `timeout`'s 124. `qemu-system-arm` missing fails the gate instead of skipping the run.
+  - wasm-dashboard: built for `wasm32-unknown-unknown`. Nothing built it before; it is a browser page, so nothing
+    here runs it.
+- `just stage2` is `cargo xtask stage2`: the examples first, then the house tools. Stage 1 no longer runs them.
+  `just examples` runs them alone; `just stage3` is the benchmarks, on demand as `just bench` was.
+- CI's stage-2 job installs `qemu-system-arm`.
+- A time limit counts in ticks of an injected `Ticker`: `SystemTicker` sleeps one period per tick, and the test's
+  `NoWaitTicker` does not, so the time-limit test waits for nothing (grout4rust's `injected-time`, shuck4rust's
+  `timeless-tests`).
+- xtask's tests 135 to 152: the gate's five, the catalogue's five, the runner's three (the time limit on unix only,
+  stopping a `sleep 30`), the two failures' three, the ticker's one.
 
 ## Open points
 

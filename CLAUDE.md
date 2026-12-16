@@ -22,13 +22,15 @@ If either gate is not green, the work is not complete. CI runs the same two comm
 **Stage 1 is every test and every build check**: formatting, clippy, the `no_std` and embedded builds, the docs, the
 feature gating (`cargo xtask feature-gating`: each runtime exposes its operators and only those), and the tests under
 each runtime -- the four std runtimes, Embassy on nightly,
-WASM under Node.js -- with the doc tests and the examples, embassy-sensors under QEMU. `docs/PLAN-0.9.0.md` lists
-every check the PowerShell scripts ran and where it went; none was dropped.
+WASM under Node.js -- with the doc tests. `docs/PLAN-0.9.0.md` lists every check the PowerShell scripts ran and where
+it went; none was dropped.
 
-**Stage 2 is `cargo xtask stage2`**: the house tools against their baselines, so it fails only on what a change adds.
+**Stage 2 is `cargo xtask stage2`**: every example run, then the house tools against their baselines, so it fails only
+on what a change adds.
 
 | gate | asks |
 |---|---|
+| examples (`cargo xtask examples`) | does every example build and run to its end: stream-aggregation and legacy-integration on the host, embassy-sensors on the Cortex-M4F under QEMU (`qemu-system-arm`), the WASM dashboard built for `wasm32` |
 | `cargo stern4rust` | do the house coding rules of shape and style hold |
 | `cargo grout4rust` | do the house design rules hold |
 | `cargo shuck4rust` | do the house test rules hold |
@@ -41,7 +43,7 @@ every check the PowerShell scripts ran and where it went; none was dropped.
 
 A baseline only shrinks: an entry removed is admitted, one added is not.
 
-Benchmarks run on demand only (`just bench`); nothing commits their results back.
+**Stage 3 is the benchmarks**, on demand only (`just stage3`); nothing commits their results back.
 
 Dependencies move in ripe4rust rounds (`just ripe`), each unit under the gates and in a commit of its own.
 

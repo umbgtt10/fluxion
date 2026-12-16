@@ -28,12 +28,20 @@ pub enum GateFailure {
     DuplicationAdded {
         baseline: String,
     },
+    ExampleFailed {
+        example: String,
+        command: String,
+        exit_code: Option<i32>,
+    },
     FeatureGatingBroken {
         failures: usize,
     },
     Launch(LaunchFailure),
     NotInstalled {
         binary: String,
+    },
+    ProgramMissing {
+        program: String,
     },
     Rejected {
         checks: String,
@@ -75,6 +83,20 @@ impl fmt::Display for GateFailure {
             Self::DuplicationAdded { baseline } => {
                 write!(formatter, "duplication was added beyond {baseline}")
             }
+            Self::ExampleFailed {
+                example,
+                command,
+                exit_code: Some(code),
+            } => write!(
+                formatter,
+                "example {example}: `{command}` exited with code {code}"
+            ),
+            Self::ExampleFailed {
+                example, command, ..
+            } => write!(
+                formatter,
+                "example {example}: `{command}` was stopped before it exited"
+            ),
             Self::FeatureGatingBroken { failures: 1 } => {
                 write!(formatter, "1 feature-gating check failed")
             }
@@ -86,6 +108,7 @@ impl fmt::Display for GateFailure {
                 formatter,
                 "{binary} is not installed -- run: cargo install {binary}"
             ),
+            Self::ProgramMissing { program } => write!(formatter, "{program} is not on the PATH"),
             Self::Rejected { checks } => write!(formatter, "cargo-deny rejected: {checks}"),
             Self::RuleBroken => write!(formatter, "a house coding rule was broken"),
             Self::TestsFailed { suite } => {
