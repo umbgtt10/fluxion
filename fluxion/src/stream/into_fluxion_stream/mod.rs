@@ -3,40 +3,9 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-//! Extension trait to convert futures channels into fluxion streams.
+//! `into_fluxion_stream`: turns an `async_channel::Receiver` into a stream of `StreamItem`s.
 //!
-//! This module provides [`IntoFluxionStream`](crate::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream) which wraps a futures `UnboundedReceiver`
-//! (from `async-channel`) into a stream that emits [`StreamItem::Value`](fluxion_core::stream_item::StreamItem::Value) for each received item.
-//!
-//! # Basic Usage
-//!
-//! ```rust
-//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
-//! use async_channel::unbounded;
-//!
-//! # #[tokio::main]
-//! # async fn main() {
-//! let (tx, rx) = unbounded::<i32>();
-//! let stream = rx.into_fluxion_stream();
-//! # }
-//! ```
-//!
-//! # Mapping
-//!
-//! You can also map values directly during conversion:
-//!
-//! ```rust
-//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
-//! use fluxion_test_utils::sequenced::Sequenced;
-//! use async_channel::unbounded;
-//!
-//! # #[tokio::main]
-//! # async fn main() {
-//! let (tx, rx) = unbounded::<i32>();
-//! // Convert i32 items to Sequenced<i32>
-//! let stream = rx.into_fluxion_stream_map(|val| Sequenced::new(val));
-//! # }
-//! ```
+//! See [`IntoFluxionStream::into_fluxion_stream`](into_fluxion_stream::IntoFluxionStream::into_fluxion_stream).
 
 #[allow(clippy::module_inception)]
 #[cfg(any(

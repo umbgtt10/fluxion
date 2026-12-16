@@ -10,6 +10,19 @@ use core::ops::Deref;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
 
+/// A value stamped with an instant of runtime `R`'s clock: the item the time
+/// operators take.
+///
+/// The time operators require the items' timestamp to be
+/// `<DefaultRuntime as Runtime>::Instant`, which `InstantTimestamped<T, DefaultRuntime>`
+/// has; `TokioTimestamped`, `SmolTimestamped`, `AsyncStdTimestamped`,
+/// `EmbassyTimestamped` and `WasmTimestamped` name it for each runtime. The
+/// stamp is the caller's, given to [`new`](Self::new), usually from the
+/// runtime's [`Timer::now`](crate::runtime::timer::Timer::now).
+///
+/// It orders by timestamp alone, but two items are `==` only when their
+/// timestamps and their values are: two items with one timestamp and different
+/// values compare `Equal` without being `==`. It dereferences to the value.
 #[derive(Debug)]
 pub struct InstantTimestamped<T, R: Runtime> {
     value: T,
@@ -29,10 +42,12 @@ where
 }
 
 impl<T, R: Runtime> InstantTimestamped<T, R> {
+    /// Stamps `value` with `timestamp`.
     pub fn new(value: T, timestamp: R::Instant) -> Self {
         Self { value, timestamp }
     }
 
+    /// The value, without its timestamp.
     pub fn value(&self) -> &T {
         &self.value
     }

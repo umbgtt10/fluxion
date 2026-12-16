@@ -6,4 +6,5 @@
 use crate::runtime::impls::tokio::tokio_runtime::TokioRuntime;
 use crate::time::instant_timestamped::InstantTimestamped;
 
+/// An [`InstantTimestamped`] for tokio: its timestamp is a `std::time::Instant`.
 pub type TokioTimestamped<T> = InstantTimestamped<T, TokioRuntime>;

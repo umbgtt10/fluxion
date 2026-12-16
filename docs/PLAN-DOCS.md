@@ -124,7 +124,25 @@ moves into the rustdoc as a doc test.
 | D3 | the three guides, compiled as doc tests; INTEGRATION.md and ERROR-HANDLING.md to history |
 | D4 | the READMEs: the root condensed, the two crates', the four examples'; `fluxion/README.md` to history |
 | D5 | the top level: CONTRIBUTING, SECURITY, ROADMAP, CODE_OF_CONDUCT, the CHANGELOG's links, CLAUDE.md, `docs/README.md` |
-| D6 | at the release: this plan and PLAN-0.9.0 to history |
+| D6 | at the release: this plan and PLAN-0.9.0 to history; the README's and guides' versions |
+
+## As built (2026-12-16)
+
+The slices landed as three commits, each on a tree with stage 1 and stage 2 green: D1; D2 with D3, because the
+13 doc tests that left `stream/mod.rs` went into the guides in the same commit; D4 with D5, all markdown.
+
+- The rustdoc of every operator was rewritten by three agents, one per group, each on its own worktree, and
+  reviewed here; every changed source line is a doc comment. Their findings are below.
+- The guides are four, not three: `composing-operators.md` holds `stream/mod.rs`'s eight chaining examples, which
+  were compiled and never run. Each now runs.
+- fluxion-rx's doc tests: 54 to 70. Stage 1's other counts and nextest's 1,025 are unchanged.
+- The README keeps all five examples, so it is ~520 lines, not ~300: the runtimes recipe runs exactly those under
+  smol, async-std and Embassy.
+- The README's and the guides' versions stay `0.8.0` until the release moves the manifests (D6).
+- `examples/wasm-dashboard/src/app.rs` and `config.rs` were in no module tree and named modules and a `config.toml`
+  that do not exist; `examples/wasm-dashboard/.vscode/settings.json` was still tracked; `embassy-sensors`' `main.rs`
+  module doc claimed all five time operators and `combine_latest`. All three settled in D4: the dead files removed,
+  the settings to `docs/history/vscode/`, the module doc rewritten to `src/fusion.rs`.
 
 ## Found in the code on the way
 
@@ -134,3 +152,37 @@ These are not doc problems. They are recorded here so a slice or the owner can t
 - `HasTimestamp::Timestamp` requires `Send + Sync` unconditionally, unlike the `MaybeSend` bounds elsewhere.
 - Neither `lib.rs` has `#![forbid(unsafe_code)]`.
 - Three WASM runtime tests sleep.
+
+D2's rustdoc pass on the operators found, each checked by a throwaway test and documented as it behaves:
+
+- `IndexedOrderedMerge` polls a stream again after it has ended: a `futures::stream::unfold` input panics. The docs
+  tell callers to `.fuse()` such streams.
+- `merge_with` runs its state function when a value enters the merge, not when it leaves: two values ready together
+  update the state in poll order, not timestamp order.
+- `merge_with` clones its state function for every value, so a closure's own mutable captures reset each time.
+- `take_while_with` does not end when its predicate fails: it drops the values, still passes errors, and ends only
+  when both inputs end.
+- `CombinedState`'s derived `Ord` compares the values first and the timestamp last, so a later merge orders the
+  states by value.
+- `with_latest_from`'s bound `R::Timestamp: From<T::Timestamp>` is never used.
+- `WithPrevious`'s derived `Ord` compares `previous` before `current`, so it too orders by value, not by timestamp:
+  in an ordered merge `WithPrevious(None, ts 10)` comes before `WithPrevious(Some(ts 1), ts 2)`.
+- `partition`'s task polls the source before its cancellation (`select` is biased to the first future): once both
+  streams are dropped, a source that is always ready is never released. `share` avoids it: dropping it closes the
+  subject.
+- `share` on a multi-thread runtime may lose items between `share()` and the first `subscribe()`: its task starts
+  reading at once.
+- Under Tokio, `partition` and `share` panic outside a runtime, as `tokio::spawn` does; now documented.
+- `subscribe_latest` never returns if its token is cancelled while an item waits: the task breaks without clearing
+  `is_processing` (reproduced with a paused clock). Its `wait_for_processing_complete` checks the flag before it
+  listens, so a notify in between could be missed on a multi-thread runtime (read, not reproduced).
+- `sample` does not poll its new timer after an empty period, so the next value leaves when it arrives, not at the
+  tick; and it polls an ended source again while it holds a value.
+- `sample` and `timeout` build their timer in `new`, so under Tokio they panic outside a runtime.
+- `InstantTimestamped`'s `Ord` compares the timestamp only while `PartialEq` compares the value too, against std's
+  rule that `cmp == Equal` agrees with `==`; a test asserts it.
+- `TokioTimer::now()` reads `std::time::Instant`, so stamps ignore tokio's paused clock while the timers follow it.
+- `--no-default-features --features runtime-wasm` does not compile off `wasm32`; `WasmTimestamped` is absent when
+  `runtime-tokio` is on too, though `DefaultRuntime` is then WASM's.
+- Two test names say more than their tests check: `subject_in_middle_gate_error_terminates_stream` (checks the error
+  is passed on) and `test_with_latest_from_secondary_emits_first_no_output` (sends on the primary only).

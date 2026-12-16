@@ -10,6 +10,9 @@ use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::timestamped::Timestamped;
 
+/// A value of either input of
+/// [`take_while_with`](crate::stream::take_while_with::take_while_ext::TakeWhileExt::take_while_with),
+/// ordered by its timestamp alone.
 #[derive(Clone, Debug)]
 pub enum TakeWhileItem<TItem, TFilter>
 where

@@ -6,4 +6,5 @@
 use crate::runtime::impls::wasm::wasm_runtime::WasmRuntime;
 use crate::time::instant_timestamped::InstantTimestamped;
 
+/// An [`InstantTimestamped`] for WASM: its timestamp is a `WasmInstant`, in milliseconds.
 pub type WasmTimestamped<T> = InstantTimestamped<T, WasmRuntime>;

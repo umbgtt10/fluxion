@@ -3,6 +3,9 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+//! Emits each value a given duration after it was received.
+//! See [`DelayExt::delay`](delay_ext::DelayExt::delay).
+
 #[cfg(any(
     all(feature = "runtime-tokio", not(target_arch = "wasm32")),
     feature = "runtime-smol",

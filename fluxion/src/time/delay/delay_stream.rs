@@ -15,6 +15,11 @@ use futures::stream::FuturesOrdered;
 use futures::{Stream, StreamExt};
 use pin_project::pin_project;
 
+/// The stream [`DelayExt::delay`] returns, on [`DefaultRuntime`]; each value
+/// in flight is a [`DelayFuture`].
+///
+/// [`DelayExt::delay`]: crate::time::delay::delay_ext::DelayExt::delay
+/// [`DefaultRuntime`]: crate::time::default_runtime::DefaultRuntime
 #[pin_project]
 pub struct DelayStream<S, T, R>
 where
@@ -37,6 +42,7 @@ where
     R: Runtime,
     R::Timer: Timer,
 {
+    /// Delays each value of `stream` by `duration` on the timer of runtime `R`.
     pub fn new(stream: S, duration: Duration) -> Self {
         Self {
             stream,

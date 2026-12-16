@@ -14,6 +14,11 @@ use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 use pin_project::pin_project;
 
+/// The stream behind [`DebounceExt::debounce`], which returns it boxed, on
+/// [`DefaultRuntime`].
+///
+/// [`DebounceExt::debounce`]: crate::time::debounce::debounce_ext::DebounceExt::debounce
+/// [`DefaultRuntime`]: crate::time::default_runtime::DefaultRuntime
 #[pin_project]
 pub struct DebounceStream<S, T, R>
 where
@@ -38,6 +43,7 @@ where
     R: Runtime,
     R::Timer: Timer,
 {
+    /// Debounces `stream` by `duration` on the timer of runtime `R`.
     pub fn new(stream: S, duration: Duration) -> Self {
         Self {
             stream,

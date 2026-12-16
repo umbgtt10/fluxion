@@ -14,6 +14,11 @@ use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 use pin_project::pin_project;
 
+/// The stream behind [`SampleExt::sample`], which returns it boxed, on
+/// [`DefaultRuntime`].
+///
+/// [`SampleExt::sample`]: crate::time::sample::sample_ext::SampleExt::sample
+/// [`DefaultRuntime`]: crate::time::default_runtime::DefaultRuntime
 #[pin_project]
 pub struct SampleStream<S, T, R>
 where
@@ -36,6 +41,8 @@ where
     T: HasTimestamp<Timestamp = R::Instant>,
     R: Runtime,
 {
+    /// Samples `stream` every `duration` on the timer of runtime `R`; the first
+    /// period starts here.
     pub fn new(stream: S, duration: Duration) -> Self {
         Self {
             stream,

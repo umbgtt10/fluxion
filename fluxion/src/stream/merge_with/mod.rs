@@ -3,42 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-//! A stateful stream merger that combines multiple Timestamped streams while maintaining state.
-//!
-//! The `MergedStream` struct allows merging multiple streams into a single one, preserving
-//! temporal order and allowing stateful processing of each item.
-//!
-//! # Example
-//!
-//! ```rust
-//! use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
-//! use fluxion_test_utils::{
-//!     sequenced::Sequenced,
-//!     helpers::{unwrap_value, test_channel},
-//!     test_stream_ext::TestStreamExt
-//! };
-//!
-//! # async fn example() {
-//! // Initial state is 0
-//! let stream = MergedStream::seed::<Sequenced<i32>>(0);
-//!
-//! let (tx, rx) = test_channel::<Sequenced<i32>>();
-//!
-//! // Merge a stream that adds its value to the state and emits the new state
-//! let mut stream = stream.merge_with(rx, |val, state| {
-//!     *state += val;
-//!     *state
-//! });
-//!
-//! tx.unbounded_send((10, 1).into()).unwrap();
-//! tx.unbounded_send((20, 2).into()).unwrap();
-//!
-//! let first = unwrap_value(Some(stream.unwrap_next(500).await));
-//! assert_eq!(*first.value(), 10); // 0 + 10
-//!
-//! let second = unwrap_value(Some(stream.unwrap_next(500).await));
-//! assert_eq!(*second.value(), 30); // 10 + 20
-//! # }
-//! ```
+//! Merges streams into one, mapping each value through a state they share.
+//! See [`MergedStream::merge_with`](merged_stream::MergedStream::merge_with).
 
 pub mod merged_stream;

@@ -3,10 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-//! Runtime-agnostic task spawning with cooperative cancellation.
-//!
-//! This module provides a unified abstraction for spawning background tasks
-//! that works across all async runtimes (Tokio, smol, async-std, WASM).
+//! Spawns a task on the enabled runtime and cancels its token on drop.
+//! See [`FluxionTask`].
 
 #[cfg(all(
     feature = "runtime-async-std",
@@ -28,45 +26,35 @@ use tokio::spawn;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_futures::spawn_local;
 
-/// Runtime-agnostic task handle with automatic cancellation on drop.
+/// A spawned task's handle: it cancels the task's [`CancellationToken`] when
+/// dropped.
 ///
-/// `FluxionTask` spawns a background task using the configured runtime
-/// (Tokio, smol, async-std, or WASM) and provides cooperative cancellation
-/// through a `CancellationToken`.
+/// [`spawn`](Self::spawn) gives the task a token and detaches it. Cancelling
+/// -- by [`cancel`](Self::cancel) or by dropping the handle -- only cancels the
+/// token: the task is never aborted, and stops only if it watches the token.
+/// The handle cannot join the task or tell whether it has ended.
 ///
-/// The spawned task receives a `CancellationToken` that it should monitor
-/// to enable graceful shutdown. When the `FluxionTask` is dropped or manually
-/// cancelled, the token is signaled, allowing the task to clean up and exit.
-///
-/// # Runtime Support
-///
-/// - **Tokio**: `tokio::spawn` (default)
-/// - **smol**: `smol::spawn`
-/// - **async-std**: `async_std::task::spawn`
-/// - **WASM**: `wasm_bindgen_futures::spawn_local`
-///
-/// Select runtime via feature flags: `runtime-tokio`, `runtime-smol`,
-/// `runtime-async-std`, or automatic WASM detection.
+/// The task is spawned with `tokio::spawn`, `smol::spawn` or
+/// `async_std::task::spawn`, the first of those runtimes enabled, and on
+/// `wasm32` with `wasm_bindgen_futures::spawn_local` whatever the features.
+/// Under Embassy alone it is absent: a library cannot spawn there.
 ///
 /// # Example
 ///
-/// ```rust
+/// ```
 /// use fluxion_rx::runtime::fluxion_task::FluxionTask;
 ///
-/// # #[tokio::main]
+/// # #[tokio::main(flavor = "current_thread")]
 /// # async fn main() {
+/// let (stopped_tx, stopped_rx) = async_channel::bounded::<()>(1);
 /// let task = FluxionTask::spawn(|cancel| async move {
-///     loop {
-///         if cancel.is_cancelled() {
-///             println!("Graceful shutdown");
-///             break;
-///         }
-///         // Do work...
-///     }
+///     cancel.cancelled().await;
+///     drop(stopped_tx);
 /// });
 ///
-/// // Task automatically cancels on drop
+/// assert!(!task.is_cancelled());
 /// drop(task);
+/// assert!(stopped_rx.recv().await.is_err());
 /// # }
 /// ```
 #[derive(Debug)]
@@ -75,6 +63,9 @@ pub struct FluxionTask {
 }
 
 impl FluxionTask {
+    /// Calls `f` with a new token, at once, and spawns the future it returns.
+    ///
+    /// Under tokio it must be called inside the runtime, as `tokio::spawn` is.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn spawn<F, Fut>(f: F) -> Self
     where
@@ -102,6 +93,8 @@ impl FluxionTask {
         Self { cancel }
     }
 
+    /// Calls `f` with a new token, at once, and spawns the future it returns
+    /// with `wasm_bindgen_futures::spawn_local`; neither needs to be `Send`.
     #[cfg(target_arch = "wasm32")]
     pub fn spawn<F, Fut>(f: F) -> Self
     where
@@ -117,10 +110,13 @@ impl FluxionTask {
         Self { cancel }
     }
 
+    /// Cancels the task's token, as dropping the handle does.
     pub fn cancel(&self) {
         self.cancel.cancel();
     }
 
+    /// Whether the task's token has been cancelled; it says nothing about
+    /// whether the task has ended.
     pub fn is_cancelled(&self) -> bool {
         self.cancel.is_cancelled()
     }

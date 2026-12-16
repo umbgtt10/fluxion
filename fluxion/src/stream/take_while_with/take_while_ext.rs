@@ -22,6 +22,7 @@ use futures::Stream;
 
 type PinnedStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>;
 
+/// The `take_while_with` operator.
 pub trait TakeWhileExt<TItem, TFilter, S>: Stream<Item = StreamItem<TItem>> + Sized
 where
     TItem: Fluxion,
@@ -31,6 +32,65 @@ where
     TFilter::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
     S: Stream<Item = StreamItem<TFilter>> + MaybeSend + MaybeSync + 'static,
 {
+    /// Emits the source's values while the latest value of `filter_stream` passes `filter`; the
+    /// first source value that finds it failing stops every later value.
+    ///
+    /// The source and `filter_stream` are merged by [`IndexedOrderedMerge`]: one item held per
+    /// stream, the smallest timestamp among the items ready first, never waiting for a pending
+    /// stream. The two may carry different types with the same timestamp type. It keeps only the
+    /// latest `filter_stream` value, which emits nothing and is not tested when it arrives. Each
+    /// source value tests it: with no filter value yet, the source value is dropped, not
+    /// buffered; if `filter` returns `true` it is emitted; if `false` it is dropped and the
+    /// operator stops. Once stopped, every later value of either stream is dropped, even if the
+    /// filter value passes again. Stopping does not end the stream: it ends when both inputs have
+    /// ended.
+    ///
+    /// # Errors
+    ///
+    /// An error from either stream is passed on, even after the operator has stopped, and the
+    /// operator goes on.
+    ///
+    /// # Timestamps
+    ///
+    /// Each emitted value is the source item itself, with its own timestamp.
+    ///
+    /// # Runtimes
+    ///
+    /// Every runtime.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use fluxion_core::stream_item::StreamItem;
+    /// use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
+    /// use fluxion_test_utils::helpers::test_channel;
+    /// use fluxion_test_utils::sequenced::Sequenced;
+    /// use futures::{FutureExt, StreamExt};
+    ///
+    /// # #[tokio::main(flavor = "current_thread")]
+    /// # async fn main() -> anyhow::Result<()> {
+    /// let (reading_tx, readings) = test_channel::<Sequenced<i32>>();
+    /// let (open_tx, open) = test_channel::<Sequenced<bool>>();
+    /// let mut gated = readings.take_while_with(open, |open| *open);
+    ///
+    /// reading_tx.unbounded_send(Sequenced::with_timestamp(1, 1))?;
+    /// open_tx.unbounded_send(Sequenced::with_timestamp(true, 2))?;
+    /// reading_tx.unbounded_send(Sequenced::with_timestamp(3, 3))?;
+    /// let expected = Sequenced::with_timestamp(3, 3);
+    /// assert_eq!(gated.next().await, Some(StreamItem::Value(expected)));
+    ///
+    /// open_tx.unbounded_send(Sequenced::with_timestamp(false, 4))?;
+    /// reading_tx.unbounded_send(Sequenced::with_timestamp(5, 5))?;
+    /// open_tx.unbounded_send(Sequenced::with_timestamp(true, 6))?;
+    /// reading_tx.unbounded_send(Sequenced::with_timestamp(7, 7))?;
+    /// assert!(gated.next().now_or_never().is_none());
+    ///
+    /// drop(reading_tx);
+    /// drop(open_tx);
+    /// assert_eq!(gated.next().await, None);
+    /// # Ok(())
+    /// # }
+    /// ```
     fn take_while_with(
         self,
         filter_stream: S,

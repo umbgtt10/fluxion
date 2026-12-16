@@ -18,6 +18,30 @@ use futures::Stream;
 
 type InnerStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>;
 
+/// One of the two streams of a [`Partitioned`](crate::stream::partition::partitioned::Partitioned).
+///
+/// It shares the routing task with the other stream. When both are dropped the task is
+/// cancelled: it stops once the source has no item ready, and drops the source.
+///
+/// # Example
+///
+/// ```
+/// use fluxion_rx::stream::partition::partition_ext::PartitionExt;
+/// use fluxion_test_utils::helpers::test_channel;
+/// use fluxion_test_utils::sequenced::Sequenced;
+/// use tokio::task::yield_now;
+///
+/// # #[tokio::main(flavor = "current_thread")]
+/// # async fn main() {
+/// let (tx, source) = test_channel::<Sequenced<i32>>();
+/// let partitioned = source.partition(|n: &i32| *n > 0);
+///
+/// drop(partitioned);
+/// yield_now().await;
+///
+/// assert!(tx.is_closed());
+/// # }
+/// ```
 pub struct PartitionedStream<T: Fluxion>
 where
     T::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
@@ -32,6 +56,7 @@ where
     T::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
     T::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
 {
+    /// A stream reading `inner` and keeping the routing `task` alive; `partition` builds both.
     pub fn new(inner: InnerStream<T>, task: Arc<FluxionTask>) -> Self {
         Self { inner, _task: task }
     }

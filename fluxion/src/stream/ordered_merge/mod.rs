@@ -3,46 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-//! Extension trait providing high-level ordered merge for `Timestamped` streams.
-//!
-//! This trait merges multiple streams of timestamped items, emitting all values from
-//! all streams in temporal order. Unlike `combine_latest`, this emits every value
-//! from every stream (not just when all have emitted).
-//!
-//! # Characteristics
-//!
-//! - **Ordered**: Emits items with smallest timestamp first.
-//! - **Fair**: Merges streams fairly assuming they are reasonably synchronized.
-//! - **Buffered**: Buffers one item from each stream to determine the minimum timestamp.
-//!
-//! # Example
-//!
-//! ```rust
-//! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
-//! use fluxion_test_utils::{
-//!     sequenced::Sequenced,
-//!     helpers::{unwrap_value, test_channel},
-//!     test_stream_ext::TestStreamExt
-//! };
-//!
-//! # async fn example() {
-//! // Create channels
-//! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
-//! let (tx2, stream2) = test_channel::<Sequenced<i32>>();
-//!
-//! // Merge streams
-//! let mut merged = stream1.ordered_merge(vec![stream2]);
-//!
-//! // Send values with explicit ordering
-//! tx1.unbounded_send((1, 100).into()).unwrap();
-//! tx2.unbounded_send((2, 200).into()).unwrap();
-//! tx1.unbounded_send((3, 300).into()).unwrap();
-//!
-//! // Assert - values emitted in temporal order
-//! assert_eq!(*unwrap_value(Some(merged.unwrap_next(500).await)).value(), 1);
-//! assert_eq!(*unwrap_value(Some(merged.unwrap_next(500).await)).value(), 2);
-//! assert_eq!(*unwrap_value(Some(merged.unwrap_next(500).await)).value(), 3);
-//! # }
-//! ```
+//! Emits every item of several streams, merged by timestamp.
+//! See [`OrderedStreamExt::ordered_merge`](ordered_stream_ext::OrderedStreamExt::ordered_merge).
 
 pub mod ordered_stream_ext;

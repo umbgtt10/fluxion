@@ -13,6 +13,10 @@ struct ProcessingState<T> {
     pub is_processing: bool,
 }
 
+/// The state [`subscribe_latest`] shares with the task it spawns: the item
+/// waiting, whether a handler is running, and the task's [`FluxionTask`].
+///
+/// [`subscribe_latest`]: crate::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt::subscribe_latest
 #[derive(Debug)]
 pub struct SubscribeLatestContext<T> {
     state: FutureMutex<ProcessingState<T>>,

@@ -3,6 +3,27 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+//! The time operators, one trait each: [`DebounceExt`], [`ThrottleExt`],
+//! [`SampleExt`], [`DelayExt`] and [`TimeoutExt`].
+//!
+//! Their timers run on [`DefaultRuntime`], which the enabled runtime features
+//! choose by precedence: tokio (not on `wasm32`), then smol, async-std, Embassy
+//! and WASM. Each operator's method says when its timer starts -- `sample` and
+//! `timeout` start their first one when they are called -- and none reads the
+//! items' timestamps.
+//!
+//! The items must still be stamped with that runtime's instant,
+//! `<DefaultRuntime as Runtime>::Instant`. [`InstantTimestamped`] is such an
+//! item, and `TokioTimestamped` and its siblings name it for each runtime.
+//!
+//! [`DebounceExt`]: crate::time::debounce::debounce_ext::DebounceExt
+//! [`ThrottleExt`]: crate::time::throttle::throttle_ext::ThrottleExt
+//! [`SampleExt`]: crate::time::sample::sample_ext::SampleExt
+//! [`DelayExt`]: crate::time::delay::delay_ext::DelayExt
+//! [`TimeoutExt`]: crate::time::timeout::timeout_ext::TimeoutExt
+//! [`DefaultRuntime`]: crate::time::default_runtime::DefaultRuntime
+//! [`InstantTimestamped`]: crate::time::instant_timestamped::InstantTimestamped
+
 pub mod instant_timestamped;
 
 #[cfg(any(

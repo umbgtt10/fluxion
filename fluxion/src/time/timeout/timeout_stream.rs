@@ -15,6 +15,11 @@ use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 use pin_project::pin_project;
 
+/// The stream behind [`TimeoutExt::timeout`], which returns it boxed, on
+/// [`DefaultRuntime`].
+///
+/// [`TimeoutExt::timeout`]: crate::time::timeout::timeout_ext::TimeoutExt::timeout
+/// [`DefaultRuntime`]: crate::time::default_runtime::DefaultRuntime
 #[pin_project]
 pub struct TimeoutStream<S, T, R>
 where
@@ -36,6 +41,8 @@ where
     T: HasTimestamp<Timestamp = R::Instant>,
     R: Runtime,
 {
+    /// Guards `stream` with a timeout of `duration` on the timer of runtime `R`;
+    /// the timer starts here.
     pub fn new(stream: S, duration: Duration) -> Self {
         Self {
             stream,

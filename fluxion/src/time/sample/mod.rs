@@ -3,6 +3,9 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+//! Emits, at the end of each period, the latest value received in it.
+//! See [`SampleExt::sample`](sample_ext::SampleExt::sample).
+
 #[cfg(any(
     all(feature = "runtime-tokio", not(target_arch = "wasm32")),
     feature = "runtime-smol",

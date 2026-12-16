@@ -3,91 +3,58 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-//! # Fluxion
+//! Reactive streams whose items carry their own timestamps, ordered by them wherever streams combine.
 //!
-//! A reactive stream processing library with ordered semantics, friendly interface, and bullet-proof, state-of-the art test coverage and examples.
-//!
-//! ## Overview
-//!
-//! Fluxion provides a high-level API for working with ordered, reactive streams.
-//! It builds on top of the Rust async ecosystem (tokio, futures) and adds
-//! ordering guarantees and powerful stream composition operators.
-//!
-//! ## Design Philosophy
-//!
-//! Fluxion maintains a clean separation of concerns:
-//!
-//! - **Production code**: Use `FluxionStream` for composable, immutable stream transformations
-//! - **Test code**: Use `async_channel` for imperative test setup
-//!
-//! This architecture solves the fundamental conflict between:
-//! - Consuming operations (stream extensions that take `self`)
-//! - Mutation operations (sending values via channels)
-//!
-//! ## Quick Start
+//! Every item is a [`StreamItem`]: a value or a [`FluxionError`], which travels down the pipeline like a value.
+//! Every operator is an extension trait on such a stream, listed in [`stream`], [`time`] and [`exec`]; each trait
+//! method holds its operator's full reference. fluxion runs on tokio (the default), smol, async-std, WASM and
+//! Embassy, picked by a cargo feature.
 //!
 //! ```rust
+//! use fluxion_core::stream_item::StreamItem;
+//! use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 //! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!
-//! #[tokio::main]
-//! async fn main() {
-//!     // Create a stream from an async channel
-//!     let (tx, rx) = async_channel::unbounded::<i32>();
-//!     let stream = rx.into_fluxion_stream();
+//! # #[tokio::main(flavor = "current_thread")]
+//! # async fn main() -> anyhow::Result<()> {
+//! let (tx, rx) = async_channel::unbounded();
+//! let even = rx.into_fluxion_stream().filter_ordered(|value: &i32| value % 2 == 0);
 //!
-//!     // Send some values
-//!     tx.try_send(1).unwrap();
-//!     tx.try_send(2).unwrap();
-//!     tx.try_send(3).unwrap();
-//!     drop(tx);
-//!
-//!     // Process the stream (unwrap StreamItem values)
-//!     let sum: i32 = stream.fold(0, |acc, x| async move {
-//!         acc + x.unwrap()
-//!     }).await;
-//!     println!("Sum: {}", sum);  // Prints: Sum: 6
+//! for (value, timestamp) in [(1, 1), (2, 2), (4, 3)] {
+//!     tx.try_send(Sequenced::with_timestamp(value, timestamp))?;
 //! }
+//! drop(tx);
+//!
+//! let items: Vec<_> = even.collect().await;
+//! assert_eq!(
+//!     items,
+//!     vec![
+//!         StreamItem::Value(Sequenced::with_timestamp(2, 2)),
+//!         StreamItem::Value(Sequenced::with_timestamp(4, 3)),
+//!     ]
+//! );
+//! # Ok(())
+//! # }
 //! ```
 //!
-//! ## Core Concepts
-//!
-//! ### Timestamped Trait
-//!
-//! All stream operators work with types implementing the [`Timestamped`](fluxion_core::timestamped::Timestamped) trait, which
-//! provides temporal ordering:
+//! An item's timestamp comes from [`Timestamped`], which the producer implements or wraps its type in:
 //!
 //! ```rust
 //! use fluxion_core::timestamped::Timestamped;
 //!
-//! // Items must provide a timestamp
-//! fn process_timestamped<T: Timestamped>(item: T) {
-//!     let ts = item.timestamp();     // Get timestamp for ordering
-//!     let value = item.into_inner();  // Extract inner value
+//! fn split<T: Timestamped>(item: T) -> (T::Timestamp, T::Inner) {
+//!     (item.timestamp(), item.into_inner())
 //! }
 //! ```
 //!
-//! ### Stream Operators
+//! The guides in the repository's `docs/guides/` cover ordering, errors and runtimes across operators; its
+//! `docs/ADRs/` record why fluxion is built as it is.
 //!
-//! Fluxion provides powerful stream composition operators:
-//!
-//! - **combine_latest** - Combine multiple streams, emitting when any emits
-//! - **with_latest_from** - Sample one stream using another as trigger
-//! - **ordered_merge** - Merge streams preserving temporal order
-//! - **take_latest_when** - Sample on filter condition
-//! - **emit_when** - Gate stream emissions based on conditions
-//!
-//! See [`stream`] for the complete list.
-//!
-//! ## Workspace Structure
-//!
-//! - [`fluxion`](crate) - Main crate (this crate)
-//! - [`fluxion_core`] - Core traits and utilities
-//! - [`stream`] - Stream operators and combinators
-//! - [`time`] - Time-based operators
-//! - [`exec`] - Async execution and subscription utilities
-//! - [`runtime`] - The runtime abstraction
-//! - [`ordered_merge`] - A generic ordered merge
+//! [`StreamItem`]: fluxion_core::stream_item::StreamItem
+//! [`FluxionError`]: fluxion_core::fluxion_error::FluxionError
+//! [`Timestamped`]: fluxion_core::timestamped::Timestamped
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![allow(clippy::multiple_crate_versions, clippy::doc_markdown)]
@@ -98,6 +65,8 @@ extern crate alloc;
 pub mod logging;
 
 pub mod exec;
+#[cfg(doctest)]
+pub mod guides;
 pub mod ordered_merge;
 #[cfg(doctest)]
 pub mod readme;

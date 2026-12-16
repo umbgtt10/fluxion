@@ -14,12 +14,70 @@ use fluxion_core::stream_item::StreamItem;
 use futures::stream::StreamExt;
 use futures::Stream;
 
+/// The [`distinct_until_changed_by`](DistinctUntilChangedByExt::distinct_until_changed_by)
+/// operator, on every stream of [`StreamItem`]s.
 pub trait DistinctUntilChangedByExt<T>: Stream<Item = StreamItem<T>> + Sized
 where
     T: Fluxion,
     T::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
     T::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
 {
+    /// Emits each value that `compare` finds different from the last one emitted, and every error.
+    ///
+    /// The first value is always emitted. For each later value the operator calls
+    /// `compare(current, last)` with the new inner value and the last one emitted, which it holds
+    /// as a clone. `true` means "the same": the value is dropped. `false` means it changed: it is
+    /// emitted and becomes the one compared against. A dropped value never becomes the reference,
+    /// so values that drift in small steps are emitted once they stray far enough from the last
+    /// emitted one. Nothing is buffered or reordered, and the stream ends when the source ends.
+    ///
+    /// # Errors
+    ///
+    /// An `Error` item is passed on without calling `compare`, and leaves the held value as it is.
+    /// The stream continues.
+    ///
+    /// # Timestamps
+    ///
+    /// A value keeps its own timestamp: the item emitted is the source's item.
+    ///
+    /// # Runtimes
+    ///
+    /// Every runtime.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use fluxion_core::stream_item::StreamItem;
+    /// use fluxion_rx::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt;
+    /// use fluxion_test_utils::helpers::test_channel;
+    /// use fluxion_test_utils::sequenced::Sequenced;
+    /// use futures::StreamExt;
+    ///
+    /// # use anyhow::Result;
+    /// # #[tokio::main(flavor = "current_thread")]
+    /// # async fn main() -> Result<()> {
+    /// let (tx, source) = test_channel::<Sequenced<i32>>();
+    /// let readings = source.distinct_until_changed_by(|current: &i32, last: &i32| {
+    ///     (current - last).abs() < 5
+    /// });
+    ///
+    /// for (n, timestamp) in [(10, 1), (13, 2), (16, 3), (17, 4), (30, 5)] {
+    ///     tx.unbounded_send(Sequenced::with_timestamp(n, timestamp))?;
+    /// }
+    /// drop(tx);
+    ///
+    /// let items: Vec<_> = readings.collect().await;
+    /// assert_eq!(
+    ///     items,
+    ///     vec![
+    ///         StreamItem::Value(Sequenced::with_timestamp(10, 1)),
+    ///         StreamItem::Value(Sequenced::with_timestamp(16, 3)),
+    ///         StreamItem::Value(Sequenced::with_timestamp(30, 5)),
+    ///     ]
+    /// );
+    /// # Ok(())
+    /// # }
+    /// ```
     fn distinct_until_changed_by<F>(
         self,
         compare: F,

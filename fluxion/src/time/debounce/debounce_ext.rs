@@ -17,6 +17,7 @@ use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 
+/// The [`debounce`](DebounceExt::debounce) operator.
 pub trait DebounceExt<T, R>: Stream<Item = StreamItem<T>> + Sized
 where
     T: Fluxion,
@@ -24,25 +25,68 @@ where
     T::Timestamp: Debug + Ord + Copy + 'static,
     R: Runtime,
 {
-    /// Debounces the stream by the specified duration.
+    /// Emits the latest value once no new value has arrived for `duration`.
     ///
-    /// The debounce operator waits for a pause in the input stream of at least
-    /// the given duration before emitting the latest value. If a new value
-    /// arrives before the duration elapses, the timer is reset and only the
-    /// newest value is eventually emitted.
+    /// The stream holds one value. Each value received replaces the one held,
+    /// which is dropped, and restarts the timer; when the timer fires, the held
+    /// value is emitted. The timer starts when the operator receives the value,
+    /// on the runtime's clock: the items' timestamps are not read. When the
+    /// source ends, the held value is emitted at once, without waiting, and the
+    /// stream ends.
     ///
-    /// This implements **trailing debounce** semantics (Rx standard):
-    /// - When a value arrives, start/restart the timer
-    /// - If no new value arrives before the timer expires, emit the latest value
-    /// - If a new value arrives, discard the pending value and restart the timer
-    /// - When the stream ends, emit any pending value immediately
+    /// # Errors
     ///
-    /// Errors pass through immediately without debounce, to ensure timely
-    /// error propagation.
+    /// An error is emitted at once. It drops the held value and stops the timer;
+    /// the stream goes on.
     ///
-    /// # Arguments
+    /// # Timestamps
     ///
-    /// * `duration` - The duration of required inactivity before emitting a value
+    /// A value leaves with its own timestamp. The items' timestamp must be the
+    /// runtime's instant, `<DefaultRuntime as Runtime>::Instant`, as in
+    /// [`InstantTimestamped`](crate::time::instant_timestamped::InstantTimestamped).
+    ///
+    /// # Runtimes
+    ///
+    /// Every runtime; the timer is [`DefaultRuntime`]'s.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use fluxion_core::stream_item::StreamItem;
+    /// use fluxion_core::timestamped::Timestamped;
+    /// use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
+    /// use fluxion_rx::runtime::timer::Timer;
+    /// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+    /// use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+    /// use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
+    /// use futures::{poll, StreamExt};
+    /// use std::time::Duration;
+    /// use tokio::time::sleep;
+    ///
+    /// # #[tokio::main(flavor = "current_thread", start_paused = true)]
+    /// # async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let (tx, rx) = async_channel::unbounded();
+    /// let mut debounced = rx.into_fluxion_stream().debounce(Duration::from_millis(100));
+    ///
+    /// tx.try_send(TokioTimestamped::new(1, TokioTimer.now()))?;
+    /// assert!(poll!(debounced.next()).is_pending());
+    /// sleep(Duration::from_millis(60)).await;
+    /// tx.try_send(TokioTimestamped::new(2, TokioTimer.now()))?;
+    /// assert!(poll!(debounced.next()).is_pending());
+    /// sleep(Duration::from_millis(60)).await;
+    /// assert!(poll!(debounced.next()).is_pending());
+    ///
+    /// let quiet = debounced.next().await;
+    /// assert_eq!(quiet.and_then(StreamItem::ok).map(Timestamped::into_inner), Some(2));
+    ///
+    /// tx.try_send(TokioTimestamped::new(3, TokioTimer.now()))?;
+    /// drop(tx);
+    /// let last = debounced.next().await;
+    /// assert_eq!(last.and_then(StreamItem::ok).map(Timestamped::into_inner), Some(3));
+    /// assert!(debounced.next().await.is_none());
+    /// # Ok(())
+    /// # }
+    /// ```
     fn debounce(
         self,
         duration: Duration,

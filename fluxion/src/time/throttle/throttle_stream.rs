@@ -14,6 +14,11 @@ use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 use pin_project::pin_project;
 
+/// The stream behind [`ThrottleExt::throttle`], which returns it boxed, on
+/// [`DefaultRuntime`].
+///
+/// [`ThrottleExt::throttle`]: crate::time::throttle::throttle_ext::ThrottleExt::throttle
+/// [`DefaultRuntime`]: crate::time::default_runtime::DefaultRuntime
 #[pin_project]
 pub struct ThrottleStream<S, T, R>
 where
@@ -35,6 +40,7 @@ where
     T: HasTimestamp<Timestamp = R::Instant>,
     R: Runtime,
 {
+    /// Throttles `stream` by `duration` on the timer of runtime `R`.
     pub fn new(stream: S, duration: Duration) -> Self {
         Self {
             stream,
