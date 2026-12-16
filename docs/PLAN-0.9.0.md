@@ -169,6 +169,21 @@ by file against the old, through the move's own map from old path to new.
 - The baselines through the move's map: nothing grew. One shuck4rust entry went with a gap, not a fix:
   `timeless-tests` sees tokio's sleep, not async-io's `Timer::after`, and the callback still sleeps 50 ms.
 
+## S6c, as built
+
+- One ordered merge: `ordered_merge::indexed_ordered_merge::IndexedOrderedMerge`, generic over its streams'
+  type, so its thread bounds are the caller's. It buffers one item per stream and yields the smallest with the
+  index of its stream, the lower index first on equal items, without waiting for a pending stream -- what both
+  merges did. `ordered_merge::ordered_merge::OrderedMerge` wraps it, its API unchanged; the stream operators'
+  `ordered_merge` and `ordered_merge_with_index` use it directly, and their own copy is gone.
+- The stream operators' merge returned an error the moment it was polled; the core buffers it like any item, and
+  `StreamItem` orders an error before every value, so it is yielded in the same poll, before anything buffered.
+  The one difference is which streams are polled in that pass: the streams after the error's are polled too.
+- Written first: four tests of the core, red until it existed; the permutation test, 216 send orders by six channel
+  orders, runs through one driver over both merges -- the stream operators' run passed before the change and after.
+- Every test kept, five added in each run that holds the merge's tests (746 by default, 665 under smol and under
+  async-std); the baselines shrank by three entries and grew by none.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

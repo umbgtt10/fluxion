@@ -5,13 +5,13 @@
 
 macro_rules! define_ordered_merge_impl {
     ($($bounds:tt)*) => {
+        use crate::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge;
         use alloc::boxed::Box;
         use alloc::vec;
         use alloc::vec::Vec;
         use core::fmt::Debug;
         use core::pin::Pin;
         use fluxion_core::{into_stream::IntoStream, Fluxion, StreamItem};
-        use futures::task::{Context, Poll};
         use futures::{Stream, StreamExt};
 
         type PinnedStreams<T> = Vec<Pin<Box<dyn Stream<Item = StreamItem<T>> + $($bounds)* 'static>>>;
@@ -47,10 +47,7 @@ macro_rules! define_ordered_merge_impl {
                     all_streams.push(Box::pin(stream));
                 }
 
-                StreamExt::map(
-                    OrderedMergeWithImmediateErrorsIndexed::new(all_streams),
-                    |(item, _index)| item,
-                )
+                StreamExt::map(IndexedOrderedMerge::new(all_streams), |(item, _index)| item)
             }
         }
 
@@ -62,86 +59,7 @@ macro_rules! define_ordered_merge_impl {
             T::Inner: Debug + Ord + Unpin + $($bounds)* 'static,
             T::Timestamp: Debug + Ord + Copy + $($bounds)* 'static,
         {
-            OrderedMergeWithImmediateErrorsIndexed::new(streams)
-        }
-
-        struct OrderedMergeWithImmediateErrorsIndexed<T>
-        where
-            T: Fluxion,
-            T::Inner: Debug + Ord + Unpin + $($bounds)* 'static,
-            T::Timestamp: Debug + Ord + Copy + $($bounds)* 'static,
-        {
-            streams: PinnedStreams<T>,
-            buffered: Vec<Option<T>>,
-        }
-
-        impl<T> OrderedMergeWithImmediateErrorsIndexed<T>
-        where
-            T: Fluxion,
-            T::Inner: Debug + Ord + Unpin + $($bounds)* 'static,
-            T::Timestamp: Debug + Ord + Copy + $($bounds)* 'static,
-        {
-            fn new(streams: PinnedStreams<T>) -> Self {
-                let count = streams.len();
-                let buffered = (0..count).map(|_| None).collect();
-                Self { streams, buffered }
-            }
-        }
-
-        impl<T> Stream for OrderedMergeWithImmediateErrorsIndexed<T>
-        where
-            T: Fluxion + Unpin,
-            T::Inner: Debug + Ord + Unpin + $($bounds)* 'static,
-            T::Timestamp: Debug + Ord + Copy + $($bounds)* 'static,
-        {
-            type Item = (StreamItem<T>, usize);
-
-            fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-                let mut any_pending = false;
-
-                for i in 0..self.streams.len() {
-                    if self.buffered[i].is_none() {
-                        match self.streams[i].as_mut().poll_next(cx) {
-                            Poll::Ready(Some(StreamItem::Error(e))) => {
-                                return Poll::Ready(Some((StreamItem::Error(e), i)));
-                            }
-                            Poll::Ready(Some(StreamItem::Value(item))) => {
-                                self.buffered[i] = Some(item);
-                            }
-                            Poll::Ready(None) => {}
-                            Poll::Pending => {
-                                any_pending = true;
-                            }
-                        }
-                    }
-                }
-
-                let mut min_idx = None;
-                let mut min_val: Option<&T> = None;
-
-                for (i, item) in self.buffered.iter().enumerate() {
-                    if let Some(val) = item {
-                        let should_update = min_val.is_none_or(|curr_val| val < curr_val);
-
-                        if should_update {
-                            min_idx = Some(i);
-                            min_val = Some(val);
-                        }
-                    }
-                }
-
-                if let Some(idx) = min_idx {
-                    if let Some(item) = self.buffered[idx].take() {
-                        Poll::Ready(Some((StreamItem::Value(item), idx)))
-                    } else {
-                        unreachable!("min_idx is only Some when buffered[idx] is Some")
-                    }
-                } else if any_pending {
-                    Poll::Pending
-                } else {
-                    Poll::Ready(None)
-                }
-            }
+            IndexedOrderedMerge::new(streams)
         }
     };
 }

@@ -3,14 +3,18 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use core::pin::Pin;
+use fluxion_core::StreamItem;
 use fluxion_rx::ordered_merge::ordered_merge::OrderedMergeExt;
+use fluxion_rx::stream::OrderedStreamExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie, plant_fern,
     plant_rose, plant_sunflower, TestData,
 };
 use futures::channel::mpsc;
-use futures::StreamExt;
+use futures::channel::mpsc::UnboundedReceiver;
+use futures::{Stream, StreamExt};
 
 /// Generate all permutations of [0, 1, 2]
 fn all_channel_permutations() -> Vec<[usize; 3]> {
@@ -24,39 +28,9 @@ fn all_channel_permutations() -> Vec<[usize; 3]> {
     ]
 }
 
-/// Generate send orders using a simplified pattern
-/// We send 3 items from each channel, but in a structured way:
-/// We have 3 "rounds", and in each round we pick one item from each of the 3 channels
-/// This gives us 3! permutations per round, so (3!)^3 = 6^3 = 216 total patterns
-fn generate_send_orders() -> Vec<[usize; 9]> {
-    let mut orders = Vec::new();
-
-    let round_perms = vec![
-        [0, 1, 2],
-        [0, 2, 1],
-        [1, 0, 2],
-        [1, 2, 0],
-        [2, 0, 1],
-        [2, 1, 0],
-    ];
-
-    for round1 in &round_perms {
-        for round2 in &round_perms {
-            for round3 in &round_perms {
-                let order = [
-                    round1[0], round1[1], round1[2], round2[0], round2[1], round2[2], round3[0],
-                    round3[1], round3[2],
-                ];
-                orders.push(order);
-            }
-        }
-    }
-
-    orders
-}
-
-#[tokio::test]
-async fn test_ordered_merge_all_permutations() -> anyhow::Result<()> {
+// Every order of three channels, every send order of three rounds: a merge
+// yields the items in the order they were sent, whichever channel they took.
+async fn assert_every_permutation_merges_in_send_order(merge: fn(Channels) -> Merged) {
     let channel_permutations = all_channel_permutations();
     let send_orders = generate_send_orders();
 
@@ -84,7 +58,7 @@ async fn test_ordered_merge_all_permutations() -> anyhow::Result<()> {
                 _ => panic!("Invalid permutation"),
             };
 
-            let mut results = Box::pin(streams.ordered_merge());
+            let mut results = merge(streams);
 
             let mut person_idx = 0;
             let mut animal_idx = 0;
@@ -163,6 +137,63 @@ async fn test_ordered_merge_all_permutations() -> anyhow::Result<()> {
             }
         }
     }
+}
 
-    Ok(())
+type Channels = Vec<UnboundedReceiver<Sequenced<TestData>>>;
+
+/// Generate send orders using a simplified pattern
+/// We send 3 items from each channel, but in a structured way:
+/// We have 3 "rounds", and in each round we pick one item from each of the 3 channels
+/// This gives us 3! permutations per round, so (3!)^3 = 6^3 = 216 total patterns
+fn generate_send_orders() -> Vec<[usize; 9]> {
+    let mut orders = Vec::new();
+
+    let round_perms = vec![
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+
+    for round1 in &round_perms {
+        for round2 in &round_perms {
+            for round3 in &round_perms {
+                let order = [
+                    round1[0], round1[1], round1[2], round2[0], round2[1], round2[2], round3[0],
+                    round3[1], round3[2],
+                ];
+                orders.push(order);
+            }
+        }
+    }
+
+    orders
+}
+
+type Merged = Pin<Box<dyn Stream<Item = Sequenced<TestData>> + Send>>;
+
+#[tokio::test]
+async fn test_ordered_merge_all_permutations() {
+    // Arrange
+    let merge: fn(Channels) -> Merged = |streams| Box::pin(streams.ordered_merge());
+
+    // Act & Assert
+    assert_every_permutation_merges_in_send_order(merge).await;
+}
+
+#[tokio::test]
+async fn test_ordered_stream_merge_all_permutations() {
+    // Arrange
+    let merge: fn(Channels) -> Merged = |streams| {
+        let mut items = streams
+            .into_iter()
+            .map(|stream| stream.map(StreamItem::Value));
+        let first = items.next().expect("three channels");
+        Box::pin(first.ordered_merge(items.collect()).map(StreamItem::unwrap))
+    };
+
+    // Act & Assert
+    assert_every_permutation_merges_in_send_order(merge).await;
 }

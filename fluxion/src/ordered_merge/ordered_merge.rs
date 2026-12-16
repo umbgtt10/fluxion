@@ -3,15 +3,17 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::pin::Pin;
 use core::task::{Context, Poll};
-use futures::Stream;
+use futures::{Stream, StreamExt};
+
+type SendStream<T> = Pin<Box<dyn Stream<Item = T> + Send + Sync>>;
 
 pub struct OrderedMerge<T> {
-    streams: Vec<Pin<Box<dyn Stream<Item = T> + Send + Sync>>>,
-    buffered: Vec<Option<T>>,
+    merge: IndexedOrderedMerge<SendStream<T>>,
 }
 
 impl<T> OrderedMerge<T>
@@ -23,15 +25,14 @@ where
     where
         S: Stream<Item = T> + Send + Sync + 'static,
     {
-        let count = streams.len();
         let streams = streams
             .into_iter()
-            .map(|stream| Box::pin(stream) as Pin<Box<dyn Stream<Item = T> + Send + Sync>>)
-            .collect::<Vec<_>>();
+            .map(|stream| Box::pin(stream) as SendStream<T>)
+            .collect();
 
-        let buffered = (0..count).map(|_| None).collect();
-
-        Self { streams, buffered }
+        Self {
+            merge: IndexedOrderedMerge::new(streams),
+        }
     }
 }
 
@@ -41,49 +42,10 @@ where
 {
     type Item = T;
 
-    fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        let this = Pin::into_inner(self);
-
-        let mut any_pending = false;
-
-        for i in 0..this.streams.len() {
-            if this.buffered[i].is_none() {
-                match this.streams[i].as_mut().poll_next(cx) {
-                    Poll::Ready(Some(item)) => {
-                        this.buffered[i] = Some(item);
-                    }
-                    Poll::Ready(None) => {}
-                    Poll::Pending => {
-                        any_pending = true;
-                    }
-                }
-            }
-        }
-
-        let mut min_idx = None;
-        let mut min_val: Option<&T> = None;
-
-        for (i, item) in this.buffered.iter().enumerate() {
-            if let Some(val) = item {
-                let should_update = min_val.is_none_or(|curr_val| val < curr_val);
-
-                if should_update {
-                    min_idx = Some(i);
-                    min_val = Some(val);
-                }
-            }
-        } // Return the minimum item if found
-        if let Some(idx) = min_idx {
-            if let Some(item) = this.buffered[idx].take() {
-                Poll::Ready(Some(item))
-            } else {
-                unreachable!("min_idx is only Some when buffered[idx] is Some")
-            }
-        } else if any_pending {
-            Poll::Pending
-        } else {
-            Poll::Ready(None)
-        }
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        self.merge
+            .poll_next_unpin(cx)
+            .map(|next| next.map(|(item, _index)| item))
     }
 }
 

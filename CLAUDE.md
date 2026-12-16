@@ -60,7 +60,9 @@ Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the ni
 | `fluxion-test-utils` | `Sequenced<T>` and the test fixtures |
 
 Its tests are one target, `fluxion/tests/all_tests.rs`, a folder a module; the README's examples are modules of it too.
-The two ordered merges are still two: the next step of `docs/PLAN-0.9.0.md` (S6c).
+One ordered merge, `ordered_merge::indexed_ordered_merge::IndexedOrderedMerge`, under both `ordered_merge`'s
+`OrderedMerge` and the stream operators' `ordered_merge`. The docs and examples follow next (`docs/PLAN-0.9.0.md`,
+S6d).
 
 ### HasTimestamp and Timestamped
 

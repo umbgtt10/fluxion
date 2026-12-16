@@ -3,5 +3,6 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+pub mod indexed_ordered_merge;
 #[allow(clippy::module_inception)]
 pub mod ordered_merge;
