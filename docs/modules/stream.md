@@ -899,18 +899,18 @@ async fn main() -> anyhow::Result<()> {
 
     // First item - no previous
     let first = pairs.next().await.unwrap().unwrap();
-    assert_eq!(first.get().current, 10);
-    assert_eq!(first.get().previous, None);
+    assert_eq!(*first.get().current(), 10);
+    assert_eq!(first.get().previous(), None);
 
     // Second item - has previous
     let second = pairs.next().await.unwrap().unwrap();
-    let (prev, curr) = second.get().as_pair();
+    let (prev, curr) = (second.get().previous(), second.get().current());
     assert_eq!(prev, Some(&10));
     assert_eq!(curr, &15);
 
     // Third item - detect no change
     let third = pairs.next().await.unwrap().unwrap();
-    let (prev, curr) = third.get().as_pair();
+    let (prev, curr) = (third.get().previous(), third.get().current());
     if prev == Some(curr) {
         println!("Value unchanged: {}", curr);
     }

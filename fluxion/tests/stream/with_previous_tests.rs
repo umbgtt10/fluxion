@@ -53,37 +53,6 @@ fn test_timestamped_trait_bounds_compile() {
 }
 
 #[test]
-fn test_with_previous_as_pair_none() {
-    // Arrange
-    let wp: WithPrevious<i32> = WithPrevious::new(None, 42);
-
-    // Act
-    let pair = wp.as_pair();
-
-    // Assert
-    assert!(pair.is_none());
-}
-
-#[test]
-fn test_with_previous_as_pair_some() {
-    // Arrange
-    let wp = WithPrevious::new(Some(100), 200);
-
-    // Act
-    let pair = wp.as_pair();
-
-    // Assert
-    assert!(pair.is_some());
-
-    // Act
-    let (prev, curr) = pair.unwrap();
-
-    // Assert
-    assert_eq!(*prev, 100);
-    assert_eq!(*curr, 200);
-}
-
-#[test]
 fn test_with_previous_clone() {
     // Arrange
     let wp = WithPrevious::new(Some(vec![1, 2]), vec![3, 4]);
@@ -120,7 +89,8 @@ fn test_with_previous_containing_combined_state() {
     assert!(wp.has_previous());
 
     // Act
-    let (prev, curr) = wp.as_pair().unwrap();
+    let prev = wp.previous().unwrap();
+    let curr = wp.current();
 
     // Assert
     assert_eq!(prev.values(), vec![1, 2]);
@@ -251,7 +221,8 @@ fn test_with_previous_same_values() {
     assert!(wp.has_previous());
 
     // Act
-    let (prev, curr) = wp.as_pair().unwrap();
+    let prev = wp.previous().unwrap();
+    let curr = wp.current();
 
     // Assert
     assert_eq!(prev, curr);

@@ -22,11 +22,6 @@ impl<T> WithPrevious<T> {
         Self { previous, current }
     }
 
-    /// Returns a tuple of references to (previous, current) if previous exists.
-    pub fn as_pair(&self) -> Option<(&T, &T)> {
-        self.previous.as_ref().map(|prev| (prev, &self.current))
-    }
-
     /// Returns the current value in the stream.
     pub fn current(&self) -> &T {
         &self.current
