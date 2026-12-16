@@ -595,6 +595,13 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
   its `Timestamped` bound as an injected dependency; `with_latest_from`'s `IntermediateState`, built alike without
   the bound, is not flagged. They stay in the baseline, to be reported to grout4rust.
 
+## S7e7, as built
+
+- dry4rust's one baseline entry, `SmolSleep`'s and `AsyncStdSleep`'s `poll`, had matched nothing since S5. Written
+  with full paths when S3 recorded it, the function was above the 25-node floor; with its paths imported it is one
+  short line below it, and the gate has reported `0 groups suppressed` since. Re-recorded at the same floor and
+  scope, the baseline holds no group. The two sleeps are still alike; under the floor, they stay two types.
+
 ## S8, the dependencies, in rounds
 
 `cargo ripe4rust plan` on 2026-12-16 (S7e6's tree): Rust 1.91.1 to 1.100.1, criterion 0.7 to 0.8 and spin 0.10 to

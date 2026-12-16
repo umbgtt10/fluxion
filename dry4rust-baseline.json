@@ -1,14 +1,4 @@
 {
   "version": 1,
-  "entries": [
-    {
-      "kind": "exact",
-      "fingerprint": "0272349dc737c3e2",
-      "members": 2,
-      "names": [
-        "<AsyncStdSleep as core::future::Future>::poll",
-        "<SmolSleep as core::future::Future>::poll"
-      ]
-    }
-  ]
+  "entries": []
 }
