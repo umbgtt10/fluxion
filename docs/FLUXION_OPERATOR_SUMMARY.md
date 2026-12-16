@@ -870,7 +870,7 @@ stream
 - [Error Handling Guide](ERROR-HANDLING.md) for comprehensive patterns
 - [FluxionError types](../fluxion-core/src/fluxion_error.rs) for error enum details
 
-[Full documentation](../fluxion/src/stream/on_error/) | [Tests](../fluxion/tests/stream/on_error/on_error_tests.rs)
+[Full documentation](../fluxion/src/stream/on_error/) | [Tests](../fluxion/tests/stream/on_error/on_error_ext_tests.rs)
 
 ---
 
@@ -968,7 +968,7 @@ The partition operator uses unbounded internal channels. If one partition stream
 - [`filter_ordered`](#filter_ordered) - For single-stream filtering (keeps items passing predicate)
 - [`share`](#share) - For broadcasting same items to multiple consumers
 
-[Full documentation](../fluxion/src/stream/partition/) | [Tests](../fluxion/tests/stream/partition/partition_tests.rs) | [Benchmarks](../fluxion/benches/stream/partition_bench.rs)
+[Full documentation](../fluxion/src/stream/partition/) | [Tests](../fluxion/tests/stream/partition/partition_ext_tests.rs) | [Benchmarks](../fluxion/benches/stream/partition_bench.rs)
 
 ---
 
@@ -1048,10 +1048,10 @@ let strings = shared.subscribe().unwrap()
 - Internal `FluxionSubject` handles subscriber management
 
 **See Also:**
-- [`FluxionSubject`](../fluxion-core/src/fluxion_subject/) for manual event emission
+- [`FluxionSubject`](../fluxion-core/src/fluxion_subject.rs) for manual event emission
 - [Error Handling Guide](ERROR-HANDLING.md) for error propagation patterns
 
-[Full documentation](../fluxion/src/stream/share/) | [Tests](../fluxion/tests/stream/fluxion_shared/)
+[Full documentation](../fluxion/src/stream/share/) | [Tests](../fluxion/tests/stream/share/)
 
 ---
 

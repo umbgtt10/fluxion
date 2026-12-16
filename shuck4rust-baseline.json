@@ -1,8 +1,6 @@
 {
   "offences": {
-    "src/runtime/impls/embassy.rs\u001ftested-public-api\u001ffrom_embassy/1": 1,
-    "src/runtime/impls/embassy.rs\u001ftested-public-api\u001finto_embassy/0": 1,
-    "tests/runtime/smol/time/multi_threaded/delay/delay_tests.rs\u001ftimeless-tests\u001ftest_delay_smol_multi_threaded": 1,
-    "tests/runtime/smol/time/single_threaded/delay/delay_tests.rs\u001ftimeless-tests\u001ftest_delay_smol_single_threaded": 1
+    "tests/runtime/impls/smol_tests.rs\u001ftimeless-tests\u001ftest_delay_smol_multi_threaded": 1,
+    "tests/runtime/impls/smol_tests.rs\u001ftimeless-tests\u001ftest_delay_smol_single_threaded": 1
   }
 }

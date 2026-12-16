@@ -79,8 +79,8 @@ futures = "0.3"
 
 The following sections contain a wide range of examples and suggestions. These are indicative and should not be expected to compile as they are.
 Check the following files for genuine runnable examples that can be used as they are:
- - [subscribe](../../fluxion/tests/exec/subscribe_tests.rs)
- - [subscribe_latest](../../fluxion/tests/exec/subscribe_latest_tests.rs)
+ - [subscribe](../../fluxion/tests/exec/subscribe/subscribe_ext_tests.rs)
+ - [subscribe_latest](../../fluxion/tests/exec/subscribe_latest/subscribe_latest_ext_tests.rs)
 
 ### Sequential Processing
 

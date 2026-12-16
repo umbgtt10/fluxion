@@ -164,7 +164,7 @@ let combined = stream1.combine_latest(
 - Maintains latest value from each stream
 - Preserves temporal ordering based on triggering stream
 
-[Full documentation](../../fluxion/src/stream/combine_latest/) | [Tests](../../fluxion/tests/stream/combine_latest/combine_latest_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/combine_latest/report/index.html)
+[Full documentation](../../fluxion/src/stream/combine_latest/) | [Tests](../../fluxion/tests/stream/combine_latest/combine_latest_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/combine_latest/report/index.html)
 
 #### `with_latest_from`
 Samples secondary streams only when primary stream emits.
@@ -187,7 +187,7 @@ let enriched = user_clicks.with_latest_from(
 - Primary stream drives the emission timing
 - Secondary streams provide context
 
-[Full documentation](../../fluxion/src/stream/with_latest_from/) | [Tests](../../fluxion/tests/stream/with_latest_from/with_latest_from_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/with_latest_from/report/index.html)
+[Full documentation](../../fluxion/src/stream/with_latest_from/) | [Tests](../../fluxion/tests/stream/with_latest_from/with_latest_from_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/with_latest_from/report/index.html)
 
 #### `ordered_merge`
 Merges multiple streams preserving temporal order.
@@ -247,7 +247,7 @@ let merged = MergedStream::seed::<Sequenced<Event>>(Repository::new())
 - **Type-safe**: Output type specified once in `seed()`
 - **Ordered**: Temporal ordering guaranteed across all streams
 
-[Full documentation](../../fluxion/src/stream/merge_with/) | [Tests](../../fluxion/tests/stream/merge_with/merge_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/merge_with/report/index.html)
+[Full documentation](../../fluxion/src/stream/merge_with/) | [Tests](../../fluxion/tests/stream/merge_with/merged_stream_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/merge_with/report/index.html)
 
 #### `start_with`
 Prepend initial values to a stream.
@@ -280,7 +280,7 @@ tx.send(Sequenced::new(3)).unwrap();
 - Can include `StreamItem::Error` for testing error handling
 - Preserves temporal ordering (initial values, then source values)
 
-[Full documentation](../../fluxion/src/stream/start_with/) | [Tests](../../fluxion/tests/stream/start_with/start_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/start_with/report/index.html)
+[Full documentation](../../fluxion/src/stream/start_with/) | [Tests](../../fluxion/tests/stream/start_with/start_with_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/start_with/report/index.html)
 
 ### Filtering Operators
 
@@ -304,7 +304,7 @@ let gated = source.emit_when(
 - Maintains temporal ordering
 - Completes when source completes
 
-[Full documentation](../../fluxion/src/stream/emit_when/) | [Tests](../../fluxion/tests/stream/emit_when/emit_when_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/emit_when/report/index.html)
+[Full documentation](../../fluxion/src/stream/emit_when/) | [Tests](../../fluxion/tests/stream/emit_when/emit_when_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/emit_when/report/index.html)
 
 #### `take_latest_when`
 Samples source when filter condition is met.
@@ -326,7 +326,7 @@ let sampled = source.take_latest_when(
 - Discards intermediate values (only latest matters)
 - Useful for sampling / snapshot patterns
 
-[Full documentation](../../fluxion/src/stream/take_latest_when/) | [Tests](../../fluxion/tests/stream/take_latest_when/take_latest_when_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_latest_when/report/index.html)
+[Full documentation](../../fluxion/src/stream/take_latest_when/) | [Tests](../../fluxion/tests/stream/take_latest_when/take_latest_when_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_latest_when/report/index.html)
 
 #### `sample_ratio`
 Probabilistic downsampling with configurable ratio.
@@ -372,7 +372,7 @@ let bounded = source.take_while_with(
 - First false terminates immediately
 - Preserves temporal ordering until termination
 
-[Full documentation](../../fluxion/src/stream/take_while_with/) | [Tests](../../fluxion/tests/stream/take_while_with/take_while_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_while_with/report/index.html)
+[Full documentation](../../fluxion/src/stream/take_while_with/) | [Tests](../../fluxion/tests/stream/take_while_with/take_while_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_while_with/report/index.html)
 
 ### Transformation Operators
 
@@ -404,7 +404,7 @@ let sums = stream.scan_ordered::<Sequenced<i32>, _, _>(0, |acc, val| {
 - **State machines**: Track state transitions with context
 - **Moving calculations**: Windowed statistics
 
-[Full documentation](../../fluxion/src/stream/scan_ordered/) | [Tests](../../fluxion/tests/stream/scan_ordered/scan_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/scan_ordered/report/index.html)
+[Full documentation](../../fluxion/src/stream/scan_ordered/) | [Tests](../../fluxion/tests/stream/scan_ordered/scan_ordered_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/scan_ordered/report/index.html)
 
 #### `combine_with_previous`
 Pairs each value with the previous value.
@@ -425,7 +425,7 @@ let pairs = stream.combine_with_previous();
 - Useful for change detection and delta calculations
 - Preserves temporal ordering
 
-[Full documentation](../../fluxion/src/stream/combine_with_previous/) | [Tests](../../fluxion/tests/stream/combine_with_previous/combine_with_previous_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/combine_with_previous/report/index.html)
+[Full documentation](../../fluxion/src/stream/combine_with_previous/) | [Tests](../../fluxion/tests/stream/combine_with_previous/combine_with_previous_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/combine_with_previous/report/index.html)
 
 #### `window_by_count`
 Batches stream items into fixed-size windows.
@@ -447,7 +447,7 @@ let windowed = stream.window_by_count(3);
 - Errors pass through immediately (not batched)
 - Useful for batch processing and reducing downstream operations
 
-[Full documentation](../../fluxion/src/stream/window_by_count/) | [Tests](../../fluxion/tests/stream/window_by_count/window_by_count_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/window_by_count/report/index.html)
+[Full documentation](../../fluxion/src/stream/window_by_count/) | [Tests](../../fluxion/tests/stream/window_by_count/window_by_count_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/window_by_count/report/index.html)
 
 ### Utility Operators
 
@@ -458,7 +458,7 @@ Maps values while preserving ordering wrapper.
 let mapped = stream.map_ordered(|x| x * 2);
 ```
 
-[Full documentation](../../fluxion/src/stream/map_ordered/) | [Tests](../../fluxion/tests/stream/map_ordered/map_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/map_ordered/report/index.html)
+[Full documentation](../../fluxion/src/stream/map_ordered/) | [Tests](../../fluxion/tests/stream/map_ordered/map_ordered_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/map_ordered/report/index.html)
 
 #### `filter_ordered`
 Filters values while preserving ordering wrapper.
@@ -467,7 +467,7 @@ Filters values while preserving ordering wrapper.
 let filtered = stream.filter_ordered(|x| *x > 10);
 ```
 
-[Full documentation](../../fluxion/src/stream/filter_ordered/) | [Tests](../../fluxion/tests/stream/filter_ordered/filter_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/filter_ordered/report/index.html)
+[Full documentation](../../fluxion/src/stream/filter_ordered/) | [Tests](../../fluxion/tests/stream/filter_ordered/filter_ordered_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/filter_ordered/report/index.html)
 
 #### `take_items`
 Emit only the first N items then complete.
@@ -489,7 +489,7 @@ let limited = stream.take_items(10);
 - Useful for pagination, testing with limited data, or rate limiting
 - Temporal ordering preserved
 
-[Full documentation](../../fluxion/src/stream/take_items/) | [Tests](../../fluxion/tests/stream/take_items/take_items_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_items/report/index.html)
+[Full documentation](../../fluxion/src/stream/take_items/) | [Tests](../../fluxion/tests/stream/take_items/take_items_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_items/report/index.html)
 
 #### `skip_items`
 Skip the first N items, emit all remaining.
@@ -511,12 +511,12 @@ let after_skip = stream.skip_items(5);
 - Useful for pagination (offset) and skipping initial values
 - Temporal ordering preserved
 
-[Full documentation](../../fluxion/src/stream/skip_items/) | [Tests](../../fluxion/tests/stream/skip_items/skip_items_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/skip_items/report/index.html)
+[Full documentation](../../fluxion/src/stream/skip_items/) | [Tests](../../fluxion/tests/stream/skip_items/skip_items_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/skip_items/report/index.html)
 
 #### `distinct_until_changed`
 Suppresses consecutive duplicate values.
 
-[Full documentation](../../fluxion/src/stream/distinct_until_changed/) | [Tests](../../fluxion/tests/stream/distinct_until_changed/distinct_until_changed_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/distinct_until_changed/report/index.html)
+[Full documentation](../../fluxion/src/stream/distinct_until_changed/) | [Tests](../../fluxion/tests/stream/distinct_until_changed/distinct_until_changed_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/distinct_until_changed/report/index.html)
 
 #### `distinct_until_changed_by`
 Custom duplicate suppression with comparison function.
@@ -529,7 +529,7 @@ Custom duplicate suppression with comparison function.
 - Comparison returns `true` if values considered equal (filtered)
 - Follows Rust patterns: `sort_by`, `dedup_by`, `max_by`
 
-[Full documentation](../../fluxion/src/stream/distinct_until_changed_by/) | [Tests](../../fluxion/tests/stream/distinct_until_changed_by/distinct_until_changed_by_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/distinct_until_changed_by_field/report/index.html)
+[Full documentation](../../fluxion/src/stream/distinct_until_changed_by/) | [Tests](../../fluxion/tests/stream/distinct_until_changed_by/distinct_until_changed_by_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/distinct_until_changed_by_field/report/index.html)
 
 #### `tap`
 Perform side-effects without transforming items.
@@ -586,7 +586,7 @@ let handled = stream
 - Value items pass through unchanged
 - Enables side effects (logging, metrics) while filtering errors
 
-[Full documentation](../../fluxion/src/stream/on_error/) | [Tests](../../fluxion/tests/stream/on_error/on_error_tests.rs) | [Specification](../FLUXION_OPERATOR_SUMMARY.md#on_error)
+[Full documentation](../../fluxion/src/stream/on_error/) | [Tests](../../fluxion/tests/stream/on_error/on_error_ext_tests.rs) | [Specification](../FLUXION_OPERATOR_SUMMARY.md#on_error)
 
 ### Splitting Operators
 
@@ -625,7 +625,7 @@ drop(tx);
 - Unbounded internal buffers
 - Each item goes to exactly one output stream
 
-[Full documentation](../../fluxion/src/stream/partition/) | [Tests](../../fluxion/tests/stream/partition/partition_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/partition_balanced/report/index.html)
+[Full documentation](../../fluxion/src/stream/partition/) | [Tests](../../fluxion/tests/stream/partition/partition_ext_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/partition_balanced/report/index.html)
 
 ### Multicasting Operators
 
@@ -663,7 +663,7 @@ let strings = shared.subscribe().unwrap()
 - **Subscription factory**: Call `subscribe()` to create independent subscriber streams
 - **Error propagation**: Errors broadcast to all subscribers, then source closes
 
-[Full documentation](../../fluxion/src/stream/share/) | [Tests](../../fluxion/tests/stream/fluxion_shared/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/share/report/index.html)
+[Full documentation](../../fluxion/src/stream/share/) | [Tests](../../fluxion/tests/stream/share/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/share/report/index.html)
 
 ## Operator Selection Guide
 

@@ -450,6 +450,32 @@ permutation tests; S7d3 the runtime folders; S7d4 the README.
   lines.
 - The baselines: stern4rust 177 to 86, the 91 paired-test-file entries outside `tests/runtime`.
 
+## S7d3, as built
+
+- The five runtime folders under `tests/runtime/` are gone. Each runtime's tests -- its `FluxionTask` tests, every
+  time operator on its timer, single- and multi-threaded, and the helpers they shared -- are one file beside the
+  adapter they exercise: `tests/runtime/impls/{tokio,smol,async_std,wasm,embassy}_tests.rs`, each module gated in
+  `impls/mod.rs` as its folder was. tokio's single-threaded operator tests, the operators' own, merged into
+  `tests/time/<op>/<op>_ext_tests.rs`, and its `InstantTimestamped` tests into `tests/time/instant_timestamped_tests.rs`.
+- The gates are the folders' gates, to the test. Inside a runtime folder the `time` module carried a further gate --
+  tokio's off beside smol or async-std, smol's off beside async-std, wasm's only under `runtime-wasm` alone -- and
+  that gate now sits on each test, helper and import it covered. Per configuration, the same tests run as before, by
+  name: 772 by default, 681 with every host runtime, 685 under smol and under async-std, 772 with Embassy beside the
+  defaults, and Embassy alone 5 plus one new test.
+- Merging named two things twice. smol's multi-threaded tests ran `futures::executor::block_on`, its single-threaded
+  ones `smol::block_on`: the first is imported as `futures_block_on`. The Embassy tasks were each `test_impl` or
+  `run_test`; they are `<op>_task`.
+- New: `from_embassy_then_into_embassy_returns_the_instant`, the test S7b3 left for `EmbassyInstant`'s two
+  conversions. Over code already public, so not seen red.
+- shuck4rust sorts helpers without regard to case and does not know `#[wasm_bindgen_test]`, so `Person` follows the
+  Embassy tasks and the WASM file is one alphabetical run of helpers and tests.
+- The Embassy tests' README described compile-only, ignored tests that S7b2's mock driver replaced; it moved to
+  `docs/history/embassy-timer-tests-README.md`.
+- The docs' 24 links to test files and folders merged in S7d1 and S7d2, and one to the folder S7c2 flattened, point at the files
+  now there; every relative link in the docs resolves.
+- The baselines: stern4rust 86 to 24, the last 62 paired-test-file entries; shuck4rust 4 to 2, `EmbassyInstant`'s
+  two, the smol delay tests' two moving with their file.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

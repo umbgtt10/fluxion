@@ -9,6 +9,14 @@ pub mod debounce;
 #[cfg(all(feature = "runtime-tokio", not(target_arch = "wasm32")))]
 pub mod delay;
 
+#[cfg(all(
+    feature = "runtime-tokio",
+    not(target_arch = "wasm32"),
+    not(feature = "runtime-async-std"),
+    not(feature = "runtime-smol")
+))]
+pub mod instant_timestamped_tests;
+
 #[cfg(all(feature = "runtime-tokio", not(target_arch = "wasm32")))]
 pub mod sample;
 
