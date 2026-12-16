@@ -630,6 +630,13 @@ requires 0.3: moving it would build both.
   failures; moving `gloo-timers` and `js-sys` under a `wasm32` target table would silence two of them, left for a
   later release.
 
+## S8c, as built
+
+- criterion 0.8.2, a dev-dependency of the benches alone. Its one breaking change, async-std support dropped, does
+  not reach them: they import `Criterion`, `BenchmarkId` and `Throughput`, use `std::hint::black_box` and drive no
+  async executor through criterion. The lock adds `alloca` (MIT) and `page_size` (MIT or Apache-2.0), which
+  criterion uses to randomise the memory layout between measurements, and `winapi` for `page_size` on Windows.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
