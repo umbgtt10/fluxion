@@ -63,6 +63,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `fluxion_test_utils::data_variant::DataVariant`. `Person`, `Animal` and `Plant` are plain records without `new`:
   `Person { name, age }`.
 - The crate guides moved to `docs/modules/`, one per module.
+- **Rust 1.100.1.** The pinned toolchain moves from 1.91.1 to 1.100.1; Embassy still builds on nightly.
 
 ### Removed
 - The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.

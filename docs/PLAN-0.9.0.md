@@ -611,6 +611,18 @@ declared.
 embassy-executor 0.10 waits until it is no longer young. gloo-timers 0.4 waits for async-std, kept for 0.9.0, which
 requires 0.3: moving it would build both.
 
+## S8a and S8b, as built
+
+- `[workspace.metadata.ripe4rust]` declares `just stage1` and `just stage2` as the gates and the three crates as
+  published, so a breaking dependency in their public API is a breaking change of theirs.
+- Rust 1.100.1. Its clippy asks for `checked_div` in `scan_ordered`'s average-age test, the one finding; the
+  closure's result is unchanged.
+- Cargo 1.100 warns of dependencies a build does not use: `spin` in `fluxion-core` (used without `std` only),
+  `embassy-time`, `gloo-timers` and `js-sys` in `fluxion-rx` (used on their runtime or target only), and the
+  `smol` and `async-std` dev-dependencies in the builds that leave their runtime out. They are warnings, not
+  failures; moving `gloo-timers` and `js-sys` under a `wasm32` target table would silence two of them, left for a
+  later release.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

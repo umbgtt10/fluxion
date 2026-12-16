@@ -456,11 +456,7 @@ async fn test_scan_ordered_average_age() -> Result<()> {
                 state.0 += p.age;
                 state.1 += 1;
             }
-            if state.1 > 0 {
-                state.0 / state.1
-            } else {
-                0
-            }
+            state.0.checked_div(state.1).unwrap_or(0)
         },
     );
 
