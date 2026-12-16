@@ -64,6 +64,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Person { name, age }`.
 - The crate guides moved to `docs/modules/`, one per module.
 - **Rust 1.100.1.** The pinned toolchain moves from 1.91.1 to 1.100.1; Embassy still builds on nightly.
+- **spin 0.12.** Without `std`, `fluxion_core::fluxion_mutex::Mutex` is spin 0.12's `Mutex`, and so is the Embassy
+  runtime's `Runtime::Mutex`; the API fluxion uses, `Mutex::new` and `lock`, is unchanged.
 
 ### Removed
 - The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.

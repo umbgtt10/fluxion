@@ -637,6 +637,15 @@ requires 0.3: moving it would build both.
   async executor through criterion. The lock adds `alloca` (MIT) and `page_size` (MIT or Apache-2.0), which
   criterion uses to randomise the memory layout between measurements, and `winapi` for `page_size` on Windows.
 
+## S8d, as built
+
+- spin 0.12.3, in the workspace and in the four examples' locks. Its type shows through `fluxion-core`'s
+  `fluxion_mutex::Mutex` without `std` and through the Embassy runtime's `Mutex`, so the move is a breaking change
+  of ours, taken in the breaking release. ripe4rust said wait, 0.12.x being young; the line is four releases and
+  seven months old, and between 0.10 and 0.12.3 spin renamed `Lazy` to `LazyLock`, raised its MSRV to 1.71, fixed
+  unsoundness in `FairMutex`, `Once` and the `lock_api` `RwLock`, none of which fluxion uses, and left `Mutex`,
+  `MutexGuard` and the `mutex` and `spin_mutex` features as they were.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
