@@ -64,11 +64,9 @@ impl EventProcessor {
                                     let analytics_snapshot = analytics.lock().await.clone();
                                     process_event(event, count, &analytics_snapshot);
 
-
                                     sleep(Duration::from_millis(100)).await;
                                 }
-                                StreamItem::Error(_) => {
-                                }
+                                StreamItem::Error(_) => {}
                             }
 
                             Ok(())

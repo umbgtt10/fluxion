@@ -32,6 +32,8 @@ stage1: format consistency builds lints tests runtimes wasm examples
 format:
     cargo fmt --all {{fmt_mode}}
     cargo fmt --manifest-path examples/wasm-dashboard/Cargo.toml {{fmt_mode}}
+    cargo fmt --manifest-path examples/embassy-sensors/Cargo.toml {{fmt_mode}}
+    cargo fmt --manifest-path examples/legacy-integration/Cargo.toml {{fmt_mode}}
 
 # The README's examples as tested, and each runtime exposing its operators and
 # only those.

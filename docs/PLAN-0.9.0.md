@@ -211,5 +211,5 @@ by file against the old, through the move's own map from old path to new.
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
 - **shuck4rust's `timeless-tests` misses async-io's `Timer::after`.** It flags a test sleeping on tokio's timer, not
   one sleeping on async-io's: `subscribe_latest`'s single-item test still sleeps 50 ms, unreported since S6b.
-- **Two examples are outside the format gate.** `just format` checks the workspace and the WASM dashboard;
-  embassy-sensors and legacy-integration, checked by nothing, are not formatted (found in S6b; for S6d).
+- **Two examples were outside the format gate** -- closed after S6d: `just format` checks embassy-sensors and
+  legacy-integration beside the WASM dashboard.
