@@ -5,6 +5,25 @@ All notable changes to the Fluxion project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Three crates.** `fluxion-stream`, `fluxion-stream-time`, `fluxion-exec`, `fluxion-runtime` and
+  `fluxion-ordered-merge` are modules of `fluxion-rx`: `fluxion_rx::stream`, `fluxion_rx::time`, `fluxion_rx::exec`,
+  `fluxion_rx::runtime` and `fluxion_rx::ordered_merge`. Depend on `fluxion-rx` (with `fluxion-core` and
+  `fluxion-test-utils` beside it) and replace `fluxion_stream::` with `fluxion_rx::stream::`, and so on.
+- **`fluxion-core` names no runtime.** Its `runtime-*` features gave way to `multi-threaded` (on by default), and it
+  depends on no executor. `FluxionTask` is `fluxion_rx::runtime::fluxion_task::FluxionTask`, built under tokio, smol,
+  async-std or wasm32, and spawning on the runtime the features pick: under `runtime-smol` and `runtime-async-std`,
+  smol and async-std.
+- **One ordered merge.** `fluxion_rx::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge` yields each stream's
+  item with its index; `OrderedMerge` and the stream operators' `ordered_merge` and `ordered_merge_with_index` are
+  built on it, their APIs unchanged.
+- The crate guides moved to `docs/modules/`, one per module.
+
+### Removed
+- The benchmark results no longer live in the repository; `just bench` runs the benchmarks on demand.
+
 ## [0.8.0] - 2026-01-13
 
 ### Added

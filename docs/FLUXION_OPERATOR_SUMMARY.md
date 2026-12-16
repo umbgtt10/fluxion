@@ -1,8 +1,8 @@
 # Fluxion Stream Operators
 
-A comprehensive guide to all stream operators available in `fluxion-stream`.
+A comprehensive guide to all stream operators available in `fluxion_rx::stream`.
 
-**Note:** For time-based operators (`delay`, `debounce`, `throttle`, `sample`, `timeout`), see the **[fluxion-stream-time](../fluxion-stream-time/README.md)** crate documentation.
+**Note:** For time-based operators (`delay`, `debounce`, `throttle`, `sample`, `timeout`), see the **[`fluxion_rx::time`](modules/time.md)** crate documentation.
 
 ## Runtime Support Matrix
 
@@ -51,8 +51,8 @@ A comprehensive guide to all stream operators available in `fluxion-stream`.
 | `sample` ⏱️ | Time | Periodic sampling | Time intervals |
 | `timeout` ⏱️ | Time | Timeout detection | Source or timeout |
 
-**⏱️** = Available in [fluxion-stream-time](../fluxion-stream-time/README.md) crate
-**⚡** = Available in [fluxion-exec](../fluxion-exec/README.md) crate
+**⏱️** = Available in [`fluxion_rx::time`](modules/time.md)
+**⚡** = Available in [`fluxion_rx::exec`](modules/exec.md)
 
 ## Operators by Category
 
@@ -96,20 +96,20 @@ A comprehensive guide to all stream operators available in `fluxion-stream`.
 ### 📡 Multicasting
 - [`share`](#share) - Broadcast stream to multiple subscribers
 
-### ⚡ Execution (fluxion-exec)
+### ⚡ Execution (`fluxion_rx::exec`)
 - [`subscribe`](#subscribe) - Sequential processing of all items
 - [`subscribe_latest`](#subscribe_latest) - Latest-value processing with cancellation
 
-### ⏱️ Time-Based Operators (fluxion-stream-time)
+### ⏱️ Time-Based Operators (`fluxion_rx::time`)
 - `debounce` - Emit only after silence period (use `.debounce(duration)` convenience method or `.debounce_with_timer(duration, timer)` for explicit control)
 - `throttle` - Emit at most once per time window (use `.throttle(duration)` convenience method or `.throttle_with_timer(duration, timer)` for explicit control)
 - `delay` - Delay all emissions by duration (use `.delay(duration)` convenience method or `.delay_with_timer(duration, timer)` for explicit control)
 - `sample` - Sample at regular intervals (use `.sample(duration)` convenience method or `.sample_with_timer(duration, timer)` for explicit control)
 - `timeout` - Emit error if no items within duration (use `.timeout(duration)` convenience method or `.timeout_with_timer(duration, timer)` for explicit control)
 
-**Note:** All time operators now provide ergonomic convenience methods (no timer parameter) when using `fluxion_stream_time::prelude::*`. Explicit `*_with_timer` methods remain available for advanced use cases.
+**Note:** All time operators now provide ergonomic convenience methods (no timer parameter) when using `fluxion_rx::time::prelude::*`. Explicit `*_with_timer` methods remain available for advanced use cases.
 
-**See [fluxion-stream-time documentation](../fluxion-stream-time/README.md) for details**
+**See [the time module's guide](modules/time.md) for details**
 
 ---
 
@@ -149,7 +149,7 @@ let merged = MergedStream::seed::<Sequenced<Event>>(Repository::new())
 - Each processing function has mutable access to state
 - Processes events in temporal order (uses `ordered_merge` internally)
 - Chain multiple `merge_with` calls for complex state management
-- Convert to `FluxionStream` via `into_fluxion_stream()` for operator chaining
+- Convert a plain stream with `into_fluxion_stream()` for operator chaining
 - Essential for repository pattern and event sourcing
 - See API docs for detailed examples
 
@@ -281,7 +281,7 @@ let transformed = stream.map_ordered(|item| {
 ```
 
 - Maintains ordering guarantees (unlike `StreamExt::map`)
-- Preserves `FluxionStream` wrapper
+- Yields `StreamItem` values, so every operator chains after it
 - Essential for operator chaining
 - See API docs for detailed examples
 
@@ -297,7 +297,7 @@ let filtered = stream.filter_ordered(|value| value % 2 == 0);
 ```
 
 - Maintains ordering guarantees (unlike `StreamExt::filter`)
-- Preserves `FluxionStream` wrapper
+- Yields `StreamItem` values, so every operator chains after it
 - Filters based on source value only
 - See API docs for detailed examples
 
@@ -413,8 +413,8 @@ fn sample_ratio(self, ratio: f64, seed: u64) -> impl Stream<Item = StreamItem<T>
 
 **Basic Usage:**
 ```rust
-use fluxion_stream::prelude::*;
-use fluxion_test_utils::{Sequenced, test_channel};
+use fluxion_rx::stream::prelude::*;
+use fluxion_test_utils::{helpers::test_channel, sequenced::Sequenced};
 use futures::StreamExt;
 
 let (tx, stream) = test_channel::<Sequenced<i32>>();
@@ -450,9 +450,9 @@ let sampled = stream.sample_ratio(0.1, fastrand::u64(..));
 
 **See Also:**
 - [`take_latest_when`](#take_latest_when) - For trigger-based sampling
-- `sample` (⏱️ fluxion-stream-time) - For time-based sampling
+- `sample` (⏱️ `fluxion_rx::time`) - For time-based sampling
 
-[Full documentation](../fluxion-stream/src/sample_ratio.rs) | [Tests](../fluxion-stream/tests/sample_ratio/) | [Benchmarks](../fluxion-stream/benches/sample_ratio_bench.rs)
+[Full documentation](../fluxion/src/stream/sample_ratio/) | [Tests](../fluxion/tests/stream/sample_ratio/) | [Benchmarks](../fluxion/benches/stream/sample_ratio_bench.rs)
 
 ---
 
@@ -668,8 +668,8 @@ where
 
 **Basic Usage:**
 ```rust
-use fluxion_stream::{IntoFluxionStream, TapExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, TapExt};
+use fluxion_test_utils::sequenced::Sequenced;
 
 let stream = rx.into_fluxion_stream()
     .tap(|item| println!("Processing: {:?}", item));
@@ -677,8 +677,8 @@ let stream = rx.into_fluxion_stream()
 
 **Debugging Complex Pipelines:**
 ```rust
-use fluxion_stream::{IntoFluxionStream, TapExt, MapOrderedExt, FilterOrderedExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, TapExt, MapOrderedExt, FilterOrderedExt};
+use fluxion_test_utils::sequenced::Sequenced;
 
 let pipeline = rx.into_fluxion_stream()
     .tap(|x| println!("Input: {:?}", x))
@@ -725,7 +725,7 @@ let stream = rx.into_fluxion_stream()
 
 **RxJS Equivalent:** `tap` / `do`
 
-[Full documentation](../fluxion-stream/src/tap.rs) | [Tests](../fluxion-stream/tests/tap/)
+[Full documentation](../fluxion/src/stream/tap/) | [Tests](../fluxion/tests/stream/tap/)
 
 ---
 
@@ -743,7 +743,7 @@ where
 
 **Basic Usage:**
 ```rust
-use fluxion_rx::FluxionStream;
+use fluxion_rx::prelude::*;
 
 stream
     .on_error(|err| {
@@ -864,9 +864,9 @@ stream
 
 **See Also:**
 - [Error Handling Guide](ERROR-HANDLING.md) for comprehensive patterns
-- [FluxionError types](../fluxion-core/src/error.rs) for error enum details
+- [FluxionError types](../fluxion-core/src/fluxion_error.rs) for error enum details
 
-[Full documentation](../fluxion-stream/src/fluxion_stream.rs#L780-L866) | [Tests](../fluxion-stream/tests/on_error_tests.rs)
+[Full documentation](../fluxion/src/stream/on_error/) | [Tests](../fluxion/tests/stream/on_error/on_error_tests.rs)
 
 ---
 
@@ -888,8 +888,8 @@ where
 
 **Basic Usage:**
 ```rust
-use fluxion_stream::{IntoFluxionStream, PartitionExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, PartitionExt};
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
 let (tx, rx) = futures::channel::mpsc::unbounded();
@@ -963,7 +963,7 @@ The partition operator uses unbounded internal channels. If one partition stream
 - [`filter_ordered`](#filter_ordered) - For single-stream filtering (keeps items passing predicate)
 - [`share`](#share) - For broadcasting same items to multiple consumers
 
-[Full documentation](../fluxion-stream/src/partition.rs) | [Tests](../fluxion-stream/tests/partition_tests.rs) | [Benchmarks](../benchmarks/benches/partition_bench.rs)
+[Full documentation](../fluxion/src/stream/partition/) | [Tests](../fluxion/tests/stream/partition/partition_tests.rs) | [Benchmarks](../fluxion/benches/stream/partition_bench.rs)
 
 ---
 
@@ -985,8 +985,8 @@ where
 
 **Basic Usage:**
 ```rust
-use fluxion_stream::{IntoFluxionStream, ShareExt, MapOrderedExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, ShareExt, MapOrderedExt};
+use fluxion_test_utils::sequenced::Sequenced;
 
 let (tx, rx) = futures::channel::mpsc::unbounded();
 
@@ -1041,22 +1041,22 @@ let strings = shared.subscribe().unwrap()
 - Internal `FluxionSubject` handles subscriber management
 
 **See Also:**
-- [`FluxionSubject`](../fluxion-core/src/fluxion_subject.rs) for manual event emission
+- [`FluxionSubject`](../fluxion-core/src/fluxion_subject/) for manual event emission
 - [Error Handling Guide](ERROR-HANDLING.md) for error propagation patterns
 
-[Full documentation](../fluxion-stream/src/fluxion_shared.rs) | [Tests](../fluxion-stream/tests/fluxion_shared/)
+[Full documentation](../fluxion/src/stream/share/) | [Tests](../fluxion/tests/stream/fluxion_shared/)
 
 ---
 
-### ⚡ Execution (fluxion-exec)
+### ⚡ Execution (`fluxion_rx::exec`)
 
-These operators are available in the `fluxion-exec` crate and provide control over async execution.
+These operators are available in `fluxion_rx::exec` and provide control over async execution.
 
 #### `subscribe`
 **Sequential processing where every item is processed to completion**
 
 ```rust
-use fluxion_exec::subscribe::SubscribeExt;
+use fluxion_rx::exec::subscribe::SubscribeExt;
 
 stream.subscribe(
     |item, _| async move {
@@ -1069,7 +1069,7 @@ stream.subscribe(
 
 - Guarantees every item is processed
 - Sequential execution (one at a time)
-- See [fluxion-exec documentation](../fluxion-exec/README.md) for details
+- See [the exec module's guide](modules/exec.md) for details
 
 ---
 
@@ -1081,7 +1081,7 @@ stream.subscribe(
 - ❌ Embassy - Incompatible (requires dynamic task spawning with captured state)
 
 ```rust
-use fluxion_exec::subscribe_latest::SubscribeLatestExt;
+use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
 
 stream.subscribe_latest(
     |item, token| async move {
@@ -1095,7 +1095,7 @@ stream.subscribe_latest(
 - Processes only the latest value
 - Automatically cancels outdated work
 - Ideal for UI updates and search-as-you-type
-- See [fluxion-exec documentation](../fluxion-exec/README.md) for details
+- See [the exec module's guide](modules/exec.md) for details
 
 ---
 

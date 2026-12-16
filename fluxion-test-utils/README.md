@@ -25,7 +25,7 @@ Shared test utilities and fixtures used across the fluxion workspace. This crate
 
 ## Why Sequenced<T>?
 
-Unlike `InstantTimestamped<T>` in `fluxion-stream-time` (which uses real monotonic time), `Sequenced<T>` provides:
+Unlike `InstantTimestamped<T>` in `fluxion_rx::time` (which uses real monotonic time), `Sequenced<T>` provides:
 
 - ✅ **Deterministic behavior**: Tests always produce same results
 - ✅ **No time dependencies**: No `tokio::time::sleep()` needed
@@ -40,8 +40,8 @@ Perfect for unit tests, integration tests, and CI environments.
 ### Basic Sequencing
 
 ```rust
-use fluxion_test_utils::Sequenced;
-use fluxion_stream::{FluxionStream, IntoFluxionStream};
+use fluxion_test_utils::sequenced::Sequenced;
+use fluxion_rx::stream::IntoFluxionStream;
 
 #[tokio::test]
 async fn example() {
@@ -75,8 +75,8 @@ fn test_with_fixtures() {
 ### Helper Functions
 
 ```rust
-use fluxion_test_utils::{test_channel, unwrap_stream};
-use fluxion_stream::FluxionStream;
+use fluxion_test_utils::helpers::{test_channel, unwrap_stream};
+use fluxion_test_utils::sequenced::Sequenced;
 
 #[tokio::test]
 async fn test_with_helpers() {
@@ -94,7 +94,7 @@ async fn test_with_helpers() {
 ### Error Injection Testing
 
 ```rust
-use fluxion_test_utils::ErrorInjectingStream;
+use fluxion_test_utils::error_injection::ErrorInjectingStream;
 use fluxion_core::{StreamItem, FluxionError};
 use futures::stream;
 
@@ -171,8 +171,8 @@ plant_tulip()   // Plant { id: 2, name: "Tulip" }
 ### Helper Functions
 
 ```rust
-// Create test channel with FluxionStream
-pub fn test_channel<T>() -> (UnboundedSender<T>, FluxionStream<...>);
+// Create a test channel: a sender and its stream of StreamItem values
+pub fn test_channel<T>() -> (UnboundedSender<T>, impl Stream<Item = StreamItem<T>>);
 
 // Extract values from stream
 pub async fn unwrap_stream<T>(stream: S, count: usize) -> Vec<T>;
@@ -195,9 +195,9 @@ cargo test --package fluxion-test-utils --all-features --all-targets
 
 ## See Also
 
-- **[fluxion-stream-time](../fluxion-stream-time/README.md)** - Time-based operators with `InstantTimestamped<T>`
+- **[`fluxion_rx::time`](../docs/modules/time.md)** - Time-based operators with `InstantTimestamped<T>`
 - **[Fluxion Documentation](../README.md)** - Main project documentation
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
+Licensed under the Apache License, Version 2.0. See [LICENSE](../LICENSE) for details.

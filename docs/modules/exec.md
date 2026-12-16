@@ -1,15 +1,15 @@
-# fluxion-exec
+# `fluxion_rx::exec`
 
-> **Part of [Fluxion](../README.md)** - A reactive stream processing library for Rust
+> **Part of [Fluxion](../../README.md)** - A reactive stream processing library for Rust
 
 Async stream execution utilities that enable processing streams with async handlers, providing fine-grained control over concurrency, cancellation, and error handling.
 
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](../../LICENSE)
 [![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
 
 ## Overview
 
-`fluxion-exec` provides two powerful execution patterns for consuming async streams:
+`fluxion_rx::exec` provides two powerful execution patterns for consuming async streams:
 
 - **`subscribe`** - Sequential processing where every item is processed to completion
 - **`subscribe_latest`** - Latest-value processing with automatic cancellation of outdated work
@@ -69,7 +69,7 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-fluxion-exec = "0.5"
+fluxion-rx = "0.8.0"
 tokio = { version = "1.48", features = ["rt", "sync", "macros"] }
 tokio-stream = "0.1"
 futures = "0.3"
@@ -79,8 +79,8 @@ futures = "0.3"
 
 The following sections contain a wide range of examples and suggestions. These are indicative and should not be expected to compile as they are.
 Check the following files for genuine runnable examples that can be used as they are:
- - [subscribe](./tests/subscribe_tests.rs)
- - [subscribe_latest](./tests/subscribe_latest_tests.rs)
+ - [subscribe](../../fluxion/tests/exec/subscribe_tests.rs)
+ - [subscribe_latest](../../fluxion/tests/exec/subscribe_latest_tests.rs)
 
 ### Sequential Processing
 
@@ -527,9 +527,7 @@ stream.subscribe(
 If you want to ignore errors and continue processing:
 
 ```rust
-use fluxion_exec::ignore_errors;
-
-stream.subscribe(handler, ignore_errors, None).await?;
+stream.subscribe(handler, |_error| {}, None).await?;
 // All items processed, errors are silently ignored
 ```
 
@@ -926,20 +924,20 @@ if !all_errors.is_empty() {
 
 ## API Reference
 
-See the [full API documentation](https://docs.rs/fluxion-exec) for detailed type signatures and additional examples.
+See the [full API documentation](https://docs.rs/fluxion-rx) for detailed type signatures and additional examples.
 
 ### Core Traits
 
-- [`SubscribeExt`](https://docs.rs/fluxion-exec/latest/fluxion_exec/trait.SubscribeExt.html) - Sequential processing
-- [`SubscribeLatestExt`](https://docs.rs/fluxion-exec/latest/fluxion_exec/trait.SubscribeLatestExt.html) - Latest-value processing
+- [`SubscribeExt`](https://docs.rs/fluxion-rx/latest/fluxion_rx/exec/index.html) - Sequential processing
+- [`SubscribeLatestExt`](https://docs.rs/fluxion-rx/latest/fluxion_rx/exec/index.html) - Latest-value processing
 
 ### Related Crates
 
-- [`fluxion-stream`](../fluxion-stream) - Stream composition operators
-- [`fluxion-core`](../fluxion-core) - Core types and errors
+- [`fluxion_rx::stream`](stream.md) - Stream composition operators
+- [`fluxion-core`](../../fluxion-core/README.md) - Core types and errors
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](../LICENSE) for details.
+Licensed under the Apache License, Version 2.0. See [LICENSE](../../LICENSE) for details.
 
 Copyright 2025 Umberto Gotti

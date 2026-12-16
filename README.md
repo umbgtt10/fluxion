@@ -15,7 +15,7 @@
 
 Fluxion-rx is a 100% Rust-idiomatic reactive streams library with temporal ordering guarantees, supporting **5 async runtimes** (Tokio, smol, async-std, WASM, Embassy) through a unified API. It emphasizes correctness and reliability, backed by 990+ comprehensive tests, a 10.8:1 test-to-code ratio, zero warnings, zero unwraps, and no unsafe code. The library includes comprehensive performance benchmarks, is published on crates.io, and demonstrates production-quality Rust engineering.
 
-**📊 [See why Fluxion sets new standards for quality →](PITCH.md)**
+**📊 [See why Fluxion sets new standards for quality →](docs/history/PITCH.md)**
 
 ## Table of Contents
 - [Features](#features)
@@ -39,13 +39,13 @@ Fluxion-rx is a 100% Rust-idiomatic reactive streams library with temporal order
 
 ### 📋 Independent Code Reviews
 
-- **[CHATGPT](assessments/ASSESSMENT_CHATGPT.md)**
-- **[GEMINI](assessments/ASSESSMENT_GEMINI.md)**
-- **[CLAUDE](assessments/ASSESSMENT_CLAUDE.md)**
+- **[CHATGPT](docs/history/assessments/ASSESSMENT_CHATGPT.md)**
+- **[GEMINI](docs/history/assessments/ASSESSMENT_GEMINI.md)**
+- **[CLAUDE](docs/history/assessments/ASSESSMENT_CLAUDE.md)**
 
 ### 📋 Other Assesssments
 
-- **[Ordering](assessments/ORDERED-MERGE-VS-SELECT-ALL-PERFORMANCE-COMPARISON.md)**
+- **[Ordering](docs/history/assessments/ORDERED-MERGE-VS-SELECT-ALL-PERFORMANCE-COMPARISON.md)**
 
 ### 📋 Benchmarks
 
@@ -87,7 +87,7 @@ fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime
 - ✅ **Cross-platform**: Same code works on native, WASM, and embedded (Embassy)
 - ✅ **Flexible choice**: Tokio, smol, async-std, WASM runtime, or Embassy for `no_std`
 
-**Note:** Embassy requires `no_std` + `alloc` and manual timer trait implementation. See [fluxion-stream-time README](fluxion-stream-time/README.md) for details.
+**Note:** Embassy requires `no_std` + `alloc` and manual timer trait implementation. See [the time module's guide](docs/modules/time.md) for details.
 
 ### Basic Usage
 
@@ -574,15 +574,19 @@ async fn test_subscribe_latest_example() -> anyhow::Result<()> {
 - **[Error Handling Guide](docs/ERROR-HANDLING.md)** - Comprehensive guide to error propagation and recovery strategies
 - **[Future Architecture](docs/FUTURE_ARCHITECTURE.md)** - Complete runtime abstraction vision and migration path
 
-### 📦 Crate Documentation
+### 📦 Module and Crate Documentation
 
-- **[fluxion-rx](fluxion/README.md)** - Main convenience crate (re-exports all operators)
-- **[fluxion-stream](fluxion-stream/README.md)** - Stream operators and composition patterns
-- **[fluxion-stream-time](fluxion-stream-time/README.md)** - Time-based operators (delay, debounce, throttle, sample, timeout)
-- **[fluxion-runtime](fluxion-runtime/README.md)** - Runtime abstraction for multi-platform support (Tokio, smol, WASM, Embassy)
-- **[fluxion-exec](fluxion-exec/README.md)** - Async execution and subscription utilities
+`fluxion-rx`, by module:
+
+- **[`fluxion_rx::stream`](docs/modules/stream.md)** - Stream operators and composition patterns
+- **[`fluxion_rx::time`](docs/modules/time.md)** - Time-based operators (delay, debounce, throttle, sample, timeout)
+- **[`fluxion_rx::runtime`](docs/modules/runtime.md)** - Runtime abstraction for multi-platform support (Tokio, smol, async-std, WASM, Embassy) and `FluxionTask`
+- **[`fluxion_rx::exec`](docs/modules/exec.md)** - Async execution and subscription utilities
+- **[`fluxion_rx::ordered_merge`](docs/modules/ordered_merge.md)** - Generic ordered merging
+
+The other crates:
+
 - **[fluxion-core](fluxion-core/README.md)** - Core traits, types, and utilities
-- **[fluxion-ordered-merge](fluxion-ordered-merge/README.md)** - Generic ordered merging
 - **[fluxion-test-utils](fluxion-test-utils/README.md)** - Testing helpers and fixtures
 
 ### 💡 Complete Examples
@@ -669,10 +673,10 @@ Generate and browse full API documentation:
 cargo doc --no-deps --open
 ```
 
-Or for specific crates:
+Or for one crate:
 ```bash
-cargo doc --package fluxion-stream --open
-cargo doc --package fluxion-exec --open
+cargo doc --package fluxion-rx --open
+cargo doc --package fluxion-core --open
 ```
 
 ## Development
@@ -685,28 +689,27 @@ cargo doc --package fluxion-exec --open
 ### Building
 
 ```bash
-# Run CI checks locally (PowerShell)
-.\.ci\ci.ps1
+# The gates CI runs, on any OS
+just stage1   # formatting, lints, builds and every test, under every runtime
+just stage2   # the house tools, cargo-shear and cargo-deny
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the tools each stage needs.
 
 ### Workspace Structure
 
-This repository is organized as a Cargo workspace with the following crates:
+This repository is a Cargo workspace of three crates, and the gates' own `xtask`:
 
-- **[fluxion-rx](fluxion/README.md)** - Main convenience crate (re-exports from other crates)
-- **[fluxion-stream](fluxion-stream/README.md)** - Stream operators and combinators
-- **[fluxion-stream-time](fluxion-stream-time/README.md)** - Time-based operators (delay, debounce, throttle, sample, timeout)
-- **[fluxion-exec](fluxion-exec/README.md)** - Execution utilities and subscriptions
-- **[fluxion-core](fluxion-core/README.md)** - Core traits, types, and utilities
-- **[fluxion-ordered-merge](fluxion-ordered-merge/README.md)** - Generic ordered merging implementation
+- **[fluxion-rx](fluxion/README.md)** - The library: the `stream`, `time`, `exec`, `runtime` and `ordered_merge` modules
+- **[fluxion-core](fluxion-core/README.md)** - Core traits, types, and utilities, with no runtime
 - **[fluxion-test-utils](fluxion-test-utils/README.md)** - Test helpers and fixtures
 
-See individual crate READMEs for detailed documentation.
+See [the module guides](docs/modules/) for each module's documentation.
 
 ### Development Notes
 
 - All clippy, formatting, and documentation warnings are treated as errors in CI
-- Use `.ci/coverage.ps1` to collect code coverage locally (requires `cargo-llvm-cov`)
+- Use `just coverage` to collect code coverage locally (requires `cargo-llvm-cov`)
 - See [ROADMAP.md](ROADMAP.md) for planned features and release schedule
 
 ## Project Status

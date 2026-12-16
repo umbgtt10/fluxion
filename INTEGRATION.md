@@ -97,7 +97,7 @@ async fn main() {
 Fluxion provides the `Sequenced<T>` wrapper in the `fluxion-test-utils` crate:
 
 ```rust
-use fluxion_test_utils::Sequenced;
+use fluxion_test_utils::sequenced::Sequenced;
 
 // Your domain type doesn't need timestamp information
 #[derive(Clone, Debug)]
@@ -114,7 +114,7 @@ let event2 = Sequenced::with_timestamp(Event { data: "second".into() }, 200);
 
 ```rust
 use fluxion_rx::prelude::*;
-use fluxion_test_utils::Sequenced;
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::channel::mpsc;
 use futures::StreamExt;
 
@@ -316,4 +316,4 @@ Run it: `cargo run --bin legacy-integration`
 
 ### Pattern 2: Extrinsic Timestamps - Test Suites
 
-For testing examples using `Sequenced<T>`, see the test suites in `fluxion-stream/tests/` which extensively use extrinsic timestamps for controlled scenario testing.
+For testing examples using `Sequenced<T>`, see the test suites in `fluxion/tests/stream/` which extensively use extrinsic timestamps for controlled scenario testing.

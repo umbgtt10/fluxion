@@ -184,6 +184,28 @@ by file against the old, through the move's own map from old path to new.
 - Every test kept, five added in each run that holds the merge's tests (746 by default, 665 under smol and under
   async-std); the baselines shrank by three entries and grew by none.
 
+## S6d, as built
+
+- The gates had followed in S6a and S6b: feature gating, the WASM tests, the README sync and `just runtimes` run over
+  `fluxion-rx`, and the baselines' entries moved with their files. S6d is the docs.
+- The crate guides are module guides, `docs/modules/{stream,time,exec,runtime,ordered_merge}.md`, moved with
+  history. Their paths name `fluxion_rx::<module>::`, their TOML lines `fluxion-rx`; the README, the crate READMEs,
+  CONTRIBUTING, INTEGRATION, the operator summary, the error-handling guide and the examples' READMEs name the
+  three crates and the modules, and the README's build section `just stage1` and `just stage2`.
+- The time and runtime guides were written against the code: one method per time operator, taking only a duration,
+  on `DefaultRuntime`; no `_with_timer` methods, no `time::prelude`; `EmbassyTimer`, the `Runtime`, `Timer` and
+  `MutexLike` traits as they are; the test commands are the stage-1 recipes.
+- Checked, not read: every `use` of the three crates in those docs (61) compiles in a scratch crate over the
+  workspace -- smol's under `runtime-smol`, Embassy's under `runtime-embassy` on nightly, and the one WASM path
+  against its gates in the source, since the scratch crate cannot build for wasm32. Their relative links resolve, and
+  `cargo xtask readme --check` passes.
+- Paths that were gone: the test utilities' root re-exports (`fluxion_test_utils::Sequenced` is
+  `fluxion_test_utils::sequenced::Sequenced`, the helpers `helpers::`), `FluxionStream` (`IntoFluxionStream`, or
+  the prelude), `exec::ignore_errors` (a closure).
+- `docs/CI_AUTOMATION_OPTIONS.md`, the choice the two stages settled, is in `docs/history/`. The history docs keep
+  their text, so their links to the root no longer resolve: records, not guides.
+- The CHANGELOG has an `[Unreleased]` section for 0.9.0, undated.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

@@ -1,12 +1,9 @@
-# fluxion-stream
+# `fluxion_rx::stream`
 
-> **Part of [Fluxion](../README.md)** - A reactive stream processing library for Rust
+> **Part of [Fluxion](../../README.md)** - A reactive stream processing library for Rust
 
-Stream combinators for async Rust with strong temporal-ordering guarantees. This crate provides composable operators and lightweight sequencing utilities designed for correctness and performance in event-driven systems.
+Stream combinators for async Rust with strong temporal-ordering guarantees. This module provides composable operators and lightweight sequencing utilities designed for correctness and performance in event-driven systems.
 
-[![Crates.io](https://img.shields.io/crates/v/fluxion-stream.svg)](https://crates.io/crates/fluxion-stream)
-[![Documentation](https://docs.rs/fluxion-stream/badge.svg)](https://docs.rs/fluxion-stream)
-[![License](https://img.shields.io/crates/l/fluxion-stream.svg)](LICENSE)
 
 ## Table of Contents
 
@@ -32,9 +29,9 @@ Stream combinators for async Rust with strong temporal-ordering guarantees. This
 
 ## Overview
 
-`fluxion-stream` is a collection of reactive stream operators that maintain temporal ordering across asynchronous operations. Unlike standard stream combinators, all operators in this crate respect the intrinsic ordering of items (via timestamps, sequence numbers, or other ordering mechanisms), ensuring correct temporal sequencing even when events arrive out of order.
+`fluxion_rx::stream` is a collection of reactive stream operators that maintain temporal ordering across asynchronous operations. Unlike standard stream combinators, all operators in this module respect the intrinsic ordering of items (via timestamps, sequence numbers, or other ordering mechanisms), ensuring correct temporal sequencing even when events arrive out of order.
 
-**Use this crate when:**
+**Use this module when:**
 - You need to combine multiple async streams while preserving temporal order
 - Events may arrive out of order and need to be resequenced
 - You're building reactive systems (dashboards, monitoring, event processing)
@@ -141,7 +138,7 @@ match stream.next().await {
 }
 ```
 
-See [Error Handling Guide](../docs/ERROR-HANDLING.md) for comprehensive patterns.
+See [Error Handling Guide](../ERROR-HANDLING.md) for comprehensive patterns.
 
 ## Stream Operators
 
@@ -153,7 +150,7 @@ Combines multiple streams, emitting when any stream emits (after all have emitte
 **Use case:** Dashboard combining data from multiple sources
 
 ```rust
-use fluxion_stream::CombineLatestExt;
+use fluxion_rx::stream::CombineLatestExt;
 
 let combined = stream1.combine_latest(
     vec![stream2, stream3],
@@ -167,7 +164,7 @@ let combined = stream1.combine_latest(
 - Maintains latest value from each stream
 - Preserves temporal ordering based on triggering stream
 
-[Full documentation](src/combine_latest.rs) | [Tests](tests/combine_latest_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/combine_latest/report/index.html)
+[Full documentation](../../fluxion/src/stream/combine_latest/) | [Tests](../../fluxion/tests/stream/combine_latest/combine_latest_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/combine_latest/report/index.html)
 
 #### `with_latest_from`
 Samples secondary streams only when primary stream emits.
@@ -175,7 +172,7 @@ Samples secondary streams only when primary stream emits.
 **Use case:** User actions enriched with latest configuration/state
 
 ```rust
-use fluxion_stream::WithLatestFromExt;
+use fluxion_rx::stream::WithLatestFromExt;
 
 let enriched = user_clicks.with_latest_from(
     vec![config_stream, state_stream],
@@ -190,7 +187,7 @@ let enriched = user_clicks.with_latest_from(
 - Primary stream drives the emission timing
 - Secondary streams provide context
 
-[Full documentation](src/with_latest_from.rs) | [Tests](tests/with_latest_from_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/with_latest_from/report/index.html)
+[Full documentation](../../fluxion/src/stream/with_latest_from/) | [Tests](../../fluxion/tests/stream/with_latest_from/with_latest_from_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/with_latest_from/report/index.html)
 
 #### `ordered_merge`
 Merges multiple streams preserving temporal order.
@@ -198,7 +195,7 @@ Merges multiple streams preserving temporal order.
 **Use case:** Event log from multiple services
 
 ```rust
-use fluxion_stream::OrderedStreamExt;
+use fluxion_rx::stream::OrderedStreamExt;
 
 let merged = stream1.ordered_merge(vec![stream2, stream3]);
 ```
@@ -209,7 +206,7 @@ let merged = stream1.ordered_merge(vec![stream2, stream3]);
 - Buffers items to ensure correct ordering
 - Completes when all input streams complete
 
-[Full documentation](src/ordered_merge.rs) | [Tests](tests/merge_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/ordered_merge/report/index.html)
+[Full documentation](../../fluxion/src/stream/ordered_merge/) | [Tests](../../fluxion/tests/stream/ordered_merge/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/ordered_merge/report/index.html)
 
 #### `merge_with`
 Stateful merging of multiple streams with shared state.
@@ -217,8 +214,8 @@ Stateful merging of multiple streams with shared state.
 **Use case:** Repository pattern, event sourcing, aggregating events into domain state
 
 ```rust
-use fluxion_stream::MergedStream;
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::MergedStream;
+use fluxion_test_utils::sequenced::Sequenced;
 
 struct Repository {
     users: HashMap<UserId, User>,
@@ -250,7 +247,7 @@ let merged = MergedStream::seed::<Sequenced<Event>>(Repository::new())
 - **Type-safe**: Output type specified once in `seed()`
 - **Ordered**: Temporal ordering guaranteed across all streams
 
-[Full documentation](src/merge_with.rs) | [Tests](tests/merge_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/merge_with/report/index.html)
+[Full documentation](../../fluxion/src/stream/merge_with/) | [Tests](../../fluxion/tests/stream/merge_with/merge_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/merge_with/report/index.html)
 
 #### `start_with`
 Prepend initial values to a stream.
@@ -258,9 +255,9 @@ Prepend initial values to a stream.
 **Use case:** Provide default/placeholder values, seed initial state
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, StartWithExt};
+use fluxion_rx::stream::{IntoFluxionStream, StartWithExt};
 use fluxion_core::StreamItem;
-use fluxion_test_utils::Sequenced;
+use fluxion_test_utils::sequenced::Sequenced;
 
 let (tx, rx) = futures::channel::mpsc::unbounded();
 
@@ -282,7 +279,7 @@ tx.send(Sequenced::new(3)).unwrap();
 - Can include `StreamItem::Error` for testing error handling
 - Preserves temporal ordering (initial values, then source values)
 
-[Full documentation](src/start_with.rs) | [Tests](tests/start_with/start_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/start_with/report/index.html)
+[Full documentation](../../fluxion/src/stream/start_with/) | [Tests](../../fluxion/tests/stream/start_with/start_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/start_with/report/index.html)
 
 ### Filtering Operators
 
@@ -292,7 +289,7 @@ Gates source emissions based on filter stream conditions.
 **Use case:** Only emit sensor data when system is active
 
 ```rust
-use fluxion_stream::EmitWhenExt;
+use fluxion_rx::stream::EmitWhenExt;
 
 let gated = source.emit_when(
     filter_stream,
@@ -306,7 +303,7 @@ let gated = source.emit_when(
 - Maintains temporal ordering
 - Completes when source completes
 
-[Full documentation](src/emit_when.rs) | [Tests](tests/emit_when_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/emit_when/report/index.html)
+[Full documentation](../../fluxion/src/stream/emit_when/) | [Tests](../../fluxion/tests/stream/emit_when/emit_when_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/emit_when/report/index.html)
 
 #### `take_latest_when`
 Samples source when filter condition is met.
@@ -314,7 +311,7 @@ Samples source when filter condition is met.
 **Use case:** Capture latest sensor reading on user request
 
 ```rust
-use fluxion_stream::TakeLatestWhenExt;
+use fluxion_rx::stream::TakeLatestWhenExt;
 
 let sampled = source.take_latest_when(
     trigger_stream,
@@ -328,7 +325,7 @@ let sampled = source.take_latest_when(
 - Discards intermediate values (only latest matters)
 - Useful for sampling / snapshot patterns
 
-[Full documentation](src/take_latest_when.rs) | [Tests](tests/take_latest_when_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_latest_when/report/index.html)
+[Full documentation](../../fluxion/src/stream/take_latest_when/) | [Tests](../../fluxion/tests/stream/take_latest_when/take_latest_when_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_latest_when/report/index.html)
 
 #### `sample_ratio`
 Probabilistic downsampling with configurable ratio.
@@ -336,7 +333,7 @@ Probabilistic downsampling with configurable ratio.
 **Use case:** Load reduction, logging sampling, monitoring downsampling
 
 ```rust
-use fluxion_stream::SampleRatioExt;
+use fluxion_rx::stream::SampleRatioExt;
 
 // Sample approximately 10% of items
 let sampled = stream.sample_ratio(0.1, fastrand::u64(..));
@@ -352,7 +349,7 @@ let sampled = stream.sample_ratio(0.5, 42);
 - Errors always pass through (never sampled)
 - Timestamp-preserving
 
-[Full documentation](src/sample_ratio.rs) | [Tests](tests/sample_ratio/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/sample_ratio_full/report/index.html)
+[Full documentation](../../fluxion/src/stream/sample_ratio/) | [Tests](../../fluxion/tests/stream/sample_ratio/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/sample_ratio_full/report/index.html)
 
 #### `take_while_with`
 Emits while condition holds, terminates when false.
@@ -360,7 +357,7 @@ Emits while condition holds, terminates when false.
 **Use case:** Process events until shutdown signal
 
 ```rust
-use fluxion_stream::TakeWhileExt;
+use fluxion_rx::stream::TakeWhileExt;
 
 let bounded = source.take_while_with(
     condition_stream,
@@ -374,7 +371,7 @@ let bounded = source.take_while_with(
 - First false terminates immediately
 - Preserves temporal ordering until termination
 
-[Full documentation](src/take_while_with.rs) | [Tests](tests/take_while_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_while_with/report/index.html)
+[Full documentation](../../fluxion/src/stream/take_while_with/) | [Tests](../../fluxion/tests/stream/take_while_with/take_while_with_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_while_with/report/index.html)
 
 ### Transformation Operators
 
@@ -384,8 +381,8 @@ Accumulates state across stream items, emitting intermediate results.
 **Use case:** Running totals, moving averages, state machines, building collections over time
 
 ```rust
-use fluxion_stream::ScanOrderedExt;
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::ScanOrderedExt;
+use fluxion_test_utils::sequenced::Sequenced;
 
 let sums = stream.scan_ordered::<Sequenced<i32>, _, _>(0, |acc, val| {
     *acc += val;
@@ -406,7 +403,7 @@ let sums = stream.scan_ordered::<Sequenced<i32>, _, _>(0, |acc, val| {
 - **State machines**: Track state transitions with context
 - **Moving calculations**: Windowed statistics
 
-[Full documentation](src/scan_ordered.rs) | [Tests](tests/scan_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/scan_ordered/report/index.html)
+[Full documentation](../../fluxion/src/stream/scan_ordered/) | [Tests](../../fluxion/tests/stream/scan_ordered/scan_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/scan_ordered/report/index.html)
 
 #### `combine_with_previous`
 Pairs each value with the previous value.
@@ -414,7 +411,7 @@ Pairs each value with the previous value.
 **Use case:** Detect value changes or calculate deltas
 
 ```rust
-use fluxion_stream::CombineWithPreviousExt;
+use fluxion_rx::stream::CombineWithPreviousExt;
 
 let pairs = stream.combine_with_previous();
 
@@ -427,7 +424,7 @@ let pairs = stream.combine_with_previous();
 - Useful for change detection and delta calculations
 - Preserves temporal ordering
 
-[Full documentation](src/combine_with_previous.rs) | [Tests](tests/combine_with_previous_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/combine_with_previous/report/index.html)
+[Full documentation](../../fluxion/src/stream/combine_with_previous/) | [Tests](../../fluxion/tests/stream/combine_with_previous/combine_with_previous_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/combine_with_previous/report/index.html)
 
 #### `window_by_count`
 Batches stream items into fixed-size windows.
@@ -435,7 +432,7 @@ Batches stream items into fixed-size windows.
 **Use case:** Batch processing, aggregating metrics, reducing API calls
 
 ```rust
-use fluxion_stream::WindowByCountExt;
+use fluxion_rx::stream::WindowByCountExt;
 
 let windowed = stream.window_by_count(3);
 
@@ -449,7 +446,7 @@ let windowed = stream.window_by_count(3);
 - Errors pass through immediately (not batched)
 - Useful for batch processing and reducing downstream operations
 
-[Full documentation](src/window_by_count.rs) | [Tests](tests/window_by_count_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/window_by_count/report/index.html)
+[Full documentation](../../fluxion/src/stream/window_by_count/) | [Tests](../../fluxion/tests/stream/window_by_count/window_by_count_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/window_by_count/report/index.html)
 
 ### Utility Operators
 
@@ -460,7 +457,7 @@ Maps values while preserving ordering wrapper.
 let mapped = stream.map_ordered(|x| x * 2);
 ```
 
-[Full documentation](src/map_ordered.rs) | [Tests](tests/map_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/map_ordered/report/index.html)
+[Full documentation](../../fluxion/src/stream/map_ordered/) | [Tests](../../fluxion/tests/stream/map_ordered/map_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/map_ordered/report/index.html)
 
 #### `filter_ordered`
 Filters values while preserving ordering wrapper.
@@ -469,7 +466,7 @@ Filters values while preserving ordering wrapper.
 let filtered = stream.filter_ordered(|x| *x > 10);
 ```
 
-[Full documentation](src/filter_ordered.rs) | [Tests](tests/filter_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/filter_ordered/report/index.html)
+[Full documentation](../../fluxion/src/stream/filter_ordered/) | [Tests](../../fluxion/tests/stream/filter_ordered/filter_ordered_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/filter_ordered/report/index.html)
 
 #### `take_items`
 Emit only the first N items then complete.
@@ -477,7 +474,7 @@ Emit only the first N items then complete.
 **Use case:** Pagination, limiting results, testing
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, TakeItemsExt};
+use fluxion_rx::stream::{IntoFluxionStream, TakeItemsExt};
 
 let limited = stream.take_items(10);
 // Emits first 10 items, then completes
@@ -490,7 +487,7 @@ let limited = stream.take_items(10);
 - Useful for pagination, testing with limited data, or rate limiting
 - Temporal ordering preserved
 
-[Full documentation](src/take_items.rs) | [Tests](tests/take_items/take_items_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_items/report/index.html)
+[Full documentation](../../fluxion/src/stream/take_items/) | [Tests](../../fluxion/tests/stream/take_items/take_items_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/take_items/report/index.html)
 
 #### `skip_items`
 Skip the first N items, emit all remaining.
@@ -498,7 +495,7 @@ Skip the first N items, emit all remaining.
 **Use case:** Pagination (skip offset), ignoring warmup data
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, SkipItemsExt};
+use fluxion_rx::stream::{IntoFluxionStream, SkipItemsExt};
 
 let after_skip = stream.skip_items(5);
 // Discards first 5 items, emits all subsequent items
@@ -511,12 +508,12 @@ let after_skip = stream.skip_items(5);
 - Useful for pagination (offset) and skipping initial values
 - Temporal ordering preserved
 
-[Full documentation](src/skip_items.rs) | [Tests](tests/skip_items/skip_items_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/skip_items/report/index.html)
+[Full documentation](../../fluxion/src/stream/skip_items/) | [Tests](../../fluxion/tests/stream/skip_items/skip_items_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/skip_items/report/index.html)
 
 #### `distinct_until_changed`
 Suppresses consecutive duplicate values.
 
-[Full documentation](src/distinct_until_changed.rs) | [Tests](tests/distinct_until_changed_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/distinct_until_changed/report/index.html)
+[Full documentation](../../fluxion/src/stream/distinct_until_changed/) | [Tests](../../fluxion/tests/stream/distinct_until_changed/distinct_until_changed_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/distinct_until_changed/report/index.html)
 
 #### `distinct_until_changed_by`
 Custom duplicate suppression with comparison function.
@@ -529,7 +526,7 @@ Custom duplicate suppression with comparison function.
 - Comparison returns `true` if values considered equal (filtered)
 - Follows Rust patterns: `sort_by`, `dedup_by`, `max_by`
 
-[Full documentation](src/distinct_until_changed_by.rs) | [Tests](tests/distinct_until_changed_by_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/distinct_until_changed_by_field/report/index.html)
+[Full documentation](../../fluxion/src/stream/distinct_until_changed_by/) | [Tests](../../fluxion/tests/stream/distinct_until_changed_by/distinct_until_changed_by_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/distinct_until_changed_by_field/report/index.html)
 
 #### `tap`
 Perform side-effects without transforming items.
@@ -537,7 +534,7 @@ Perform side-effects without transforming items.
 **Use case:** Debugging, logging, metrics collection, tracing
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, TapExt};
+use fluxion_rx::stream::{IntoFluxionStream, TapExt};
 
 let pipeline = rx.into_fluxion_stream()
     .tap(|x| println!("Input: {:?}", x))
@@ -551,7 +548,7 @@ let pipeline = rx.into_fluxion_stream()
 - Errors pass through unchanged (callback not invoked for errors)
 - Timestamp-preserving
 
-[Full documentation](src/tap.rs) | [Tests](tests/tap/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/tap/report/index.html)
+[Full documentation](../../fluxion/src/stream/tap/) | [Tests](../../fluxion/tests/stream/tap/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/tap/report/index.html)
 
 ### Error Handling Operators
 
@@ -561,7 +558,7 @@ Selectively consume or propagate errors using the Chain of Responsibility patter
 **Use case:** Logging errors, metrics collection, conditional error recovery
 
 ```rust
-use fluxion_stream::OnErrorExt;
+use fluxion_rx::stream::OnErrorExt;
 
 let handled = stream
     .on_error(|err| {
@@ -585,7 +582,7 @@ let handled = stream
 - Value items pass through unchanged
 - Enables side effects (logging, metrics) while filtering errors
 
-[Full documentation](src/fluxion_stream.rs#L780-L866) | [Tests](tests/on_error_tests.rs) | [Specification](../docs/FLUXION_OPERATOR_SUMMARY.md#on_error)
+[Full documentation](../../fluxion/src/stream/on_error/) | [Tests](../../fluxion/tests/stream/on_error/on_error_tests.rs) | [Specification](../FLUXION_OPERATOR_SUMMARY.md#on_error)
 
 ### Splitting Operators
 
@@ -595,8 +592,8 @@ Splits a stream into two based on a predicate.
 **Use case:** Error routing, priority queues, type routing, threshold filtering
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, PartitionExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, PartitionExt};
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
 let (tx, rx) = futures::channel::mpsc::unbounded();
@@ -623,7 +620,7 @@ drop(tx);
 - Unbounded internal buffers
 - Each item goes to exactly one output stream
 
-[Full documentation](src/partition.rs) | [Tests](tests/partition_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/partition_balanced/report/index.html)
+[Full documentation](../../fluxion/src/stream/partition/) | [Tests](../../fluxion/tests/stream/partition/partition_tests.rs) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/partition_balanced/report/index.html)
 
 ### Multicasting Operators
 
@@ -633,8 +630,8 @@ Convert a cold stream into a hot, multi-subscriber broadcast source.
 **Use case:** Share expensive computations across multiple consumers
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, ShareExt, FilterOrderedExt, MapOrderedExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, ShareExt, FilterOrderedExt, MapOrderedExt};
+use fluxion_test_utils::sequenced::Sequenced;
 
 let (tx, rx) = futures::channel::mpsc::unbounded::<Sequenced<i32>>();
 
@@ -658,7 +655,7 @@ let strings = shared.subscribe().unwrap()
 - **Subscription factory**: Call `subscribe()` to create independent subscriber streams
 - **Error propagation**: Errors broadcast to all subscribers, then source closes
 
-[Full documentation](src/fluxion_shared.rs) | [Tests](tests/fluxion_shared/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/share/report/index.html)
+[Full documentation](../../fluxion/src/stream/share/) | [Tests](../../fluxion/tests/stream/fluxion_shared/) | [Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/share/report/index.html)
 
 ## Operator Selection Guide
 
@@ -724,8 +721,8 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-fluxion-stream = "0.5"
-fluxion-core = "0.5"
+fluxion-rx = "0.8.0"
+fluxion-core = "0.8.0"
 tokio = { version = "1", features = ["full"] }
 futures = "0.3"
 ```
@@ -733,8 +730,8 @@ futures = "0.3"
 Basic usage:
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, OrderedStreamExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, OrderedStreamExt};
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
 #[tokio::main]
@@ -765,8 +762,8 @@ async fn main() {
 ### Combine Latest for Dashboard
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, CombineLatestExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, CombineLatestExt};
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
 #[tokio::main]
@@ -800,8 +797,8 @@ async fn main() -> anyhow::Result<()> {
 ### Filter with emit_when
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, EmitWhenExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, EmitWhenExt};
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
 #[tokio::main]
@@ -833,8 +830,8 @@ async fn main() -> anyhow::Result<()> {
 ### Running Total with scan_ordered
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, ScanOrderedExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, ScanOrderedExt};
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
 #[tokio::main]
@@ -871,8 +868,8 @@ async fn main() -> anyhow::Result<()> {
 ### Change Detection with combine_with_previous
 
 ```rust
-use fluxion_stream::{IntoFluxionStream, CombineWithPreviousExt};
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::stream::{IntoFluxionStream, CombineWithPreviousExt};
+use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
 #[tokio::main]
@@ -939,4 +936,4 @@ The crate includes comprehensive test coverage for:
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](../LICENSE) for details.
+Licensed under the Apache License, Version 2.0. See [LICENSE](../../LICENSE) for details.

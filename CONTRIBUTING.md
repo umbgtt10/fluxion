@@ -96,7 +96,7 @@ All public items **must** have documentation:
 ///
 /// ```rust
 /// // Runnable example demonstrating usage
-/// use fluxion_stream::{IntoFluxionStream, FilterOrderedExt};
+/// use fluxion_rx::stream::{IntoFluxionStream, FilterOrderedExt};
 /// let stream = rx.into_fluxion_stream()
 ///     .filter_ordered(|x| *x > 0);
 /// ```
@@ -204,14 +204,10 @@ Describe the tests you ran and how to reproduce them
 
 ```
 fluxion/
-├── fluxion/              # Main crate re-exporting types
-├── fluxion-core/         # Core traits and utilities
-├── fluxion-core/         # Core traits, types, and errors
-├── fluxion-stream/       # Stream operators
-├── fluxion-exec/         # Execution utilities
-├── fluxion-merge/        # Merge operations
-├── fluxion-ordered-merge/# Ordered merge implementation
-└── fluxion-test-utils/   # Test helpers (dev-only)
+├── fluxion/              # fluxion-rx, the library: src/{stream,time,exec,runtime,ordered_merge}
+├── fluxion-core/         # Core traits, types, and errors; no runtime
+├── fluxion-test-utils/   # Test helpers (dev-only)
+└── xtask/                # The gates (cargo xtask stage2)
 ```
 
 ## Testing Strategy
@@ -250,14 +246,14 @@ Ensure your changes pass all CI checks before requesting review.
 
 When adding a new operator:
 
-1. Create a new file in `fluxion-stream/src/` (e.g., `my_operator.rs`)
+1. Create a module in `fluxion/src/stream/` (e.g., `my_operator/`)
 2. Define an extension trait with comprehensive documentation
 3. Implement the trait for appropriate stream types
-4. Add the module to `fluxion-stream/src/lib.rs`
-5. Create tests in `fluxion-stream/tests/my_operator_tests.rs`
+4. Add the module to `fluxion/src/stream/mod.rs`
+5. Create tests in `fluxion/tests/stream/my_operator/my_operator_tests.rs`, registered in `fluxion/tests/stream/mod.rs`
 6. Add benchmarks if performance-critical
 7. Update README with examples
-8. Add to main `FluxionStream` wrapper if appropriate
+8. Add its extension trait to `stream::prelude` (`fluxion/src/stream/mod.rs`)
 
 ## Questions?
 

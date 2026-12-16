@@ -147,7 +147,7 @@ impl Runtime for WasmRuntime {
 Operators use `DefaultRuntime` internally (users never see it):
 
 ```rust
-// fluxion-stream/src/lib.rs
+// fluxion/src/time/mod.rs
 #[cfg(feature = "runtime-tokio")]
 type DefaultRuntime = TokioRuntime;
 
@@ -219,7 +219,7 @@ error[E0080]: evaluation of constant value failed
 ## Migration Path
 
 ### Phase 1: Remove Dead Code (0.9.0)
-- Remove unused `MutexLike` implementations from `fluxion-runtime`
+- Remove unused `MutexLike` implementations from `fluxion_rx::runtime`
 - Document this architecture vision
 - No functional changes
 
@@ -369,7 +369,7 @@ Enables deterministic testing, debugging, and profiling.
 
 - [ROADMAP.md](../ROADMAP.md) - Feature roadmap and versioning
 - [README.md](../README.md) - Project overview
-- [fluxion-runtime README](../fluxion-runtime/README.md) - Current runtime implementation
+- [The runtime module's guide](modules/runtime.md) - Current runtime implementation
 
 ---
 

@@ -1,12 +1,12 @@
-# fluxion-ordered-merge
+# `fluxion_rx::ordered_merge`
 
-> **Part of [Fluxion](../README.md)** - A reactive stream processing library for Rust
+> **Part of [Fluxion](../../README.md)** - A reactive stream processing library for Rust
 
 Generic ordered stream merging utilities for async Rust.
 
 ## Overview
 
-This crate provides low-level utilities for merging async streams with temporal ordering guarantees. It works with any stream type implementing the `Timestamped` trait and serves as a building block for higher-level operators like `merge_with` in `fluxion-stream`.
+This module provides low-level utilities for merging async streams with temporal ordering guarantees. It works with any stream type implementing the `Timestamped` trait and serves as a building block for higher-level operators like `merge_with` in `fluxion_rx::stream`.
 
 ## Features
 
@@ -17,13 +17,13 @@ This crate provides low-level utilities for merging async streams with temporal 
 
 ## Usage
 
-This crate is primarily used as a building block for higher-level merge operators. Most users should use the `merge_with` operator from `fluxion-stream` instead.
+This module is primarily used as a building block for higher-level merge operators. Most users should use the `merge_with` operator from `fluxion_rx::stream` instead.
 
 ### Example
 
 ```rust
-use fluxion_ordered_merge::ordered_merge;
-use fluxion_test_utils::Sequenced;
+use fluxion_rx::ordered_merge::ordered_merge;
+use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_core::Timestamped;
 use futures::StreamExt;
 
