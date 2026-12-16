@@ -619,7 +619,7 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
   `impl DerefMut<Target = T>`, the two guards being different types. Its three tests were written first and failed
   for want of it. The eleven operators, `FluxionSubject` and three test files hold it; two of those test files had
   imported `MutexLike` only because `Arc<parking_lot::Mutex<T>>` implements it, and no longer do.
-- `docs/FUTURE_ARCHITECTURE.md`'s plan stands: the operators on their runtime's `Runtime::Mutex`, and
+- `FUTURE_ARCHITECTURE.md`'s plan, now ADR-0017, stands: the operators on their runtime's `Runtime::Mutex`, and
   `FluxionMutex` gone, in 0.11. `CLAUDE.md`'s no-shims rule says what the gate does not catch.
 
 ## S8, the dependencies, in rounds

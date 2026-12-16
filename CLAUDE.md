@@ -79,8 +79,8 @@ through a stream like data, with no short-circuit, and `.on_error()` handles the
 
 ### Temporal ordering
 
-Operators buffer and reorder by timestamp through the ordered merge: an item arriving late with an earlier timestamp is
-sequenced before newer ones.
+Operators that combine streams merge them through the ordered merge (ADR-0001): one item held per stream, the smallest
+ready one first, never waiting for a stream that is pending. Order holds among the items ready together, not globally.
 
 ### Runtimes
 

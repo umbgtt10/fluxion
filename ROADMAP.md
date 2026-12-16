@@ -832,13 +832,13 @@ New projects should use tokio or smol runtimes instead.
    - Benefit: Immediate user value, operator completeness
 
 2. **Architecture Refactoring** (Post-1.0, in 1.1+)
-   - See [Future Architecture](docs/FUTURE_ARCHITECTURE.md)
+   - See [ADR-0017](docs/ADRs/0017-locking-spawning-and-channels-in-runtime.md)
    - Full Runtime abstraction (Mutex, Channel, Spawn)
    - No immediate user benefit, but cleaner foundation
 
 ### Path B: Architecture First
 1. **Complete Runtime Abstraction** (0.9.0)
-   - See [Future Architecture](docs/FUTURE_ARCHITECTURE.md) for detailed plan
+   - See [ADR-0017](docs/ADRs/0017-locking-spawning-and-channels-in-runtime.md) for detailed plan
    - Unify Mutex, Channel, and Spawn under `Runtime` trait
    - Internal refactor only, zero user-facing changes
    - Foundation for runtime-specific optimizations
@@ -858,7 +858,7 @@ New projects should use tokio or smol runtimes instead.
 
 ## 📚 Related Documentation
 
-- **[Future Architecture](docs/FUTURE_ARCHITECTURE.md)** - Complete runtime abstraction vision
+- **[ADR-0017](docs/ADRs/0017-locking-spawning-and-channels-in-runtime.md)** - Complete runtime abstraction vision
 - **[Error Handling Guide](docs/ERROR-HANDLING.md)** - Error propagation patterns
 - **[Integration Guide](INTEGRATION.md)** - Event integration patterns
 

@@ -583,7 +583,7 @@ async fn main() -> Result<()> {
 
 - **[Integration Guide](INTEGRATION.md)** - Learn the three patterns for integrating events (intrinsic, extrinsic, wrapper ordering)
 - **[Error Handling Guide](docs/ERROR-HANDLING.md)** - Comprehensive guide to error propagation and recovery strategies
-- **[Future Architecture](docs/FUTURE_ARCHITECTURE.md)** - Complete runtime abstraction vision and migration path
+- **[ADR-0017: Locking, spawning and channels in `Runtime`](docs/ADRs/0017-locking-spawning-and-channels-in-runtime.md)** - the proposed runtime abstraction, for 0.11
 
 ### 📦 Module and Crate Documentation
 
