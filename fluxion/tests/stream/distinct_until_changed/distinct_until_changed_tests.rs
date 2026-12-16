@@ -14,7 +14,6 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
     test_data::{person_alice, person_bob, person_charlie, TestData},
 };
-use tokio::time::sleep;
 
 #[tokio::test]
 async fn test_distinct_until_changed_alternating() -> Result<()> {
@@ -262,8 +261,6 @@ async fn test_distinct_until_changed_empty_stream() -> Result<()> {
 #[tokio::test]
 async fn test_distinct_until_changed_fresh_timestamps() -> Result<()> {
     // Arrange
-    use std::time::Duration;
-
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed();
 
@@ -271,13 +268,7 @@ async fn test_distinct_until_changed_fresh_timestamps() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     let first = unwrap_stream(&mut distinct, 500).await.unwrap();
     let ts1 = first.timestamp();
-
-    sleep(Duration::from_millis(10)).await;
-
     tx.unbounded_send(Sequenced::new(person_alice()))?;
-
-    sleep(Duration::from_millis(10)).await;
-
     tx.unbounded_send(Sequenced::new(person_bob()))?;
     let second = unwrap_stream(&mut distinct, 500).await.unwrap();
     let ts2 = second.timestamp();

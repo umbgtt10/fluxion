@@ -68,7 +68,8 @@ criterion = { workspace = true }
 async-io = { workspace = true }
 async-std = { workspace = true }
 smol = { workspace = true }
-embassy-time = { workspace = true, features = ["std", "generic-queue-8"] }
+embassy-time = { workspace = true, features = ["mock-driver", "generic-queue-8"] }
+critical-section = { workspace = true, features = ["std"] }
 
 [target.'cfg(target_arch = "wasm32")'.dev-dependencies]
 wasm-bindgen-test = { workspace = true }
@@ -96,3 +97,9 @@ harness = false
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
+
+# critical-section is linked, never named: embassy-time's mock driver, which
+# runs the Embassy tests' clock, takes its lock through it, and its std
+# feature supplies the lock.
+[package.metadata.cargo-shear]
+ignored = ["critical-section"]

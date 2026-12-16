@@ -6,8 +6,6 @@
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_test_utils::sequenced::Sequenced;
 use std::cmp::Ordering;
-use std::thread::sleep;
-use std::time::Duration;
 
 #[test]
 fn test_sequenced_clone_independence() {
@@ -180,13 +178,7 @@ fn test_sequenced_partial_ord() {
 #[test]
 fn test_sequenced_sequence_monotonic() {
     // Arrange & Act
-    let items: Vec<Sequenced<i32>> = (0..10)
-        .map(|i| {
-            let item = Sequenced::new(i);
-            sleep(Duration::from_micros(100));
-            item
-        })
-        .collect();
+    let items: Vec<Sequenced<i32>> = (0..10).map(Sequenced::new).collect();
 
     // Assert
     for i in 1..items.len() {

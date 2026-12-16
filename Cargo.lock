@@ -637,6 +637,7 @@ dependencies = [
  "async-std",
  "async-trait",
  "criterion",
+ "critical-section",
  "embassy-executor",
  "embassy-time",
  "event-listener 5.4.2",

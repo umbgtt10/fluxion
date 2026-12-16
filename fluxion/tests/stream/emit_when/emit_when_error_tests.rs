@@ -14,8 +14,6 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
 };
 use futures::StreamExt;
-use tokio::time::sleep;
-use tokio::time::Duration;
 
 #[tokio::test]
 async fn test_emit_when_alternating_false_conditions() -> Result<()> {
@@ -41,17 +39,13 @@ async fn test_emit_when_alternating_false_conditions() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(3, 3)))?;
-
-    // Should NOT emit (3 > 5 = false)
-    sleep(Duration::from_millis(50)).await;
-
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(20, 4)))?;
 
     // Assert
-    // Should emit (20 > 5)
+    // Should NOT emit 3 (3 > 5 = false), should emit 20 (20 > 5)
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(_)
+        StreamItem::Value(Sequenced { value: 20, .. })
     ));
 
     // Act

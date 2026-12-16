@@ -29,6 +29,7 @@ async-std = { version = "1.13", features = ["attributes"] }
 smol = "2.0"
 embassy-time = "0.5.0"
 embassy-executor = { version = "0.9.1", features = ["nightly", "arch-std", "executor-thread"] }
+critical-section = "1.2"
 
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.149"

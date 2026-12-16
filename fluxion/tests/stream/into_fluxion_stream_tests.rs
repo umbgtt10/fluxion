@@ -12,8 +12,7 @@ use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStr
 use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_test_utils::helpers::{assert_no_element_emitted, assert_stream_ended, unwrap_stream};
 pub use no_coverage_helpers::{CombinedEvent, SensorReading, StatusUpdate};
-use std::time::Duration;
-use tokio::{spawn, time::sleep};
+use tokio::{spawn, task::yield_now};
 
 mod no_coverage_helpers {
     use super::*;
@@ -251,14 +250,14 @@ async fn test_into_fluxion_stream_late_sends() -> Result<()> {
 
     // Act - send items after creating stream with delays
     spawn(async move {
-        sleep(Duration::from_millis(10)).await;
+        yield_now().await;
         tx.try_send(SensorReading {
             timestamp: 100,
             temperature: 20,
         })
         .unwrap();
 
-        sleep(Duration::from_millis(10)).await;
+        yield_now().await;
         tx.try_send(SensorReading {
             timestamp: 200,
             temperature: 25,

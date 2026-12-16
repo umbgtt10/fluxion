@@ -7,8 +7,6 @@
 
 use async_channel::{unbounded, Sender};
 use core::pin::Pin;
-use embassy_time::with_timeout;
-use embassy_time::Duration;
 use fluxion_core::stream_item::StreamItem;
 use futures::stream::unfold;
 use futures::stream::{Stream, StreamExt};
@@ -48,15 +46,10 @@ where
 /// Unwrap a single item from the stream with a timeout
 pub async fn unwrap_stream<T>(
     stream: &mut (impl Stream<Item = StreamItem<T>> + Unpin),
-    timeout_ms: u64,
 ) -> Option<T> {
-    // Use embassy_time for timeout
-    let timeout = Duration::from_millis(timeout_ms);
-
-    match with_timeout(timeout, stream.next()).await {
-        Ok(Some(StreamItem::Value(v))) => Some(v),
-        Ok(Some(StreamItem::Error(_))) => None,
-        Ok(None) => None,
-        Err(_) => None, // Timeout
+    match stream.next().await {
+        Some(StreamItem::Value(v)) => Some(v),
+        Some(StreamItem::Error(_)) => None,
+        None => None,
     }
 }

@@ -11,8 +11,7 @@ use fluxion_test_utils::test_data::{
     animal_bird, animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie,
     person_dave, person_diane, plant_fern, plant_rose, plant_sunflower, TestData,
 };
-use std::time::Duration;
-use tokio::time::sleep;
+use tokio::task::yield_now;
 
 #[tokio::test]
 async fn test_partition_age_threshold() -> Result<()> {
@@ -265,8 +264,8 @@ async fn test_partition_drop_both_streams_gracefully() -> Result<()> {
     drop(persons);
     drop(non_persons);
 
-    // Give the task time to notice cancellation and clean up
-    sleep(Duration::from_millis(50)).await;
+    // Let the task run and notice the cancellation
+    yield_now().await;
 
     // Assert
     // Test passes if no panic occurred - resources are cleaned up properly

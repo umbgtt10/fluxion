@@ -6,12 +6,13 @@
 use crate::runtime::embassy::time::helpers::{person_alice, test_channel, Person};
 use embassy_executor::Executor;
 use embassy_time::Duration as EmbassyDuration;
-use embassy_time::Timer as TimerFuture;
+use embassy_time::MockDriver;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::embassy_timestamped::EmbassyTimestamped;
 use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
+use futures::FutureExt;
 use futures::StreamExt;
 use std::panic;
 use std::time::Duration;
@@ -19,6 +20,7 @@ use std::time::Duration;
 #[embassy_executor::task]
 async fn test_impl() {
     // Arrange
+    MockDriver::get().reset();
     let timer = EmbassyTimer;
     let (tx, stream) = test_channel::<EmbassyTimestamped<Person>>();
     let mut timed = stream.timeout(Duration::from_millis(100));
@@ -34,7 +36,8 @@ async fn test_impl() {
         assert_eq!(v.value, person_alice());
     }
 
-    TimerFuture::after(EmbassyDuration::from_millis(150)).await;
+    assert!(timed.next().now_or_never().is_none());
+    MockDriver::get().advance(EmbassyDuration::from_millis(150));
     let timeout_result: StreamItem<EmbassyTimestamped<Person>> = timed.next().await.unwrap();
     assert!(matches!(timeout_result, StreamItem::Error(_)));
 

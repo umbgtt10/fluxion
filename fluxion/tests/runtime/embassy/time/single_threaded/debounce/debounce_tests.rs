@@ -6,17 +6,20 @@
 use crate::runtime::embassy::time::helpers::{person_alice, test_channel, unwrap_stream, Person};
 use embassy_executor::Executor;
 use embassy_time::Duration as EmbassyDuration;
-use embassy_time::Timer as TimerFuture;
+use embassy_time::MockDriver;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use fluxion_rx::time::embassy_timestamped::EmbassyTimestamped;
+use futures::FutureExt;
+use futures::StreamExt;
 use std::panic;
 use std::time::Duration;
 
 #[embassy_executor::task]
 async fn run_test() {
     // Arrange
+    MockDriver::get().reset();
     let timer = EmbassyTimer;
     let (tx, stream) = test_channel::<EmbassyTimestamped<Person>>();
     let mut debounced = stream.debounce(Duration::from_millis(100));
@@ -24,11 +27,12 @@ async fn run_test() {
     // Act
     tx.try_send(EmbassyTimestamped::new(person_alice(), timer.now()))
         .unwrap();
-
-    TimerFuture::after(EmbassyDuration::from_millis(150)).await;
+    let before = debounced.next().now_or_never();
+    MockDriver::get().advance(EmbassyDuration::from_millis(150));
+    let result = unwrap_stream(&mut debounced).await;
 
     // Assert
-    let result = unwrap_stream(&mut debounced, 200).await;
+    assert!(before.is_none());
     assert_eq!(result.unwrap().value, person_alice());
 
     panic!("Test passed - using panic to exit executor");

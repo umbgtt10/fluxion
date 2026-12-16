@@ -8,17 +8,20 @@ use crate::runtime::embassy::time::helpers::{
 };
 use embassy_executor::Executor;
 use embassy_time::Duration as EmbassyDuration;
-use embassy_time::Timer as TimerFuture;
+use embassy_time::MockDriver;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::embassy_timestamped::EmbassyTimestamped;
 use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
+use futures::FutureExt;
+use futures::StreamExt;
 use std::panic;
 use std::time::Duration;
 
 #[embassy_executor::task]
 async fn test_impl() {
     // Arrange
+    MockDriver::get().reset();
     let timer = EmbassyTimer;
     let (tx, stream) = test_channel::<EmbassyTimestamped<Person>>();
     let mut throttled = stream.throttle(Duration::from_millis(100));
@@ -27,18 +30,18 @@ async fn test_impl() {
     tx.try_send(EmbassyTimestamped::new(person_alice(), timer.now()))
         .unwrap();
 
-    let result = unwrap_stream(&mut throttled, 50).await;
+    let result = unwrap_stream(&mut throttled).await;
     assert_eq!(result.unwrap().value, person_alice());
 
     tx.try_send(EmbassyTimestamped::new(person_bob(), timer.now()))
         .unwrap();
-
-    TimerFuture::after(EmbassyDuration::from_millis(150)).await;
+    assert!(throttled.next().now_or_never().is_none());
+    MockDriver::get().advance(EmbassyDuration::from_millis(150));
 
     tx.try_send(EmbassyTimestamped::new(person_bob(), timer.now()))
         .unwrap();
 
-    let result = unwrap_stream(&mut throttled, 200).await;
+    let result = unwrap_stream(&mut throttled).await;
     assert_eq!(result.unwrap().value, person_bob());
 
     panic!("Test passed - using panic to exit executor");

@@ -4,14 +4,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::cancellation_token::CancellationToken;
+use futures::future::pending;
 use futures::select;
 use futures::task::noop_waker;
 use futures::FutureExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
 use tokio::spawn;
-use tokio::time::{sleep, timeout};
+use tokio::task::yield_now;
 
 #[tokio::test]
 async fn test_basic_cancellation_flow() {
@@ -22,11 +22,11 @@ async fn test_basic_cancellation_flow() {
     let worker = spawn(async move {
         select! {
             _ = token_worker.cancelled().fuse() => "cancelled",
-            _ = sleep(Duration::from_secs(10)).fuse() => "timeout",
+            _ = pending::<()>().fuse() => "timeout",
         }
     });
 
-    sleep(Duration::from_millis(10)).await;
+    yield_now().await;
 
     // Act
     token.cancel();
@@ -79,7 +79,7 @@ async fn test_cancel_from_multiple_threads() {
     for _ in 0..5 {
         let token_clone = token.clone();
         let handle = spawn(async move {
-            sleep(Duration::from_millis(10)).await;
+            yield_now().await;
             token_clone.cancel();
         });
         cancel_handles.push(handle);
@@ -92,10 +92,7 @@ async fn test_cancel_from_multiple_threads() {
 
     // Assert
     for handle in waiter_handles {
-        timeout(Duration::from_millis(100), handle)
-            .await
-            .expect("Waiter should complete")
-            .expect("Waiter should not panic");
+        handle.await.expect("Waiter should not panic");
     }
 
     assert_eq!(waiter_count.load(Ordering::SeqCst), 10);
@@ -145,17 +142,14 @@ async fn test_cancellation_propagates_to_all_clones() {
         handles.push(handle);
     }
 
-    sleep(Duration::from_millis(20)).await;
+    yield_now().await;
 
     // Act
     token.cancel();
 
     // Assert
     for handle in handles {
-        timeout(Duration::from_millis(100), handle)
-            .await
-            .expect("Task should complete")
-            .expect("Task should not panic");
+        handle.await.expect("Task should not panic");
     }
 
     assert_eq!(count.load(Ordering::SeqCst), 20);
@@ -174,23 +168,19 @@ async fn test_cancellation_with_select_macro() {
                 _ = token_work.cancelled().fuse() => {
                     return "cancelled";
                 }
-                _ = sleep(Duration::from_secs(10)).fuse() => {
+                _ = pending::<()>().fuse() => {
                     return "completed";
                 }
             }
         }
     });
-    #[deny(clippy::never_loop)]
-    sleep(Duration::from_millis(10)).await;
+    yield_now().await;
 
     // Act
     token.cancel();
 
     // Assert
-    let result = timeout(Duration::from_millis(100), worker)
-        .await
-        .expect("Worker should complete after cancellation")
-        .expect("Worker should not panic");
+    let result = worker.await.expect("Worker should not panic");
 
     assert_eq!(result, "cancelled");
 }
@@ -216,15 +206,13 @@ async fn test_cancelled_waits_until_cancel() {
         true
     });
 
-    sleep(Duration::from_millis(10)).await;
+    yield_now().await;
 
     // Act
     token.cancel();
 
     // Assert
-    let result = timeout(Duration::from_millis(100), handle).await;
-    assert!(result.is_ok());
-    assert!(result.unwrap().unwrap());
+    assert!(handle.await.unwrap());
 }
 
 #[test]
@@ -249,15 +237,12 @@ async fn test_drop_token_before_cancel() {
     let token = CancellationToken::new();
     let token_waiter = token.clone();
 
-    let waiter =
-        spawn(async move { timeout(Duration::from_millis(100), token_waiter.cancelled()).await });
-
     // Act
     drop(token);
 
     // Assert
-    let result = waiter.await.unwrap();
-    assert!(result.is_err());
+    assert!(token_waiter.cancelled().now_or_never().is_none());
+    assert!(!token_waiter.is_cancelled());
 }
 
 #[tokio::test]
@@ -277,11 +262,11 @@ async fn test_interleaved_wait_and_cancel() {
         }));
     }
 
-    sleep(Duration::from_millis(5)).await;
+    yield_now().await;
 
     let token_cancel = token.clone();
     handles.push(spawn(async move {
-        sleep(Duration::from_millis(10)).await;
+        yield_now().await;
         token_cancel.cancel();
     }));
 
@@ -289,7 +274,7 @@ async fn test_interleaved_wait_and_cancel() {
         let token_clone = token.clone();
         let completed_clone = completed.clone();
         handles.push(spawn(async move {
-            sleep(Duration::from_millis(5)).await;
+            yield_now().await;
             token_clone.cancelled().await;
             completed_clone.fetch_add(1, Ordering::SeqCst);
         }));
@@ -297,10 +282,7 @@ async fn test_interleaved_wait_and_cancel() {
 
     // Act & Assert
     for handle in handles {
-        timeout(Duration::from_millis(200), handle)
-            .await
-            .expect("Task should complete")
-            .ok();
+        handle.await.ok();
     }
 
     assert_eq!(completed.load(Ordering::SeqCst), 10);
@@ -346,10 +328,7 @@ async fn test_late_waiters_see_cancellation() {
 
     // Assert
     for handle in handles {
-        timeout(Duration::from_millis(50), handle)
-            .await
-            .expect("Late waiter should complete immediately")
-            .expect("Late waiter should not panic");
+        handle.await.expect("Late waiter should not panic");
     }
 }
 
@@ -372,8 +351,7 @@ async fn test_multiple_waiters_all_notified() {
 
     // Assert
     for handle in handles {
-        let result = timeout(Duration::from_millis(100), handle).await;
-        assert!(result.is_ok());
+        assert!(handle.await.is_ok());
     }
 }
 
@@ -409,20 +387,14 @@ async fn test_nested_cancellation_hierarchies() {
         completed2.fetch_add(1, Ordering::SeqCst);
     });
 
-    sleep(Duration::from_millis(10)).await;
+    yield_now().await;
 
     // Act
     parent.cancel();
 
     // Assert
-    timeout(Duration::from_millis(100), worker1)
-        .await
-        .unwrap()
-        .unwrap();
-    timeout(Duration::from_millis(100), worker2)
-        .await
-        .unwrap()
-        .unwrap();
+    worker1.await.unwrap();
+    worker2.await.unwrap();
 
     assert_eq!(completed.load(Ordering::SeqCst), 2);
 }
@@ -450,8 +422,7 @@ async fn test_race_condition_cancel_during_listen_registration() {
         token_cancel.cancel();
 
         // Assert
-        let result = timeout(Duration::from_millis(100), handle).await;
-        assert!(result.is_ok());
+        assert!(handle.await.is_ok());
     }
 }
 
@@ -472,17 +443,14 @@ async fn test_stress_high_contention() {
         }));
     }
 
-    sleep(Duration::from_millis(20)).await;
+    yield_now().await;
 
     // Act
     token.cancel();
 
     // Assert
     for handle in handles {
-        timeout(Duration::from_millis(500), handle)
-            .await
-            .expect("Waiter should complete")
-            .expect("Waiter should not panic");
+        handle.await.expect("Waiter should not panic");
     }
 
     assert_eq!(completed.load(Ordering::SeqCst), 100);

@@ -23,8 +23,6 @@ use fluxion_test_utils::{
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
-use tokio::time::sleep;
-use tokio::time::Duration;
 
 #[tokio::test]
 async fn test_on_error_handler_alternating_decision() -> Result<()> {
@@ -545,8 +543,6 @@ async fn test_on_error_rapid_error_sequence() -> Result<()> {
             i
         ))))?;
     }
-
-    sleep(Duration::from_millis(200)).await;
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(42)))?;
     assert_eq!(

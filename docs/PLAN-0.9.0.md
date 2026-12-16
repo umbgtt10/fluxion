@@ -339,10 +339,52 @@ and no re-export at either crate's root.
   bindings now sit together in its Arrange.
 - The baselines: shuck4rust 318 to 62, the 256 arrange-act-assert entries; stern4rust and grout4rust unchanged.
 
+## S7b2, as built
+
+- 29 offences, every one a test that slept, raced a timer or bounded an await in time. 27 are gone; the two smol
+  `delay` tests stay in the baseline (below).
+- A sleep that only let a task reach its await point is now `yield_now()`, deterministic on the current-thread test
+  runtime. A race against a 10-second sleep, there to say "the token wins", now races `pending()`. A `timeout(N, x)`
+  around an await is now the await: "finishes within N ms" became "finishes", the outcome asserted as before, and a
+  hang shows as a hung test instead of a failure at N ms (owner, 2026-12-16).
+- fluxion-core's CancellationToken tests, with the bound each lost: `test_basic_cancellation_flow` (10 ms sleep, 10 s
+  race), `test_cancel_from_multiple_threads` (10 ms sleep, 100 ms timeout),
+  `test_cancellation_propagates_to_all_clones` (20 ms, 100 ms), `test_cancellation_with_select_macro` (10 ms, 10 s
+  race, 100 ms), `test_cancelled_waits_until_cancel` (10 ms, 100 ms), `test_interleaved_wait_and_cancel` (5, 10 and
+  5 ms sleeps, 200 ms), `test_late_waiters_see_cancellation` (50 ms), `test_multiple_waiters_all_notified` (100 ms),
+  `test_nested_cancellation_hierarchies` (10 ms, two 100 ms), `test_race_condition_cancel_during_listen_registration`
+  (100 ms), `test_stress_high_contention` (20 ms, 500 ms). `test_drop_token_before_cancel` asserted that a spawned
+  waiter was still waiting after 100 ms; it now asserts that `cancelled()` is not ready once the token is dropped and
+  that the clone is not cancelled.
+- Sleeps that bounded nothing went: `test_sequenced_sequence_monotonic` slept 100 µs between items whose sequence comes
+  from an atomic counter; `test_distinct_until_changed_fresh_timestamps` slept 10 ms twice between `Sequenced`
+  items; `test_on_error_rapid_error_sequence` slept 200 ms after its errors, before a stream nobody had polled yet.
+- `test_emit_when_alternating_false_conditions` slept 50 ms where its comment said "should NOT emit 3" and then
+  accepted any value; the sleep is gone and the assertion names the value, 20, so it now checks that 3 was not
+  emitted.
+- Yields in place of sleeps: `test_into_fluxion_stream_late_sends` (two 10 ms sleeps in its sender),
+  `test_partition_drop_both_streams_gracefully` (50 ms for the task to see its cancellation), and
+  `test_subscribe_latest_single_item` (a 50 ms async-io sleep in its handler, which the tool does not see -- see the
+  open points).
+- The three `InstantTimestamped` tests slept 1 ms to get distinct instants; they now add 1 ms and 2 ms to the first.
+- The Embassy tests run on embassy-time's `MockDriver` instead of the std driver: time moves only when a test calls
+  `advance()`. Each test resets the clock, polls its stream once to start the operator's timer (asserting nothing is
+  emitted yet -- new assertions), advances by what it used to sleep, then awaits. The helper `unwrap_stream` lost its
+  timeout. The mock driver takes its lock through `critical-section`, a dev-dependency linked but never named, so
+  `fluxion-rx` declares it to cargo-shear with that reason. The five tests went from 150 ms each to under 1 ms.
+- Not changed: the two smol `delay` tests assert that 50 ms of delay took at least 40 ms of wall clock. async-io has
+  no virtual clock, and without one the only timeless form drops the lower bound, which is the operator's contract.
+  They stay in the baseline.
+- Looped 300 times each with no failure: the CancellationToken tests, the tokio-run tests changed here, the Embassy
+  tests.
+- The baselines: shuck4rust 62 to 35, the 27 timeless-tests entries; stern4rust and grout4rust unchanged.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
 - **shuck4rust's `timeless-tests` misses async-io's `Timer::after`.** It flags a test sleeping on tokio's timer, not
-  one sleeping on async-io's: `subscribe_latest`'s single-item test still sleeps 50 ms, unreported since S6b.
+  one sleeping on async-io's. `subscribe_latest`'s single-item test, unreported since S6b, yields instead since S7b2.
+  Still unreported: the three async-std tests (`debounce`, two `sample`) that wait on async-io's real timer for the
+  operator to fire, timeless only with a virtual clock async-io lacks, like the two smol `delay` tests.
 - **Two examples were outside the format gate** -- closed after S6d: `just format` checks embassy-sensors and
   legacy-integration beside the WASM dashboard.

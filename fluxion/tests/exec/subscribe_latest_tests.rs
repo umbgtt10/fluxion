@@ -4,7 +4,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use async_io::Timer;
 use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
 use fluxion_test_utils::sequenced::Sequenced;
@@ -17,7 +16,6 @@ use futures::lock::Mutex as FutureMutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
-use std::time::Duration;
 use tokio::spawn;
 use tokio::task::yield_now;
 use tokio_stream::StreamExt as _;
@@ -659,7 +657,7 @@ async fn test_subscribe_latest_single_item() -> Result<()> {
             let collected_items = collected_items.clone();
             let notify_tx = notify_tx.clone();
             async move {
-                Timer::after(Duration::from_millis(50)).await;
+                yield_now().await;
                 collected_items.lock().await.push(item);
                 let _ = notify_tx.unbounded_send(());
                 Ok::<(), TestError>(())
