@@ -34,7 +34,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `multi-threaded` outside wasm32, nothing otherwise.
 - **The time operators' streams are public**, each generic over its runtime: `DebounceStream`, `DelayFuture`,
   `DelayStream`, `SampleStream`, `ThrottleStream` and `TimeoutStream`, under `fluxion_rx::time::<operator>::`. So are
-  `PartitionedStream::new` and `combine_latest`'s `IntermediateState`.
+  `PartitionedStream::new` and `combine_latest`'s `IntermediateState`, and, each in a file of its own,
+  `with_latest_from`'s `IntermediateState` (`fluxion_rx::stream::with_latest_from::intermediate_state`) and
+  `subscribe_latest`'s state, `fluxion_rx::exec::subscribe_latest::subscribe_latest_context::SubscribeLatestContext`.
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed

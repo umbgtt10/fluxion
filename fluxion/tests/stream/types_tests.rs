@@ -164,6 +164,18 @@ fn test_combined_state_ord() {
 }
 
 #[test]
+fn test_combined_state_pairs() {
+    // Arrange
+    let state = CombinedState::new(vec![(1, 10u64), (2, 20u64)], 20u64);
+
+    // Act
+    let pairs = state.pairs();
+
+    // Assert
+    assert_eq!(pairs, &[(1, 10u64), (2, 20u64)]);
+}
+
+#[test]
 fn test_combined_state_partial_eq() {
     // Arrange
     let state1 = CombinedState::new(vec![(1, 10u64), (2, 10u64)], 10u64);

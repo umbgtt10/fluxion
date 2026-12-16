@@ -8,20 +8,6 @@ use fluxion_core::timestamped::Timestamped;
 use fluxion_test_utils::test_wrapper::TestWrapper;
 
 #[test]
-fn test_clone() {
-    // Arrange
-    let original = TestWrapper::new(42, 100);
-
-    // Act
-    let cloned = original.clone();
-
-    // Assert
-    assert_eq!(original, cloned);
-    assert_eq!(cloned.value(), &42);
-    assert_eq!(cloned.timestamp(), 100);
-}
-
-#[test]
 fn test_clone_independence() {
     // Arrange
     let original = TestWrapper::new(vec![1, 2, 3], 100);
@@ -37,6 +23,20 @@ fn test_clone_independence() {
     assert_eq!(cloned.timestamp(), 100);
     assert_eq!(modified.value(), &vec![4, 5, 6]);
     assert_eq!(modified.timestamp(), 200);
+}
+
+#[test]
+fn test_clone_keeps_value_and_timestamp() {
+    // Arrange
+    let original = TestWrapper::new(42, 100);
+
+    // Act
+    let cloned = original.clone();
+
+    // Assert
+    assert_eq!(original, cloned);
+    assert_eq!(cloned.value(), &42);
+    assert_eq!(cloned.timestamp(), 100);
 }
 
 #[test]

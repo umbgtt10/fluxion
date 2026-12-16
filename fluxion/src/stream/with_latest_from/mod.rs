@@ -46,4 +46,5 @@
 //! # }
 //! ```
 
+pub mod intermediate_state;
 pub mod with_latest_from_ext;

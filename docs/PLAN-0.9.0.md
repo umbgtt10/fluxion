@@ -379,6 +379,29 @@ and no re-export at either crate's root.
   tests.
 - The baselines: shuck4rust 62 to 35, the 27 timeless-tests entries; stern4rust and grout4rust unchanged.
 
+## S7b3, as built
+
+- 33 entries: 29 public functions no test called, three half-public types, one test name. 31 are gone; `EmbassyInstant`'s
+  two conversions wait for S7d, because their mirrored test, `tests/runtime/impls/embassy_tests.rs`, would give
+  `tests/runtime` a sixth subfolder.
+- Each type took the correction its consumers decide. `fluxion_subject`'s `SubjectState`, used by its own file alone,
+  is a private record with `pub` fields. `subscribe_latest`'s `Context` is an object, and stern's `named-subject` wants
+  it out of `subscribe_latest_ext.rs`; once out, another file names it, so it is `pub` and tested:
+  `SubscribeLatestContext` in `exec/subscribe_latest/subscribe_latest_context.rs`. Its fields are private, so the
+  operator sets the task through a new `set_task`; its record is private beside it as `ProcessingState`, a name
+  grout4rust's `record-home` does not mistake for `MergedStream`'s type parameter `State`. `with_latest_from`'s
+  `IntermediateState` moved to `stream/with_latest_from/intermediate_state.rs`, as `combine_latest`'s did in S7c1.
+  Neither type was reachable in 0.8; both are in the CHANGELOG.
+- New tests, red first where the code was new: `SubscribeLatestContext` (8) and `with_latest_from`'s
+  `IntermediateState` (5) failed to resolve before the move. Over code that was already public, red was not seen:
+  `CombinedState::pairs` (1), three helpers in fluxion-test-utils -- `recv_timeout`, `assert_no_recv` and `unwrap_all`,
+  each on both outcomes (6) -- and its fixtures and builders, `tests/test_data_tests.rs` (6).
+- `test_clone` is `test_clone_keeps_value_and_timestamp`, its body unchanged.
+- The new `SubscribeLatestContext` and `IntermediateState` tests looped 300 times under tokio, smol and async-std with no
+  failure.
+- The baselines: shuck4rust 35 to 4 (tested-public-api 27, public-or-private 3, test-naming 1); grout4rust 62 to 57
+  (records-and-objects 3, record-home 2); stern4rust 189 to 186 (named-subject 2, ordered-impl-functions 1).
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

@@ -5,6 +5,7 @@
 
 use crate::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge;
 use crate::stream::types::CombinedState;
+use crate::stream::with_latest_from::intermediate_state::IntermediateState;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec;
@@ -19,37 +20,6 @@ use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
 use futures::{Stream, StreamExt};
-
-#[derive(Clone)]
-pub struct IntermediateState<T> {
-    values: Vec<Option<T>>,
-}
-
-impl<T: Clone> IntermediateState<T> {
-    pub fn new(size: usize) -> Self {
-        Self {
-            values: vec![None; size],
-        }
-    }
-
-    pub fn get_values(&self) -> Vec<T> {
-        self.values
-            .iter()
-            .filter_map(|v| v.as_ref())
-            .cloned()
-            .collect()
-    }
-
-    pub fn insert(&mut self, index: usize, value: T) {
-        if index < self.values.len() {
-            self.values[index] = Some(value);
-        }
-    }
-
-    pub fn is_complete(&self) -> bool {
-        self.values.iter().all(|v| v.is_some())
-    }
-}
 
 type PinnedStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>;
 

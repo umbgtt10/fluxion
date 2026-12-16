@@ -55,9 +55,9 @@ use async_channel::unbounded;
 use async_channel::Sender;
 use core::pin::Pin;
 
-pub(crate) struct SubjectState<T> {
-    pub(crate) closed: bool,
-    pub(crate) senders: Vec<Sender<StreamItem<T>>>,
+struct SubjectState<T> {
+    pub closed: bool,
+    pub senders: Vec<Sender<StreamItem<T>>>,
 }
 
 type SubjectBoxStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>;

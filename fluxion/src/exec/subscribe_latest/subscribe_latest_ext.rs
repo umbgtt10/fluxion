@@ -3,102 +3,18 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::exec::subscribe_latest::subscribe_latest_context::SubscribeLatestContext;
 use crate::runtime::fluxion_task::FluxionTask;
 use alloc::sync::Arc;
 use async_trait::async_trait;
 use core::fmt::Debug;
 use core::future::Future;
 use core::result::Result as CoreResult;
-use event_listener::Event;
 use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_core::fluxion_error::Result;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use futures::lock::Mutex as FutureMutex;
 use futures::{Stream, StreamExt};
-
-#[derive(Debug)]
-pub(crate) struct Context<T> {
-    pub(crate) state: FutureMutex<State<T>>,
-    pub(crate) processing_complete: Event,
-    pub(crate) task: FutureMutex<Option<FluxionTask>>,
-}
-
-#[derive(Debug)]
-pub(crate) struct State<T> {
-    pub(crate) item: Option<T>,
-    pub(crate) is_processing: bool,
-}
-
-impl<T> Context<T> {
-    pub async fn enqueue_and_try_start_processing(&self, value: T) -> bool {
-        let mut state = self.state.lock().await;
-        state.item = Some(value);
-
-        if state.is_processing {
-            false
-        } else {
-            state.is_processing = true;
-            true
-        }
-    }
-
-    pub async fn get_item(&self) -> Option<T>
-    where
-        T: Clone,
-    {
-        let mut state = self.state.lock().await;
-        state.item.take().map_or_else(
-            || {
-                error!("subscribe_latest: get_item called with no current item; marking idle");
-                state.is_processing = false;
-                None
-            },
-            |item| Some(item),
-        )
-    }
-
-    pub async fn finish_processing_and_check_for_next(&self) -> bool {
-        let mut state = self.state.lock().await;
-
-        if state.item.is_some() {
-            true
-        } else {
-            state.is_processing = false;
-            false
-        }
-    }
-
-    pub fn notify_task_complete(&self) {
-        self.processing_complete.notify(usize::MAX);
-    }
-
-    pub async fn wait_for_processing_complete(&self) {
-        loop {
-            {
-                let state = self.state.lock().await;
-                if !state.is_processing {
-                    return;
-                }
-            }
-            let listener = self.processing_complete.listen();
-            listener.await;
-        }
-    }
-}
-
-impl<T> Default for Context<T> {
-    fn default() -> Self {
-        Self {
-            state: FutureMutex::new(State {
-                item: None,
-                is_processing: false,
-            }),
-            processing_complete: Event::new(),
-            task: FutureMutex::new(None),
-        }
-    }
-}
 
 #[cfg_attr(
     any(
@@ -180,7 +96,7 @@ where
         E: MaybeSend + MaybeSync + 'static,
         T: Debug + Clone + MaybeSend + MaybeSync + 'static,
     {
-        let state = Arc::new(Context::default());
+        let state = Arc::new(SubscribeLatestContext::default());
         let cancellation_token = cancellation_token.unwrap_or_default();
         let state_for_wait = state.clone();
 
@@ -220,7 +136,7 @@ where
                         state_for_task.notify_task_complete();
                     });
 
-                    *state.task.lock().await = Some(task);
+                    state.set_task(task).await;
                 }
             }
         })

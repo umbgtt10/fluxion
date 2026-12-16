@@ -3,4 +3,5 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+pub mod subscribe_latest_context;
 pub mod subscribe_latest_ext;
