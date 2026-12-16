@@ -22,13 +22,13 @@ use futures::Stream;
 /// ```rust
 /// use fluxion_test_utils::helpers::{test_channel, unwrap_value};
 /// use fluxion_test_utils::sequenced::Sequenced;
-/// use fluxion_test_utils::test_data::person_alice;
+/// use fluxion_test_utils::test_data::TestData;
 /// use fluxion_test_utils::test_stream_ext::TestStreamExt;
 /// use futures::StreamExt;
 ///
 /// # async fn example() {
 /// let (tx, mut stream) = test_channel();
-/// tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+/// tx.unbounded_send(Sequenced::new(TestData::person_alice())).unwrap();
 ///
 /// // Instead of: let item = stream.next().await.unwrap().unwrap();
 /// // Prefer the async helper which waits safely for spawned tasks:
@@ -52,14 +52,14 @@ pub fn unwrap_value<T>(item: Option<StreamItem<T>>) -> T {
 ///
 /// ```rust
 /// use fluxion_test_utils::{helpers::test_channel, sequenced::Sequenced};
-/// use fluxion_test_utils::test_data::person_alice;
+/// use fluxion_test_utils::test_data::TestData;
 /// use futures::StreamExt;
 ///
 /// # async fn example() {
 /// let (tx, mut stream) = test_channel();
 ///
 /// // Send plain values
-/// tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+/// tx.unbounded_send(Sequenced::new(TestData::person_alice())).unwrap();
 ///
 /// // Receive StreamItem-wrapped values (prefer using `TestStreamExt::unwrap_next` in async tests)
 /// // Option -> StreamItem -> Value

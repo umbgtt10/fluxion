@@ -10,10 +10,7 @@ use anyhow::Result;
 use fluxion_rx::ordered_merge::ordered_merge::OrderedMergeExt;
 use fluxion_test_utils::helpers::{test_channel, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_dog, animal_spider, person_alice, person_bob, person_charlie, plant_rose,
-    plant_sunflower, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use tokio::spawn;
 
@@ -36,9 +33,9 @@ async fn test_ordered_merge_all_streams_close_simultaneously() -> Result<()> {
     let mut results = vec![person_rx, animal_rx, plant_rx].ordered_merge();
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    plant_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    plant_tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
 
     drop(person_tx);
     drop(animal_tx);
@@ -47,15 +44,15 @@ async fn test_ordered_merge_all_streams_close_simultaneously() -> Result<()> {
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        plant_rose()
+        TestData::plant_rose()
     );
 
     results.assert_ended(500).await;
@@ -94,57 +91,57 @@ async fn test_ordered_merge_interleaved_emissions() -> Result<()> {
     let mut results = vec![person_rx, animal_rx, plant_rx].ordered_merge();
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    plant_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    plant_tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        plant_rose()
+        TestData::plant_rose()
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_spider()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        animal_spider()
+        TestData::animal_spider()
     );
 
     // Act
-    plant_tx.unbounded_send(Sequenced::new(plant_sunflower()))?;
+    plant_tx.unbounded_send(Sequenced::new(TestData::plant_sunflower()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        plant_sunflower()
+        TestData::plant_sunflower()
     );
 
     Ok(())
@@ -160,8 +157,8 @@ async fn test_ordered_merge_large_volume() -> Result<()> {
 
     // Act
     for _ in 0..500 {
-        tx1.unbounded_send(Sequenced::new(person_alice()))?;
-        tx2.unbounded_send(Sequenced::new(animal_dog()))?;
+        tx1.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+        tx2.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     }
 
     // Assert
@@ -169,11 +166,11 @@ async fn test_ordered_merge_large_volume() -> Result<()> {
 
     for _ in 0..500 {
         let item = unwrap_value(Some(results.unwrap_next(100).await));
-        assert_eq!(*item.value(), person_alice());
+        assert_eq!(*item.value(), TestData::person_alice());
         count += 1;
 
         let item = unwrap_value(Some(results.unwrap_next(100).await));
-        assert_eq!(*item.value(), animal_dog());
+        assert_eq!(*item.value(), TestData::animal_dog());
         count += 1;
     }
 
@@ -197,22 +194,25 @@ async fn test_ordered_merge_maximum_concurrent_streams() -> Result<()> {
             let mut results = vec![rx1, rx2, rx3].ordered_merge();
 
             // Act
-            tx1.unbounded_send(Sequenced::new(person_alice())).unwrap();
-            tx2.unbounded_send(Sequenced::new(animal_dog())).unwrap();
-            tx3.unbounded_send(Sequenced::new(plant_rose())).unwrap();
+            tx1.unbounded_send(Sequenced::new(TestData::person_alice()))
+                .unwrap();
+            tx2.unbounded_send(Sequenced::new(TestData::animal_dog()))
+                .unwrap();
+            tx3.unbounded_send(Sequenced::new(TestData::plant_rose()))
+                .unwrap();
 
             // Assert
             assert_eq!(
                 *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-                person_alice()
+                TestData::person_alice()
             );
             assert_eq!(
                 *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-                animal_dog()
+                TestData::animal_dog()
             );
             assert_eq!(
                 *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-                plant_rose()
+                TestData::plant_rose()
             );
 
             let (tx4, rx4) = test_channel::<Sequenced<TestData>>();
@@ -221,22 +221,23 @@ async fn test_ordered_merge_maximum_concurrent_streams() -> Result<()> {
             let mut results2 = vec![rx4, rx5].ordered_merge();
 
             // Act
-            tx4.unbounded_send(Sequenced::new(person_bob())).unwrap();
-
-            // Assert
-            assert_eq!(
-                *unwrap_value(Some(results2.unwrap_next(100).await)).value(),
-                person_bob()
-            );
-
-            // Act
-            tx5.unbounded_send(Sequenced::new(person_charlie()))
+            tx4.unbounded_send(Sequenced::new(TestData::person_bob()))
                 .unwrap();
 
             // Assert
             assert_eq!(
                 *unwrap_value(Some(results2.unwrap_next(100).await)).value(),
-                person_charlie()
+                TestData::person_bob()
+            );
+
+            // Act
+            tx5.unbounded_send(Sequenced::new(TestData::person_charlie()))
+                .unwrap();
+
+            // Assert
+            assert_eq!(
+                *unwrap_value(Some(results2.unwrap_next(100).await)).value(),
+                TestData::person_charlie()
             );
         });
 
@@ -262,30 +263,30 @@ async fn test_ordered_merge_one_empty_stream() -> Result<()> {
 
     // Act
     drop(animal_tx);
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    plant_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    plant_tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        plant_rose()
+        TestData::plant_rose()
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     Ok(())
@@ -301,50 +302,50 @@ async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> Result<(
     let mut results = vec![person_rx, animal_rx, plant_rx].ordered_merge();
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    plant_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    plant_tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        plant_rose()
+        TestData::plant_rose()
     );
 
     drop(plant_tx);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_spider()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        animal_spider()
+        TestData::animal_spider()
     );
 
     // Act
@@ -364,30 +365,30 @@ async fn test_ordered_merge_single_stream() -> Result<()> {
     let mut ordered_stream = vec![rx].ordered_merge();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(ordered_stream.unwrap_next(100).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(ordered_stream.unwrap_next(100).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(ordered_stream.unwrap_next(100).await)).value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -402,23 +403,23 @@ async fn test_ordered_merge_stream_completes_early() -> Result<()> {
     let mut results = vec![person_rx, animal_rx].ordered_merge();
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     drop(person_tx);
-    animal_tx.unbounded_send(Sequenced::new(animal_spider()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
     assert_eq!(
         *unwrap_value(Some(results.unwrap_next(100).await)).value(),
-        animal_spider()
+        TestData::animal_spider()
     );
 
     drop(animal_tx);

@@ -17,7 +17,7 @@ use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use fluxion_rx::time::delay::delay_ext::DelayExt;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors};
-use fluxion_test_utils::test_data::{person_alice, person_bob, person_charlie, TestData};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::StreamExt;
 use std::time::Duration;
@@ -40,15 +40,18 @@ async fn test_combine_latest_then_debounce() -> Result<()> {
         .debounce(Duration::from_millis(500));
 
     // Act
-    tx1.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
-    tx2.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx1.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
+    tx2.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(200)).await;
-    tx1.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx1.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
@@ -65,8 +68,8 @@ async fn test_combine_latest_then_debounce() -> Result<()> {
     // Assert
     let item = processed.unwrap_next(100).await.unwrap();
     let values = item.value().values();
-    assert_eq!(values[0], person_charlie());
-    assert_eq!(values[1], person_bob());
+    assert_eq!(values[0], TestData::person_charlie());
+    assert_eq!(values[1], TestData::person_bob());
 
     Ok(())
 }
@@ -84,8 +87,8 @@ async fn test_debounce_before_map_ordered() -> Result<()> {
             .debounce(Duration::from_millis(500))
             .map_ordered(|item: TokioTimestamped<_>| {
                 // Transform Alice to Bob
-                let transformed = if *item.value() == person_alice() {
-                    person_bob()
+                let transformed = if *item.value() == TestData::person_alice() {
+                    TestData::person_bob()
                 } else {
                     item.value().clone()
                 };
@@ -93,14 +96,17 @@ async fn test_debounce_before_map_ordered() -> Result<()> {
             });
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(200)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
@@ -117,7 +123,7 @@ async fn test_debounce_before_map_ordered() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -132,25 +138,30 @@ async fn test_debounce_chaining_with_filter_ordered() -> Result<()> {
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
 
     let mut processed = stream
-        .filter_ordered(|data: &_| *data == person_alice() || *data == person_charlie())
+        .filter_ordered(|data: &_| {
+            *data == TestData::person_alice() || *data == TestData::person_charlie()
+        })
         .debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(100)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(100)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
@@ -167,18 +178,18 @@ async fn test_debounce_chaining_with_filter_ordered() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(200)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
@@ -189,11 +200,11 @@ async fn test_debounce_chaining_with_filter_ordered() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
@@ -204,7 +215,7 @@ async fn test_debounce_chaining_with_filter_ordered() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -220,8 +231,8 @@ async fn test_debounce_chaining_with_map_ordered() -> Result<()> {
 
     let mut processed = stream
         .map_ordered(|item: TokioTimestamped<_>| {
-            let transformed = if *item.value() == person_alice() {
-                person_bob()
+            let transformed = if *item.value() == TestData::person_alice() {
+                TestData::person_bob()
             } else {
                 item.value().clone()
             };
@@ -230,14 +241,17 @@ async fn test_debounce_chaining_with_map_ordered() -> Result<()> {
         .debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(200)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
@@ -254,11 +268,11 @@ async fn test_debounce_chaining_with_map_ordered() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
@@ -269,7 +283,7 @@ async fn test_debounce_chaining_with_map_ordered() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     Ok(())
@@ -285,7 +299,7 @@ async fn test_debounce_emits_after_quiet_period() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     debounced.assert_no_element_emitted(0).await;
@@ -308,7 +322,7 @@ async fn test_debounce_emits_after_quiet_period() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -324,7 +338,7 @@ async fn test_debounce_emits_pending_on_stream_end() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
     advance(Duration::from_millis(200)).await;
 
     // Assert
@@ -336,7 +350,7 @@ async fn test_debounce_emits_pending_on_stream_end() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -353,12 +367,12 @@ async fn test_debounce_error_discards_pending() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_alice(),
+        TestData::person_alice(),
         timer.now(),
     )))?;
     advance(Duration::from_millis(200)).await;
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_bob(),
+        TestData::person_bob(),
         timer.now(),
     )))?;
     advance(Duration::from_millis(200)).await;
@@ -390,7 +404,7 @@ async fn test_debounce_errors_pass_through() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_alice(),
+        TestData::person_alice(),
         timer.now(),
     )))?;
 
@@ -420,7 +434,7 @@ async fn test_debounce_errors_pass_through() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_bob(),
+        TestData::person_bob(),
         timer.now(),
     )))?;
 
@@ -439,7 +453,7 @@ async fn test_debounce_errors_pass_through() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     Ok(())
@@ -455,11 +469,14 @@ async fn test_debounce_multiple_resets() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
     advance(Duration::from_millis(100)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
     advance(Duration::from_millis(100)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
     advance(Duration::from_millis(100)).await;
 
     // Assert
@@ -471,7 +488,7 @@ async fn test_debounce_multiple_resets() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -487,14 +504,14 @@ async fn test_debounce_pending_then_new_value_resets() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     debounced.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(300)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
 
     // Assert
     debounced.assert_no_element_emitted(0).await;
@@ -511,7 +528,7 @@ async fn test_debounce_pending_then_new_value_resets() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     Ok(())
@@ -527,7 +544,7 @@ async fn test_debounce_pending_with_stream_end() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     debounced.assert_no_element_emitted(0).await;
@@ -538,7 +555,7 @@ async fn test_debounce_pending_with_stream_end() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     assert!(debounced.next().await.is_none());
@@ -561,7 +578,7 @@ async fn test_debounce_pending_without_timer() -> Result<()> {
     debounced.assert_no_element_emitted(0).await;
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     debounced.assert_no_element_emitted(0).await;
@@ -572,7 +589,7 @@ async fn test_debounce_pending_without_timer() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -588,14 +605,14 @@ async fn test_debounce_resets_on_new_value() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
     advance(Duration::from_millis(300)).await;
 
     // Assert
     debounced.assert_no_element_emitted(0).await;
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
 
     // Assert
     debounced.assert_no_element_emitted(0).await;
@@ -612,7 +629,7 @@ async fn test_debounce_resets_on_new_value() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     Ok(())
@@ -628,7 +645,7 @@ async fn test_debounce_returns_pending_while_waiting() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     debounced.assert_no_element_emitted(0).await;
@@ -639,7 +656,7 @@ async fn test_debounce_returns_pending_while_waiting() -> Result<()> {
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -655,13 +672,13 @@ async fn test_debounce_stream_ends_without_pending() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
     advance(Duration::from_millis(500)).await;
 
     // Assert
     assert_eq!(
         *debounced.next().await.unwrap().unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
@@ -685,14 +702,14 @@ async fn test_debounce_then_delay() -> Result<()> {
         .delay(Duration::from_millis(200));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(100)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
@@ -715,7 +732,7 @@ async fn test_debounce_then_delay() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     Ok(())
@@ -731,22 +748,25 @@ async fn test_debounce_zero_duration() -> Result<()> {
     let mut debounced = stream.debounce(Duration::from_millis(0));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     assert_eq!(
         *debounced.unwrap_next(100).await.unwrap().value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -764,14 +784,14 @@ async fn test_delay_then_debounce() -> Result<()> {
         .debounce(Duration::from_millis(300));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     processed.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(100)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
     advance(Duration::from_millis(200)).await;
 
     // Assert
@@ -789,7 +809,7 @@ async fn test_delay_then_debounce() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -809,7 +829,7 @@ async fn test_take_latest_when_debounce_error_propagation() -> Result<()> {
 
     // Act
     tx_source.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_alice(),
+        TestData::person_alice(),
         timer.now(),
     )))?;
     let error = FluxionError::stream_error("trigger error");
@@ -823,7 +843,7 @@ async fn test_take_latest_when_debounce_error_propagation() -> Result<()> {
 
     // Act
     tx_trigger.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_bob(),
+        TestData::person_bob(),
         timer.now(),
     )))?;
 
@@ -836,7 +856,7 @@ async fn test_take_latest_when_debounce_error_propagation() -> Result<()> {
     // Assert
     assert_eq!(
         *processed.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())

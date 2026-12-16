@@ -14,9 +14,7 @@ use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_dog, person_alice, person_bob, person_charlie, plant_rose, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[tokio::test]
@@ -42,8 +40,8 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
         .distinct_until_changed();
 
     // Act
-    stream1_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    stream2_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    stream1_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    stream2_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -52,7 +50,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     );
 
     // Act
-    stream1_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    stream1_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -61,7 +59,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     );
 
     // Act
-    stream2_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    stream2_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -70,7 +68,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     );
 
     // Act
-    stream1_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    stream1_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -79,8 +77,8 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     );
 
     // Act
-    stream1_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    stream1_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    stream1_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    stream1_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -101,32 +99,32 @@ async fn test_distinct_until_changed_alternating() -> Result<()> {
     let mut distinct = stream.distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -192,51 +190,51 @@ async fn test_distinct_until_changed_basic() -> Result<()> {
     let mut distinct = stream.distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     distinct.assert_no_element_emitted(100).await;
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     distinct.assert_no_element_emitted(100).await;
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
 
     Ok(())
@@ -289,42 +287,42 @@ async fn test_distinct_until_changed_different_types() -> Result<()> {
     let mut distinct = stream.distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     distinct.assert_no_element_emitted(100).await;
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     distinct.assert_no_element_emitted(100).await;
 
     // Act
-    tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        plant_rose()
+        TestData::plant_rose()
     );
 
     Ok(())
@@ -364,31 +362,31 @@ async fn test_distinct_until_changed_error_at_start() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_alice()
+        StreamItem::Value(v) if *v.value() == TestData::person_alice()
     ));
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         3,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_bob()
+        StreamItem::Value(v) if *v.value() == TestData::person_bob()
     ));
 
     // Act
@@ -408,18 +406,18 @@ async fn test_distinct_until_changed_error_between_duplicates() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_alice()
+        StreamItem::Value(v) if *v.value() == TestData::person_alice()
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
 
@@ -432,21 +430,21 @@ async fn test_distinct_until_changed_error_between_duplicates() -> Result<()> {
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         3,
     )))?;
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         4,
     )))?;
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         5,
     )))?;
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_bob()
+        StreamItem::Value(v) if *v.value() == TestData::person_bob()
     ));
 
     drop(tx);
@@ -495,11 +493,11 @@ async fn test_distinct_until_changed_fresh_timestamps() -> Result<()> {
     let mut distinct = stream.distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     let first = distinct.unwrap_next(500).await.unwrap();
     let ts1 = first.timestamp();
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     let second = distinct.unwrap_next(500).await.unwrap();
     let ts2 = second.timestamp();
 
@@ -519,20 +517,20 @@ async fn test_distinct_until_changed_many_duplicates() -> Result<()> {
     let mut distinct = stream.distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     for _ in 0..100 {
-        tx.unbounded_send(Sequenced::new(person_alice()))?;
+        tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     }
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     distinct.assert_no_element_emitted(100).await;
 
@@ -547,14 +545,14 @@ async fn test_distinct_until_changed_multiple_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_alice()
+        StreamItem::Value(v) if *v.value() == TestData::person_alice()
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
@@ -570,7 +568,7 @@ async fn test_distinct_until_changed_multiple_errors() -> Result<()> {
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
 
@@ -581,12 +579,12 @@ async fn test_distinct_until_changed_multiple_errors() -> Result<()> {
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         3,
     )))?;
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_bob()
+        StreamItem::Value(v) if *v.value() == TestData::person_bob()
     ));
 
     drop(tx);
@@ -662,23 +660,23 @@ async fn test_distinct_until_changed_preserves_state_after_error() -> Result<()>
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_alice()
+        StreamItem::Value(v) if *v.value() == TestData::person_alice()
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         2,
     )))?;
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_bob()
+        StreamItem::Value(v) if *v.value() == TestData::person_bob()
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
@@ -688,17 +686,17 @@ async fn test_distinct_until_changed_preserves_state_after_error() -> Result<()>
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         3,
     )))?;
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         4,
     )))?;
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_alice()
+        StreamItem::Value(v) if *v.value() == TestData::person_alice()
     ));
 
     drop(tx);
@@ -715,14 +713,14 @@ async fn test_distinct_until_changed_propagates_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_alice()
+        StreamItem::Value(v) if *v.value() == TestData::person_alice()
     ));
 
     // Act
@@ -736,18 +734,18 @@ async fn test_distinct_until_changed_propagates_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         3,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(v) if *v.value() == person_bob()
+        StreamItem::Value(v) if *v.value() == TestData::person_bob()
     ));
 
     // Act
@@ -766,12 +764,12 @@ async fn test_distinct_until_changed_single_value() -> Result<()> {
     let mut distinct = stream.distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         distinct.unwrap_next(500).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
 
     drop(tx);
@@ -788,33 +786,33 @@ async fn test_distinct_until_changed_with_combine_with_previous_composition() ->
     let mut result = stream.combine_with_previous().distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(val) if *val.current().value() == person_alice() && val.previous().is_none()
+        StreamItem::Value(val) if *val.current().value() == TestData::person_alice() && val.previous().is_none()
     ));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_alice())
     ));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_bob())
     ));
 
     drop(tx);
@@ -825,8 +823,6 @@ async fn test_distinct_until_changed_with_combine_with_previous_composition() ->
 #[tokio::test]
 async fn test_distinct_until_changed_with_filter_ordered() -> Result<()> {
     // Arrange
-    use fluxion_test_utils::test_data::{animal_dog, person_dave};
-
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut composed = stream
         .distinct_until_changed()
@@ -836,38 +832,38 @@ async fn test_distinct_until_changed_with_filter_ordered() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // age=25, emitted by distinct, filtered by filter_ordered
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // Filtered by distinct
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // age=30, emitted by both
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // age=25, emitted by distinct, filtered by filter_ordered
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // Filtered by distinct
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // age=30, emitted by both
 
     // Assert
     assert_eq!(
         composed.unwrap_next(500).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // Filtered by distinct
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // Filtered by distinct
     composed.assert_no_element_emitted(100).await;
 
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // age=35, emitted by both
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // age=35, emitted by both
 
     // Assert
     assert_eq!(
         composed.unwrap_next(500).await.unwrap().into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?; // age=28, emitted by distinct, filtered by filter_ordered
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?; // age=28, emitted by distinct, filtered by filter_ordered
     composed.assert_no_element_emitted(100).await;
 
-    tx.unbounded_send(Sequenced::new(animal_dog()))?; // Emitted by both (not a Person)
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?; // Emitted by both (not a Person)
 
     // Assert
     assert_eq!(
         composed.unwrap_next(500).await.unwrap().into_inner(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     Ok(())
@@ -889,7 +885,7 @@ async fn test_distinct_until_changed_with_map_composition() -> Result<()> {
         .distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -898,8 +894,8 @@ async fn test_distinct_until_changed_with_map_composition() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -908,9 +904,9 @@ async fn test_distinct_until_changed_with_map_composition() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -933,32 +929,32 @@ async fn test_filter_ordered_distinct_until_changed() -> Result<()> {
         .distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(100).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(100).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(100).await)).value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     drop(tx);

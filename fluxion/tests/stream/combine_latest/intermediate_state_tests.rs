@@ -5,24 +5,24 @@
 
 use fluxion_rx::stream::combine_latest::intermediate_state::IntermediateState;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{person_alice, person_bob, person_charlie, TestData};
+use fluxion_test_utils::test_data::TestData;
 
 #[test]
 fn insert_after_completion_replaces_the_streams_value() {
     // Arrange
     let mut state = IntermediateState::new(2);
-    state.insert(0, Sequenced::with_timestamp(person_alice(), 1));
-    state.insert(1, Sequenced::with_timestamp(person_bob(), 2));
+    state.insert(0, Sequenced::with_timestamp(TestData::person_alice(), 1));
+    state.insert(1, Sequenced::with_timestamp(TestData::person_bob(), 2));
 
     // Act
-    state.insert(0, Sequenced::with_timestamp(person_charlie(), 3));
+    state.insert(0, Sequenced::with_timestamp(TestData::person_charlie(), 3));
 
     // Assert
     assert_eq!(
         state.get_ordered_values(),
         &vec![
-            Sequenced::with_timestamp(person_charlie(), 3),
-            Sequenced::with_timestamp(person_bob(), 2),
+            Sequenced::with_timestamp(TestData::person_charlie(), 3),
+            Sequenced::with_timestamp(TestData::person_bob(), 2),
         ]
     );
     assert_eq!(state.last_timestamp(), Some(3));
@@ -34,16 +34,16 @@ fn insert_into_every_stream_completes_in_stream_order() {
     let mut state = IntermediateState::new(2);
 
     // Act
-    state.insert(1, Sequenced::with_timestamp(person_bob(), 2));
-    state.insert(0, Sequenced::with_timestamp(person_alice(), 1));
+    state.insert(1, Sequenced::with_timestamp(TestData::person_bob(), 2));
+    state.insert(0, Sequenced::with_timestamp(TestData::person_alice(), 1));
 
     // Assert
     assert!(state.is_complete());
     assert_eq!(
         state.get_ordered_values(),
         &vec![
-            Sequenced::with_timestamp(person_alice(), 1),
-            Sequenced::with_timestamp(person_bob(), 2),
+            Sequenced::with_timestamp(TestData::person_alice(), 1),
+            Sequenced::with_timestamp(TestData::person_bob(), 2),
         ]
     );
     assert_eq!(state.last_timestamp(), Some(1));
@@ -55,7 +55,7 @@ fn insert_into_one_of_two_streams_stays_incomplete() {
     let mut state = IntermediateState::new(2);
 
     // Act
-    state.insert(0, Sequenced::with_timestamp(person_alice(), 1));
+    state.insert(0, Sequenced::with_timestamp(TestData::person_alice(), 1));
 
     // Assert
     assert!(!state.is_complete());

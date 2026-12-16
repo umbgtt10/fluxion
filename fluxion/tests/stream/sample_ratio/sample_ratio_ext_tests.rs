@@ -12,10 +12,7 @@ use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_bird, animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie,
-    person_dave, person_diane, plant_fern, plant_rose, plant_sunflower, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[tokio::test]
@@ -25,21 +22,21 @@ async fn test_chained_sample_ratios() -> Result<()> {
     let mut result = stream.sample_ratio(1.0, 42).sample_ratio(1.0, 99);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     Ok(())
@@ -52,12 +49,12 @@ async fn test_chained_sample_ratios_with_errors() -> Result<()> {
     let mut result = stream.sample_ratio(1.0, 42).sample_ratio(1.0, 99);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
@@ -70,12 +67,12 @@ async fn test_chained_sample_ratios_with_errors() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     Ok(())
@@ -88,8 +85,8 @@ async fn test_chained_sample_ratios_zero_in_chain() -> Result<()> {
     let mut result = stream.sample_ratio(1.0, 42).sample_ratio(0.0, 99);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     result.assert_no_element_emitted(500).await;
@@ -115,7 +112,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
 
@@ -126,7 +123,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -144,7 +141,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
@@ -164,22 +161,22 @@ async fn test_sample_ratio_after_filter_ordered() -> Result<()> {
         .sample_ratio(1.0, 42);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     Ok(())
@@ -194,12 +191,12 @@ async fn test_sample_ratio_after_filter_ordered_with_errors() -> Result<()> {
         .sample_ratio(1.0, 42);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
@@ -212,12 +209,12 @@ async fn test_sample_ratio_after_filter_ordered_with_errors() -> Result<()> {
     ),);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     Ok(())
@@ -240,7 +237,7 @@ async fn test_sample_ratio_after_map_ordered() -> Result<()> {
         .sample_ratio(1.0, 42);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
@@ -260,22 +257,22 @@ async fn test_sample_ratio_before_filter_ordered() -> Result<()> {
         .filter_ordered(|item| matches!(item, TestData::Person(_)));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     Ok(())
@@ -290,12 +287,12 @@ async fn test_sample_ratio_before_filter_ordered_with_errors() -> Result<()> {
         .filter_ordered(|item| matches!(item, TestData::Person(_)));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
@@ -327,7 +324,7 @@ async fn test_sample_ratio_before_map_ordered() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
@@ -347,14 +344,14 @@ async fn test_sample_ratio_boundary_values() -> Result<()> {
     let mut result2 = stream2.sample_ratio(1.0, 42);
 
     // Act
-    tx1.unbounded_send(Sequenced::new(person_alice()))?;
-    tx2.unbounded_send(Sequenced::new(person_alice()))?;
+    tx1.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx2.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result1.assert_no_element_emitted(500).await;
     assert_eq!(
         *unwrap_value(Some(result2.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -378,8 +375,8 @@ async fn test_sample_ratio_complex_pipeline() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
@@ -394,18 +391,18 @@ async fn test_sample_ratio_complex_pipeline() -> Result<()> {
 async fn test_sample_ratio_deterministic_with_same_seed() -> Result<()> {
     // Arrange
     let items = vec![
-        person_alice(),
-        person_bob(),
-        person_charlie(),
-        person_dave(),
-        person_diane(),
-        animal_dog(),
-        animal_cat(),
-        animal_bird(),
-        animal_spider(),
-        plant_rose(),
-        plant_fern(),
-        plant_sunflower(),
+        TestData::person_alice(),
+        TestData::person_bob(),
+        TestData::person_charlie(),
+        TestData::person_dave(),
+        TestData::person_diane(),
+        TestData::animal_dog(),
+        TestData::animal_cat(),
+        TestData::animal_bird(),
+        TestData::animal_spider(),
+        TestData::plant_rose(),
+        TestData::plant_fern(),
+        TestData::plant_sunflower(),
     ];
     let ratio = 0.5;
     let seed = 12345;
@@ -444,18 +441,18 @@ async fn test_sample_ratio_deterministic_with_same_seed() -> Result<()> {
 async fn test_sample_ratio_different_seeds_produce_different_results() -> Result<()> {
     // Arrange
     let items = vec![
-        person_alice(),
-        person_bob(),
-        person_charlie(),
-        person_dave(),
-        person_diane(),
-        animal_dog(),
-        animal_cat(),
-        animal_bird(),
-        animal_spider(),
-        plant_rose(),
-        plant_fern(),
-        plant_sunflower(),
+        TestData::person_alice(),
+        TestData::person_bob(),
+        TestData::person_charlie(),
+        TestData::person_dave(),
+        TestData::person_diane(),
+        TestData::animal_dog(),
+        TestData::animal_cat(),
+        TestData::animal_bird(),
+        TestData::animal_spider(),
+        TestData::plant_rose(),
+        TestData::plant_fern(),
+        TestData::plant_sunflower(),
     ];
     let ratio = 0.5;
 
@@ -563,12 +560,12 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
     let mut result = stream.sample_ratio(1.0, 42);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
@@ -578,12 +575,12 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
     assert!(result.unwrap_next(500).await.is_error());
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     // Act
@@ -593,12 +590,14 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
     assert!(result.unwrap_next(500).await.is_error());
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    tx.unbounded_send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_charlie()
+        &TestData::person_charlie()
     );
 
     Ok(())
@@ -608,15 +607,15 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
 async fn test_sample_ratio_maintains_determinism_in_composition() -> Result<()> {
     // Arrange
     let items = vec![
-        person_alice(),
-        person_bob(),
-        person_charlie(),
-        person_dave(),
-        person_diane(),
-        animal_dog(),
-        animal_cat(),
-        animal_bird(),
-        plant_rose(),
+        TestData::person_alice(),
+        TestData::person_bob(),
+        TestData::person_charlie(),
+        TestData::person_dave(),
+        TestData::person_diane(),
+        TestData::animal_dog(),
+        TestData::animal_cat(),
+        TestData::animal_bird(),
+        TestData::plant_rose(),
     ];
 
     let (tx1, stream1) = test_channel();
@@ -690,30 +689,30 @@ async fn test_sample_ratio_one_emits_all() -> Result<()> {
     let mut result = stream.sample_ratio(1.0, 42);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &plant_rose()
+        &TestData::plant_rose()
     );
 
     Ok(())
@@ -746,12 +745,12 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> Result<()> 
     let mut result = stream.sample_ratio(1.0, 42);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
@@ -764,12 +763,12 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> Result<()> 
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     Ok(())
@@ -782,7 +781,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_zero() -> Result<()>
     let mut result = stream.sample_ratio(0.0, 42);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
 
     // Assert
@@ -792,7 +791,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_zero() -> Result<()>
     ),);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "another error",
     )))?;
@@ -813,22 +812,22 @@ async fn test_sample_ratio_preserves_item_order() -> Result<()> {
     let mut result = stream.sample_ratio(1.0, 42);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -866,7 +865,7 @@ async fn test_sample_ratio_with_map_ordered_and_errors() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -893,9 +892,9 @@ async fn test_sample_ratio_zero_emits_nothing() -> Result<()> {
     let mut result = stream.sample_ratio(0.0, 42);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     result.assert_no_element_emitted(500).await;
@@ -912,8 +911,8 @@ async fn test_sample_ratio_zero_still_passes_errors_in_composition() -> Result<(
         .filter_ordered(|_: &TestData| true);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
 
     // Assert

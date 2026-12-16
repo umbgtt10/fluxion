@@ -18,10 +18,7 @@ use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::plant::Plant;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_bird, animal_dog, animal_spider, person, person_alice, person_bob, person_charlie,
-    person_dave, person_diane, plant_fern, plant_oak, plant_rose, plant_sunflower, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::{select, FutureExt, StreamExt};
 use std::time::Duration;
@@ -146,7 +143,10 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
         // Apply bonuses first so state is updated before plants are processed
         .merge_with(bonuses.subscribe().unwrap(), |bonus, state| {
             *state = bonus;
-            TestData::Plant(Plant::new("BonusMarker".to_string(), *state))
+            TestData::Plant(Plant {
+                species: "BonusMarker".to_string(),
+                height: *state,
+            })
         })
         .merge_with(plants.subscribe().unwrap(), |plant, bonus| match plant {
             TestData::Plant(mut p) => {
@@ -164,7 +164,7 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
     // Use explicit timestamps to enforce merge order: bonus first, then plant
     bonuses.send(StreamItem::Value(Sequenced::with_timestamp(10, 1)))?;
     plants.send(StreamItem::Value(Sequenced::with_timestamp(
-        plant_rose(),
+        TestData::plant_rose(),
         2,
     )))?;
 
@@ -177,7 +177,7 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
     // Act
     bonuses.send(StreamItem::Value(Sequenced::with_timestamp(5, 3)))?;
     plants.send(StreamItem::Value(Sequenced::with_timestamp(
-        plant_sunflower(),
+        TestData::plant_sunflower(),
         4,
     )))?;
 
@@ -217,27 +217,30 @@ async fn test_merge_with_chaining_map_ordered() -> Result<()> {
         }
     });
 
-    let mut result = MergedStream::seed::<Sequenced<Person>>(Person::new("State".to_string(), 0))
-        .merge_with(mapped_stream1, |item: TestData, state: &mut Person| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        })
-        .merge_with(mapped_stream2, |item: TestData, state: &mut Person| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut result = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "State".to_string(),
+        age: 0,
+    })
+    .merge_with(mapped_stream1, |item: TestData, state: &mut Person| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    })
+    .merge_with(mapped_stream2, |item: TestData, state: &mut Person| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
-    tx1.unbounded_send(Sequenced::new(person_alice()))?;
+    tx1.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(result.unwrap_next(500).await.into_inner().age, 2);
 
-    tx2.unbounded_send(Sequenced::new(person_bob()))?;
+    tx2.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     assert_eq!(result.unwrap_next(500).await.into_inner().age, 5);
 
     Ok(())
@@ -277,30 +280,33 @@ async fn test_merge_with_chaining_multiple_operators_map_ordered() -> Result<()>
             }
         });
 
-    let mut result = MergedStream::seed::<Sequenced<Person>>(Person::new("State".to_string(), 0))
-        .merge_with(processed_stream, |item: TestData, state: &mut Person| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut result = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "State".to_string(),
+        age: 0,
+    })
+    .merge_with(processed_stream, |item: TestData, state: &mut Person| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(result.unwrap_next(500).await.into_inner().age, 15);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(result.unwrap_next(500).await.into_inner().age, 32);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(result.unwrap_next(500).await.into_inner().age, 46);
@@ -315,28 +321,31 @@ async fn test_merge_with_clone_closure() -> Result<()> {
     let (tx2, stream2) = test_channel::<Sequenced<TestData>>();
 
     let multiplier = 2;
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream1, move |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age * multiplier;
-            }
-            state.clone()
-        })
-        .merge_with(stream2, move |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age * multiplier;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream1, move |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age * multiplier;
+        }
+        state.clone()
+    })
+    .merge_with(stream2, move |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age * multiplier;
+        }
+        state.clone()
+    });
 
     // Act
-    tx1.unbounded_send(Sequenced::new(person_alice()))?;
+    tx1.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(merged.unwrap_next(100).await.into_inner().age, 50);
 
     // Act
-    tx2.unbounded_send(Sequenced::new(person_bob()))?;
+    tx2.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(merged.unwrap_next(100).await.into_inner().age, 110);
@@ -349,13 +358,16 @@ async fn test_merge_with_empty_stream_with_only_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
@@ -384,20 +396,22 @@ async fn test_merge_with_empty_streams() -> Result<()> {
     drop(tx2);
 
     // Act
-    let mut result_stream =
-        MergedStream::seed::<Sequenced<Person>>(Person::new("Initial".to_string(), 0))
-            .merge_with(empty_stream1, |item: TestData, state: &mut Person| {
-                if let TestData::Person(p) = item {
-                    state.age += p.age;
-                }
-                state.clone()
-            })
-            .merge_with(empty_stream2, |item: TestData, state: &mut Person| {
-                if let TestData::Person(p) = item {
-                    state.age += p.age;
-                }
-                state.clone()
-            });
+    let mut result_stream = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Initial".to_string(),
+        age: 0,
+    })
+    .merge_with(empty_stream1, |item: TestData, state: &mut Person| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    })
+    .merge_with(empty_stream2, |item: TestData, state: &mut Person| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Assert
     result_stream.assert_ended(500).await;
@@ -410,13 +424,16 @@ async fn test_merge_with_error_at_start_filtered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Early error")))?;
@@ -426,7 +443,7 @@ async fn test_merge_with_error_at_start_filtered() -> Result<()> {
         matches!(merged.next().await.unwrap(), StreamItem::Error(ref e) if e.to_string() == "Stream processing error: Early error")
     );
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
     drop(tx);
 
@@ -438,16 +455,19 @@ async fn test_merge_with_error_before_stream_ends() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
@@ -469,22 +489,25 @@ async fn test_merge_with_errors_interleaved_with_values() -> Result<()> {
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream1, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        })
-        .merge_with(stream2, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age * 2;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream1, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    })
+    .merge_with(stream2, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age * 2;
+        }
+        state.clone()
+    });
 
     // Act
-    tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx1.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
@@ -496,7 +519,7 @@ async fn test_merge_with_errors_interleaved_with_values() -> Result<()> {
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
-    tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx1.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 55);
@@ -507,7 +530,7 @@ async fn test_merge_with_errors_interleaved_with_values() -> Result<()> {
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
-    tx2.unbounded_send(StreamItem::Value(Sequenced::new(person_diane())))?;
+    tx2.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_diane())))?;
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 135);
     drop(tx1);
     drop(tx2);
@@ -534,14 +557,17 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
         });
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     let state = result.unwrap_next(100).await;
     assert_eq!(
         state.clone().into_inner(),
         Repository {
-            last_animal: Some(Animal::new("Dog".to_string(), 4)),
+            last_animal: Some(Animal {
+                species: "Dog".to_string(),
+                legs: 4
+            }),
             last_person: None,
             last_plant: None,
             animal_species: Some("Dog".to_string()),
@@ -554,14 +580,17 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_bird()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_bird()))?;
 
     // Assert
     let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
+            last_animal: Some(Animal {
+                species: "Bird".to_string(),
+                legs: 2
+            }),
             last_person: None,
             last_plant: None,
             animal_species: Some("Bird".to_string()),
@@ -574,15 +603,21 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: Some(Person::new("Alice".to_string(), 25)),
+            last_animal: Some(Animal {
+                species: "Bird".to_string(),
+                legs: 2
+            }),
+            last_person: Some(Person {
+                name: "Alice".to_string(),
+                age: 25
+            }),
             last_plant: None,
             animal_species: Some("Bird".to_string()),
             animal_legs: Some(2),
@@ -595,7 +630,7 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
 
     // Act
     person_tx
-        .unbounded_send(Sequenced::new(person_bob()))
+        .unbounded_send(Sequenced::new(TestData::person_bob()))
         .unwrap();
 
     // Assert
@@ -603,8 +638,14 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     assert_eq!(
         state.into_inner(),
         Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: Some(Person::new("Bob".to_string(), 30)),
+            last_animal: Some(Animal {
+                species: "Bird".to_string(),
+                legs: 2
+            }),
+            last_person: Some(Person {
+                name: "Bob".to_string(),
+                age: 30
+            }),
             last_plant: None,
             animal_species: Some("Bird".to_string()),
             animal_legs: Some(2),
@@ -616,16 +657,25 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     );
 
     // Act
-    plant_tx.unbounded_send(Sequenced::new(plant_fern()))?;
+    plant_tx.unbounded_send(Sequenced::new(TestData::plant_fern()))?;
 
     // Assert
     let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: Some(Person::new("Bob".to_string(), 30)),
-            last_plant: Some(Plant::new("Fern".to_string(), 150)),
+            last_animal: Some(Animal {
+                species: "Bird".to_string(),
+                legs: 2
+            }),
+            last_person: Some(Person {
+                name: "Bob".to_string(),
+                age: 30
+            }),
+            last_plant: Some(Plant {
+                species: "Fern".to_string(),
+                height: 150
+            }),
             animal_species: Some("Bird".to_string()),
             animal_legs: Some(2),
             person_name: Some("Bob".to_string()),
@@ -636,16 +686,25 @@ async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     );
 
     // Act
-    plant_tx.unbounded_send(Sequenced::new(plant_oak()))?;
+    plant_tx.unbounded_send(Sequenced::new(TestData::plant_oak()))?;
 
     // Assert
     let state = result.unwrap_next(100).await;
     assert_eq!(
         state.into_inner(),
         Repository {
-            last_animal: Some(Animal::new("Bird".to_string(), 2)),
-            last_person: Some(Person::new("Bob".to_string(), 30)),
-            last_plant: Some(Plant::new("Oak".to_string(), 1000)),
+            last_animal: Some(Animal {
+                species: "Bird".to_string(),
+                legs: 2
+            }),
+            last_person: Some(Person {
+                name: "Bob".to_string(),
+                age: 30
+            }),
+            last_plant: Some(Plant {
+                species: "Oak".to_string(),
+                height: 1000
+            }),
             animal_species: Some("Bird".to_string()),
             animal_legs: Some(2),
             person_name: Some("Bob".to_string()),
@@ -663,13 +722,16 @@ async fn test_merge_with_into_fluxion_stream_empty() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
-    let merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     let mut fluxion_stream = merged.into_stream();
 
@@ -687,17 +749,20 @@ async fn test_merge_with_into_fluxion_stream_error_handling() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        })
-        .into_stream();
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    })
+    .into_stream();
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
@@ -709,7 +774,7 @@ async fn test_merge_with_into_fluxion_stream_error_handling() -> Result<()> {
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 55);
@@ -726,24 +791,27 @@ async fn test_merge_with_into_fluxion_stream_standalone() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
-    let merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     let mut fluxion_stream = merged.into_stream();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(fluxion_stream.unwrap_next(100).await.into_inner().age, 25);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(fluxion_stream.unwrap_next(100).await.into_inner().age, 55);
@@ -757,32 +825,35 @@ async fn test_merge_with_large_streams_emits() -> Result<()> {
     let (tx1, large_stream1) = test_channel::<Sequenced<TestData>>();
     let (tx2, large_stream2) = test_channel::<Sequenced<TestData>>();
 
-    let mut result = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(large_stream1, |item: TestData, state: &mut Person| {
-            let num = match item {
-                TestData::Person(p) => p.age,
-                TestData::Animal(a) => a.legs,
-                TestData::Plant(pl) => pl.height,
-            };
-            state.age += num;
-            state.clone()
-        })
-        .merge_with(large_stream2, |item: TestData, state: &mut Person| {
-            let num = match item {
-                TestData::Person(p) => p.age,
-                TestData::Animal(a) => a.legs,
-                TestData::Plant(pl) => pl.height,
-            };
-            state.age += num;
-            state.clone()
-        });
+    let mut result = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(large_stream1, |item: TestData, state: &mut Person| {
+        let num = match item {
+            TestData::Person(p) => p.age,
+            TestData::Animal(a) => a.legs,
+            TestData::Plant(pl) => pl.height,
+        };
+        state.age += num;
+        state.clone()
+    })
+    .merge_with(large_stream2, |item: TestData, state: &mut Person| {
+        let num = match item {
+            TestData::Person(p) => p.age,
+            TestData::Animal(a) => a.legs,
+            TestData::Plant(pl) => pl.height,
+        };
+        state.age += num;
+        state.clone()
+    });
 
     // Act
     for i in 0..10000 {
-        tx1.unbounded_send(Sequenced::new(person(i.to_string(), i as u32)))?;
+        tx1.unbounded_send(Sequenced::new(TestData::person(i.to_string(), i as u32)))?;
     }
     for i in 10000..20000 {
-        tx2.unbounded_send(Sequenced::new(person(i.to_string(), i as u32)))?;
+        tx2.unbounded_send(Sequenced::new(TestData::person(i.to_string(), i as u32)))?;
     }
 
     // Assert
@@ -817,19 +888,19 @@ async fn test_merge_with_mixed_empty_and_non_empty_streams() -> Result<()> {
         });
 
     // Act
-    non_empty_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    non_empty_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(result.unwrap_next(100).await.into_inner(), 1,);
 
     // Act
-    non_empty_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    non_empty_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(result.unwrap_next(100).await.into_inner(), 2,);
 
     // Act
-    non_empty_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    non_empty_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(result.unwrap_next(100).await.into_inner(), 3,);
@@ -843,22 +914,25 @@ async fn test_merge_with_multiple_streams_error() -> Result<()> {
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut result = MergedStream::seed::<Sequenced<Person>>(Person::new("State".to_string(), 0))
-        .merge_with(stream1, |item: TestData, state: &mut Person| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        })
-        .merge_with(stream2, |item: TestData, state: &mut Person| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut result = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "State".to_string(),
+        age: 0,
+    })
+    .merge_with(stream1, |item: TestData, state: &mut Person| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    })
+    .merge_with(stream2, |item: TestData, state: &mut Person| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
-    tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx1.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(
@@ -882,7 +956,7 @@ async fn test_merge_with_multiple_streams_error() -> Result<()> {
     );
 
     // Act
-    tx2.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx2.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(
@@ -898,19 +972,22 @@ async fn test_merge_with_multiple_streams_error_filtering() -> Result<()> {
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream1, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        })
-        .merge_with(stream2, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream1, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    })
+    .merge_with(stream2, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
@@ -925,7 +1002,7 @@ async fn test_merge_with_multiple_streams_error_filtering() -> Result<()> {
     );
 
     // Act
-    tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx1.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
@@ -949,15 +1026,19 @@ async fn test_merge_with_parallel_processing() -> Result<()> {
 
     // Act
     spawn(async move {
-        tx1.unbounded_send(Sequenced::new(person_alice())).unwrap();
-        tx1.unbounded_send(Sequenced::new(person_bob())).unwrap();
-        tx1.unbounded_send(Sequenced::new(person_charlie()))
+        tx1.unbounded_send(Sequenced::new(TestData::person_alice()))
+            .unwrap();
+        tx1.unbounded_send(Sequenced::new(TestData::person_bob()))
+            .unwrap();
+        tx1.unbounded_send(Sequenced::new(TestData::person_charlie()))
             .unwrap();
     });
 
     spawn(async move {
-        tx2.unbounded_send(Sequenced::new(animal_dog())).unwrap();
-        tx2.unbounded_send(Sequenced::new(animal_spider())).unwrap();
+        tx2.unbounded_send(Sequenced::new(TestData::animal_dog()))
+            .unwrap();
+        tx2.unbounded_send(Sequenced::new(TestData::animal_spider()))
+            .unwrap();
     });
 
     // Assert
@@ -979,18 +1060,21 @@ async fn test_merge_with_poll_pending_simulation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
     select! {
         _ = sleep(Duration::from_millis(10)).fuse() => {
-            tx.unbounded_send(StreamItem::Value(Sequenced::new(person("A".to_string(), 10))))?;
+            tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person("A".to_string(), 10))))?;
         }
         result = merged.next().fuse() => {
             if let Some(StreamItem::Value(v)) = result {
@@ -1013,22 +1097,25 @@ async fn test_merge_with_propagates_errors_from_first_stream() -> Result<()> {
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream1, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        })
-        .merge_with(stream2, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age - 5;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream1, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    })
+    .merge_with(stream2, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age - 5;
+        }
+        state.clone()
+    });
 
     // Act
-    tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx1.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
@@ -1042,7 +1129,7 @@ async fn test_merge_with_propagates_errors_from_first_stream() -> Result<()> {
     );
 
     // Act
-    tx2.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx2.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 50);
@@ -1065,7 +1152,7 @@ async fn test_merge_with_similar_streams_emits() -> Result<()> {
         });
 
     // Act
-    tx1.unbounded_send(Sequenced::new(person_alice()))?;
+    tx1.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -1074,7 +1161,7 @@ async fn test_merge_with_similar_streams_emits() -> Result<()> {
     );
 
     // Act
-    tx2.unbounded_send(Sequenced::new(person_bob()))?;
+    tx2.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -1083,7 +1170,7 @@ async fn test_merge_with_similar_streams_emits() -> Result<()> {
     );
 
     // Act
-    tx1.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx1.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -1092,7 +1179,7 @@ async fn test_merge_with_similar_streams_emits() -> Result<()> {
     );
 
     // Act
-    tx2.unbounded_send(Sequenced::new(person_dave()))?;
+    tx2.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(
@@ -1108,28 +1195,31 @@ async fn test_merge_with_single_stream_interleaved_emissions() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person("A".to_string(), 5)))?;
+    tx.unbounded_send(Sequenced::new(TestData::person("A".to_string(), 5)))?;
 
     // Assert
     assert_eq!(merged.unwrap_next(100).await.into_inner().age, 5);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person("B".to_string(), 10)))?;
+    tx.unbounded_send(Sequenced::new(TestData::person("B".to_string(), 10)))?;
 
     // Assert
     assert_eq!(merged.unwrap_next(100).await.into_inner().age, 15);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person("C".to_string(), 7)))?;
+    tx.unbounded_send(Sequenced::new(TestData::person("C".to_string(), 7)))?;
 
     // Assert
     assert_eq!(merged.unwrap_next(100).await.into_inner().age, 22);
@@ -1172,7 +1262,7 @@ async fn test_merge_with_state_mutation_complex() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person("Alice".to_string(), 10)))?;
+    tx.unbounded_send(Sequenced::new(TestData::person("Alice".to_string(), 10)))?;
 
     // Assert
     assert_eq!(
@@ -1180,12 +1270,15 @@ async fn test_merge_with_state_mutation_complex() -> Result<()> {
         ComplexState {
             sum: 10,
             count: 1,
-            last_person: Some(Person::new("Alice".to_string(), 10)),
+            last_person: Some(Person {
+                name: "Alice".to_string(),
+                age: 10
+            }),
         }
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person("Bob".to_string(), 20)))?;
+    tx.unbounded_send(Sequenced::new(TestData::person("Bob".to_string(), 20)))?;
 
     // Assert
     assert_eq!(
@@ -1193,12 +1286,15 @@ async fn test_merge_with_state_mutation_complex() -> Result<()> {
         ComplexState {
             sum: 30,
             count: 2,
-            last_person: Some(Person::new("Bob".to_string(), 20)),
+            last_person: Some(Person {
+                name: "Bob".to_string(),
+                age: 20
+            }),
         }
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person("Charlie".to_string(), 5)))?;
+    tx.unbounded_send(Sequenced::new(TestData::person("Charlie".to_string(), 5)))?;
 
     // Assert
     assert_eq!(
@@ -1206,7 +1302,10 @@ async fn test_merge_with_state_mutation_complex() -> Result<()> {
         ComplexState {
             sum: 35,
             count: 3,
-            last_person: Some(Person::new("Charlie".to_string(), 5)),
+            last_person: Some(Person {
+                name: "Charlie".to_string(),
+                age: 5
+            }),
         }
     );
 
@@ -1218,22 +1317,25 @@ async fn test_merge_with_state_preserved_despite_filtered_errors() -> Result<()>
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 55);
@@ -1245,7 +1347,7 @@ async fn test_merge_with_state_preserved_despite_filtered_errors() -> Result<()>
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_diane())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_diane())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 95);
@@ -1260,34 +1362,37 @@ async fn test_merge_with_three_streams_with_filtered_errors() -> Result<()> {
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx3, stream3) = test_channel_with_errors::<Sequenced<TestData>>();
 
-    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person::new("Sum".to_string(), 0))
-        .merge_with(stream1, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age;
-            }
-            state.clone()
-        })
-        .merge_with(stream2, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age * 2;
-            }
-            state.clone()
-        })
-        .merge_with(stream3, |item: TestData, state| {
-            if let TestData::Person(p) = item {
-                state.age += p.age * 3;
-            }
-            state.clone()
-        });
+    let mut merged = MergedStream::seed::<Sequenced<Person>>(Person {
+        name: "Sum".to_string(),
+        age: 0,
+    })
+    .merge_with(stream1, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age;
+        }
+        state.clone()
+    })
+    .merge_with(stream2, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age * 2;
+        }
+        state.clone()
+    })
+    .merge_with(stream3, |item: TestData, state| {
+        if let TestData::Person(p) = item {
+            state.age += p.age * 3;
+        }
+        state.clone()
+    });
 
     // Act
-    tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx1.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
     // Act
-    tx2.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx2.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 85);
@@ -1299,7 +1404,7 @@ async fn test_merge_with_three_streams_with_filtered_errors() -> Result<()> {
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
-    tx3.unbounded_send(StreamItem::Value(Sequenced::new(person_diane())))?;
+    tx3.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_diane())))?;
 
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 205);
@@ -1328,13 +1433,19 @@ async fn test_merge_with_timestamp_ordering_preserved() -> Result<()> {
         });
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("Bob".to_string(), 20), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("Bob".to_string(), 20),
+        2,
+    ))?;
     tx1.unbounded_send(Sequenced::with_timestamp(
-        person("Charlie".to_string(), 30),
+        TestData::person("Charlie".to_string(), 30),
         3,
     ))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("Dave".to_string(), 40), 4))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("Dave".to_string(), 40),
+        4,
+    ))?;
 
     // Assert
     let r1 = merged.unwrap_next(100).await;
@@ -1392,13 +1503,15 @@ async fn test_merge_with_user_closure_panics() {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+        .unwrap();
 
     // Assert
     assert_eq!(result.unwrap_next(100).await.into_inner(), 1);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))
+        .unwrap();
 
     // Assert
     let _ = result.unwrap_next(100).await;

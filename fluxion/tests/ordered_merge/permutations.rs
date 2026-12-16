@@ -5,10 +5,7 @@
 
 use core::pin::Pin;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie, plant_fern,
-    plant_rose, plant_sunflower, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use futures::channel::mpsc;
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::{Stream, StreamExt};
@@ -68,9 +65,9 @@ pub async fn assert_every_permutation_merges_in_send_order(merge: fn(Channels) -
                 match channel {
                     0 => {
                         let value = match person_idx {
-                            0 => person_alice(),
-                            1 => person_bob(),
-                            2 => person_charlie(),
+                            0 => TestData::person_alice(),
+                            1 => TestData::person_bob(),
+                            2 => TestData::person_charlie(),
                             _ => panic!("Too many person values"),
                         };
                         person_tx
@@ -81,9 +78,9 @@ pub async fn assert_every_permutation_merges_in_send_order(merge: fn(Channels) -
                     }
                     1 => {
                         let value = match animal_idx {
-                            0 => animal_dog(),
-                            1 => animal_spider(),
-                            2 => animal_cat(),
+                            0 => TestData::animal_dog(),
+                            1 => TestData::animal_spider(),
+                            2 => TestData::animal_cat(),
                             _ => panic!("Too many animal values"),
                         };
                         animal_tx
@@ -94,9 +91,9 @@ pub async fn assert_every_permutation_merges_in_send_order(merge: fn(Channels) -
                     }
                     2 => {
                         let value = match plant_idx {
-                            0 => plant_rose(),
-                            1 => plant_sunflower(),
-                            2 => plant_fern(),
+                            0 => TestData::plant_rose(),
+                            1 => TestData::plant_sunflower(),
+                            2 => TestData::plant_fern(),
                             _ => panic!("Too many plant values"),
                         };
                         plant_tx

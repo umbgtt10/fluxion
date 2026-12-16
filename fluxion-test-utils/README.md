@@ -60,15 +60,15 @@ async fn example() {
 ### Using Test Fixtures
 
 ```rust
-use fluxion_test_utils::test_data::{person_alice, person_bob, animal_cat};
+use fluxion_test_utils::test_data::TestData;
 
 #[test]
 fn test_with_fixtures() {
-    let alice = person_alice(); // Person { id: 1, name: "Alice" }
-    let bob = person_bob();     // Person { id: 2, name: "Bob" }
-    let cat = animal_cat();     // Animal { id: 1, species: "Cat" }
+    let alice = TestData::person_alice(); // Person { name: "Alice", age: 25 }
+    let bob = TestData::person_bob();     // Person { name: "Bob", age: 30 }
+    let cat = TestData::animal_cat();     // Animal { species: "Cat", legs: 4 }
 
-    assert_eq!(alice.name, "Alice");
+    assert!(matches!(alice, TestData::Person(ref p) if p.name == "Alice"));
 }
 ```
 
@@ -157,17 +157,27 @@ Pre-defined test data available in `test_data` module:
 
 ```rust
 // People
-person_alice()  // Person { id: 1, name: "Alice" }
-person_bob()    // Person { id: 2, name: "Bob" }
-person_carol()  // Person { id: 3, name: "Carol" }
+TestData::person_alice()    // Person { name: "Alice", age: 25 }
+TestData::person_bob()      // Person { name: "Bob", age: 30 }
+TestData::person_charlie()  // Person { name: "Charlie", age: 35 }
+TestData::person_dave()     // Person { name: "Dave", age: 28 }
+TestData::person_diane()    // Person { name: "Diane", age: 40 }
 
 // Animals
-animal_cat()    // Animal { id: 1, species: "Cat" }
-animal_dog()    // Animal { id: 2, species: "Dog" }
+TestData::animal_ant()      // Animal { species: "Ant", legs: 6 }
+TestData::animal_bird()     // Animal { species: "Bird", legs: 2 }
+TestData::animal_cat()      // Animal { species: "Cat", legs: 4 }
+TestData::animal_dog()      // Animal { species: "Dog", legs: 4 }
+TestData::animal_spider()   // Animal { species: "Spider", legs: 8 }
 
 // Plants
-plant_rose()    // Plant { id: 1, name: "Rose" }
-plant_tulip()   // Plant { id: 2, name: "Tulip" }
+TestData::plant_fern()      // Plant { species: "Fern", height: 150 }
+TestData::plant_oak()       // Plant { species: "Oak", height: 1000 }
+TestData::plant_rose()      // Plant { species: "Rose", height: 15 }
+TestData::plant_sunflower() // Plant { species: "Sunflower", height: 180 }
+
+// Your own
+TestData::person(name, age), TestData::animal(species, legs), TestData::plant(species, height)
 ```
 
 ### Helper Functions

@@ -3,6 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::ordered_f64::OrderedF64;
+use crate::record::Record;
 use criterion::{BenchmarkId, Criterion, Throughput};
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt;
@@ -11,33 +13,8 @@ use futures::{
     stream::{self, StreamExt},
     Stream,
 };
-use std::cmp::Ordering;
 use std::hint::black_box;
 use tokio::runtime::Runtime;
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-#[allow(dead_code)]
-struct Record {
-    id: u32,
-    value: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct OrderedF64(f64);
-
-impl Eq for OrderedF64 {}
-
-impl PartialOrd for OrderedF64 {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl Ord for OrderedF64 {
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.0.partial_cmp(&other.0).unwrap_or(Ordering::Equal)
-    }
-}
 
 fn make_stream_with_duplicates(
     size: usize,

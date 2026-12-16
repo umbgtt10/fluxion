@@ -20,12 +20,12 @@ use tokio::time::sleep;
 /// ```rust
 /// use fluxion_test_utils::helpers::test_channel;
 /// use fluxion_test_utils::sequenced::Sequenced;
-/// use fluxion_test_utils::test_data::person_alice;
+/// use fluxion_test_utils::test_data::TestData;
 /// use fluxion_test_utils::test_stream_ext::TestStreamExt;
 ///
 /// # async fn example() {
 /// let (tx, mut stream) = test_channel();
-/// tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+/// tx.unbounded_send(Sequenced::new(TestData::person_alice())).unwrap();
 ///
 /// // Waits up to 500ms for the item to arrive
 /// let item = stream.unwrap_next(500).await;
@@ -70,13 +70,13 @@ pub trait TestStreamExt: Stream + Unpin {
     /// ```rust
     /// use fluxion_test_utils::helpers::test_channel;
     /// use fluxion_test_utils::sequenced::Sequenced;
-    /// use fluxion_test_utils::test_data::{person_alice, person_bob};
+    /// use fluxion_test_utils::test_data::TestData;
     /// use fluxion_test_utils::test_stream_ext::TestStreamExt;
     ///
     /// # async fn example() {
     /// let (tx, mut stream) = test_channel();
-    /// tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
-    /// tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+    /// tx.unbounded_send(Sequenced::new(TestData::person_alice())).unwrap();
+    /// tx.unbounded_send(Sequenced::new(TestData::person_bob())).unwrap();
     /// drop(tx);
     ///
     /// let results = stream.unwrap_all(100).await;

@@ -7,10 +7,7 @@ use anyhow::Result;
 use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_ant, animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie,
-    person_dave, person_diane, plant_rose, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -70,16 +67,16 @@ async fn test_subscribe_latest_error_aggregation_with_callback() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
     notify_rx.next().await.unwrap();
 
     drop(tx);
@@ -158,14 +155,14 @@ async fn test_subscribe_latest_high_volume() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     start_rx.next().await.expect("first processing started");
 
     let total_flood = 500;
     for _ in 0..total_flood {
-        tx.unbounded_send(Sequenced::new(person_alice()))?;
+        tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     }
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     let expected_enqueue_count = 1 + total_flood + 1;
     while enqueue_count.load(Ordering::SeqCst) < expected_enqueue_count {
@@ -183,8 +180,8 @@ async fn test_subscribe_latest_high_volume() -> Result<()> {
     // Assert
     let processed = collected_items.lock().await;
     assert_eq!(processed.len(), 2);
-    assert_eq!(processed[0], person_alice());
-    assert_eq!(processed[1], person_bob());
+    assert_eq!(processed[0], TestData::person_alice());
+    assert_eq!(processed[1], TestData::person_bob());
     drop(processed);
 
     Ok(())
@@ -229,34 +226,34 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation() -> Result<
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_ant()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_ant()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_spider()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
@@ -265,16 +262,16 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation() -> Result<
         g.clone()
     };
     assert_eq!(processed.len(), 10,);
-    assert_eq!(processed[0], person_alice());
-    assert_eq!(processed[1], person_bob());
-    assert_eq!(processed[2], person_charlie());
-    assert_eq!(processed[3], person_diane());
-    assert_eq!(processed[4], person_dave());
-    assert_eq!(processed[5], animal_dog());
-    assert_eq!(processed[6], animal_cat());
-    assert_eq!(processed[7], animal_ant());
-    assert_eq!(processed[8], animal_spider());
-    assert_eq!(processed[9], plant_rose());
+    assert_eq!(processed[0], TestData::person_alice());
+    assert_eq!(processed[1], TestData::person_bob());
+    assert_eq!(processed[2], TestData::person_charlie());
+    assert_eq!(processed[3], TestData::person_diane());
+    assert_eq!(processed[4], TestData::person_dave());
+    assert_eq!(processed[5], TestData::animal_dog());
+    assert_eq!(processed[6], TestData::animal_cat());
+    assert_eq!(processed[7], TestData::animal_ant());
+    assert_eq!(processed[8], TestData::animal_spider());
+    assert_eq!(processed[9], TestData::plant_rose());
     drop(processed);
 
     Ok(())
@@ -343,13 +340,13 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurren
 
     // Act
     let n = 10;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     for i in 0..n {
         started_rx.next().await.expect("processing started");
 
         if i + 1 < n {
-            tx.unbounded_send(Sequenced::new(person_alice()))?;
+            tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
         }
 
         let _ = finish_tx.unbounded_send(());
@@ -458,19 +455,19 @@ async fn test_subscribe_latest_no_skipping_no_errors_with_cancellation() -> Resu
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.expect("Alice processed");
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.expect("Bob processed");
 
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
     notify_rx.next().await.expect("Charlie processed");
 
     cancellation_token.cancel();
 
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     let processed = {
@@ -478,11 +475,11 @@ async fn test_subscribe_latest_no_skipping_no_errors_with_cancellation() -> Resu
         g.clone()
     };
     assert_eq!(processed.len(), 3,);
-    assert_eq!(processed[0], person_alice());
-    assert_eq!(processed[1], person_bob());
-    assert_eq!(processed[2], person_charlie());
-    assert!(!processed.contains(&person_dave()));
-    assert!(!processed.contains(&animal_dog()));
+    assert_eq!(processed[0], TestData::person_alice());
+    assert_eq!(processed[1], TestData::person_bob());
+    assert_eq!(processed[2], TestData::person_charlie());
+    assert!(!processed.contains(&TestData::person_dave()));
+    assert!(!processed.contains(&TestData::animal_dog()));
 
     Ok(())
 }
@@ -535,19 +532,19 @@ async fn test_subscribe_latest_no_skipping_with_cancellation_and_errors() -> Res
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.unwrap();
 
     cancellation_token.cancel();
 
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     let processed = {
@@ -555,11 +552,11 @@ async fn test_subscribe_latest_no_skipping_with_cancellation_and_errors() -> Res
         g.clone()
     };
     assert_eq!(processed.len(), 2);
-    assert!(processed.contains(&person_alice()),);
-    assert!(processed.contains(&person_bob()));
-    assert!(!processed.contains(&person_diane()));
-    assert!(!processed.contains(&animal_cat()));
-    assert!(!processed.contains(&animal_dog()));
+    assert!(processed.contains(&TestData::person_alice()),);
+    assert!(processed.contains(&TestData::person_bob()));
+    assert!(!processed.contains(&TestData::person_diane()));
+    assert!(!processed.contains(&TestData::animal_cat()));
+    assert!(!processed.contains(&TestData::animal_dog()));
 
     Ok(())
 }
@@ -609,19 +606,19 @@ async fn test_subscribe_latest_no_skipping_with_error_no_cancellation() -> Resul
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
@@ -630,11 +627,11 @@ async fn test_subscribe_latest_no_skipping_with_error_no_cancellation() -> Resul
         g.clone()
     };
     assert_eq!(processed.len(), 3);
-    assert!(processed.contains(&person_alice()),);
-    assert!(processed.contains(&person_charlie()),);
-    assert!(processed.contains(&animal_dog()),);
-    assert!(!processed.contains(&person_bob()),);
-    assert!(!processed.contains(&person_dave()),);
+    assert!(processed.contains(&TestData::person_alice()),);
+    assert!(processed.contains(&TestData::person_charlie()),);
+    assert!(processed.contains(&TestData::animal_dog()),);
+    assert!(!processed.contains(&TestData::person_bob()),);
+    assert!(!processed.contains(&TestData::person_dave()),);
 
     Ok(())
 }
@@ -679,7 +676,7 @@ async fn test_subscribe_latest_single_item() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     notify_rx.next().await.unwrap();
 
@@ -689,7 +686,7 @@ async fn test_subscribe_latest_single_item() -> Result<()> {
         g.clone()
     };
     assert_eq!(processed.len(), 1);
-    assert_eq!(processed[0], person_alice());
+    assert_eq!(processed[0], TestData::person_alice());
 
     drop(tx);
     task_handle.await.unwrap();
@@ -760,13 +757,13 @@ async fn test_subscribe_latest_with_skipping_no_error_no_cancellation() -> Resul
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     start_rx.next().await.expect("first processing started");
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
     for _ in 1..=5 {
         pulled_rx.next().await.expect("item pulled");
     }
@@ -788,11 +785,11 @@ async fn test_subscribe_latest_with_skipping_no_error_no_cancellation() -> Resul
         g.clone()
     };
     assert_eq!(processed.len(), 2,);
-    assert_eq!(processed[0], person_alice(),);
-    assert_eq!(processed[1], person_dave(),);
-    assert!(!processed.contains(&person_bob()));
-    assert!(!processed.contains(&person_charlie()));
-    assert!(!processed.contains(&person_diane()));
+    assert_eq!(processed[0], TestData::person_alice(),);
+    assert_eq!(processed[1], TestData::person_dave(),);
+    assert!(!processed.contains(&TestData::person_bob()));
+    assert!(!processed.contains(&TestData::person_charlie()));
+    assert!(!processed.contains(&TestData::person_diane()));
 
     Ok(())
 }

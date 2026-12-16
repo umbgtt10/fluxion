@@ -579,6 +579,22 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
 - The four runtime test files with a local `unwrap_stream` keep it; the archived design notes are untouched.
 - grout4rust 39 to 29.
 
+## S7e6, as built
+
+- `TestData`'s seventeen fixtures, free functions beside it, are its associated functions, for grout4rust's
+  owned-functions: the fourteen named ones first, then `animal`, `person` and `plant`, as stern4rust orders
+  constructors. `test_data_tests.rs` called them first and failed for want of them. 2,573 calls in 42 files follow.
+- `DataVariant` has its file, `data_variant.rs` (record-home). `Person`, `Animal` and `Plant` lose `new` and are
+  records (records-and-objects): 99 constructions became literals.
+- The benches' own types have files: `OrderedF64` and `Record` beside the stream benches, `BenchValue` beside the
+  subject bench. `fluxion-core` sets `autobenches = false`, as it sets `autotests`: `subject_bench.rs` had been
+  built a second time as a bench target of its own, holding no benchmark.
+- `fluxion-test-utils`' README lists the fixtures there are, with their values, in place of fixtures that never
+  existed (`person_carol`, `plant_tulip`) and fields the records never had (`id`).
+- grout4rust 29 to 3. The three left are `combine_latest`'s `IntermediateState`, which grout4rust reads as taking
+  its `Timestamped` bound as an injected dependency; `with_latest_from`'s `IntermediateState`, built alike without
+  the bound, is not flagged. They stay in the baseline, to be reported to grout4rust.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

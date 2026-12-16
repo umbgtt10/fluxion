@@ -19,8 +19,6 @@ use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use fluxion_test_utils::helpers::test_channel;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
-use fluxion_test_utils::test_data::person_alice;
-#[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use fluxion_test_utils::test_data::TestData;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
@@ -45,11 +43,14 @@ async fn test_debounce_across_threads() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
     drop(tx);
 
     // Assert
-    assert_eq!(*handle.await.unwrap().unwrap().value(), person_alice());
+    assert_eq!(
+        *handle.await.unwrap().unwrap().value(),
+        TestData::person_alice()
+    );
 
     Ok(())
 }
@@ -67,13 +68,13 @@ async fn test_delay_across_threads() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
     drop(tx);
 
     // Assert
     assert_eq!(
         *handle.await.unwrap().unwrap().unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())

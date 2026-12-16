@@ -24,10 +24,7 @@ use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
 use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_bird, animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie,
-    person_dave, person_diane, plant_fern, plant_rose, plant_sunflower, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use tokio::task::yield_now;
 
@@ -49,27 +46,27 @@ async fn test_filter_ordered_then_partition() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(young_adults.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(seniors.unwrap_next(500).await)).value(),
-        &person_charlie()
+        &TestData::person_charlie()
     );
     assert_eq!(
         unwrap_value(Some(young_adults.unwrap_next(500).await)).value(),
-        &person_dave()
+        &TestData::person_dave()
     );
     assert_eq!(
         unwrap_value(Some(seniors.unwrap_next(500).await)).value(),
-        &person_diane()
+        &TestData::person_diane()
     );
 
     Ok(())
@@ -89,8 +86,8 @@ async fn test_filter_then_partition_error_propagation() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // age 25 - young
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?; // age 30 - adult
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?; // age 25 - young
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?; // age 30 - adult
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "filter chain error",
     )))?;
@@ -98,11 +95,11 @@ async fn test_filter_then_partition_error_propagation() -> Result<()> {
     // Assert
     assert_eq!(
         unwrap_value(Some(young.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(adults.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
     assert!(matches!(
         adults.unwrap_next(500).await,
@@ -128,9 +125,9 @@ async fn test_map_ordered_then_partition() -> Result<()> {
     } = leg_counts.partition(|&legs| legs >= 4);
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_bird()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(animal_spider()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_bird()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
 
     // Assert
     assert_eq!(
@@ -163,8 +160,8 @@ async fn test_map_then_partition_error_propagation() -> Result<()> {
     } = ages.partition(|&age| age >= 30);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "map chain error",
     )))?;
@@ -200,27 +197,27 @@ async fn test_partition_age_threshold() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // 30 - under or equal
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - over
-    tx.unbounded_send(Sequenced::new(person_diane()))?; // 40 - over
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // 25 - under
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // 30 - under or equal
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // 35 - over
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?; // 40 - over
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // 25 - under
 
     // Assert
     assert_eq!(
         unwrap_value(Some(under_or_equal_30.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(over_30.unwrap_next(500).await)).value(),
-        &person_charlie()
+        &TestData::person_charlie()
     );
     assert_eq!(
         unwrap_value(Some(over_30.unwrap_next(500).await)).value(),
-        &person_diane()
+        &TestData::person_diane()
     );
     assert_eq!(
         unwrap_value(Some(under_or_equal_30.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     Ok(())
@@ -236,23 +233,23 @@ async fn test_partition_all_to_false() -> Result<()> {
     } = stream.partition(|_: &TestData| false);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     drop(tx);
 
     // Assert
     assert_eq!(
         unwrap_value(Some(false_stream.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(false_stream.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(false_stream.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     false_stream.assert_ended(500).await;
     true_stream.assert_ended(500).await;
@@ -270,23 +267,23 @@ async fn test_partition_all_to_true() -> Result<()> {
     } = stream.partition(|_: &TestData| true);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     drop(tx);
 
     // Assert
     assert_eq!(
         unwrap_value(Some(true_stream.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(true_stream.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(true_stream.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     true_stream.assert_ended(500).await;
     false_stream.assert_ended(500).await;
@@ -304,30 +301,30 @@ async fn test_partition_basic_predicate() -> Result<()> {
     } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(non_persons.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     Ok(())
@@ -346,27 +343,27 @@ async fn test_partition_by_animal_legs() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?; // 4 legs
-    tx.unbounded_send(Sequenced::new(animal_spider()))?; // 8 legs
-    tx.unbounded_send(Sequenced::new(animal_cat()))?; // 4 legs
-    tx.unbounded_send(Sequenced::new(animal_bird()))?; // 2 legs
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?; // 4 legs
+    tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?; // 8 legs
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?; // 4 legs
+    tx.unbounded_send(Sequenced::new(TestData::animal_bird()))?; // 2 legs
 
     // Assert
     assert_eq!(
         unwrap_value(Some(four_legged.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     assert_eq!(
         unwrap_value(Some(other_legged.unwrap_next(500).await)).value(),
-        &animal_spider()
+        &TestData::animal_spider()
     );
     assert_eq!(
         unwrap_value(Some(four_legged.unwrap_next(500).await)).value(),
-        &animal_cat()
+        &TestData::animal_cat()
     );
     assert_eq!(
         unwrap_value(Some(other_legged.unwrap_next(500).await)).value(),
-        &animal_bird()
+        &TestData::animal_bird()
     );
 
     Ok(())
@@ -382,35 +379,35 @@ async fn test_partition_by_type() -> Result<()> {
     } = stream.partition(|data| matches!(data, TestData::Animal(_)));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    tx.unbounded_send(Sequenced::new(animal_spider()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     // Non-animals: Alice, Rose, Bob
     assert_eq!(
         unwrap_value(Some(non_animals.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(non_animals.unwrap_next(500).await)).value(),
-        &plant_rose()
+        &TestData::plant_rose()
     );
     assert_eq!(
         unwrap_value(Some(non_animals.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     // Animals: Dog, Spider
     assert_eq!(
         unwrap_value(Some(animals.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     assert_eq!(
         unwrap_value(Some(animals.unwrap_next(500).await)).value(),
-        &animal_spider()
+        &TestData::animal_spider()
     );
 
     Ok(())
@@ -426,8 +423,8 @@ async fn test_partition_completes_both_on_close() -> Result<()> {
     } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     drop(tx); // Close the source
 
     // Assert
@@ -452,8 +449,8 @@ async fn test_partition_drop_both_streams_gracefully() -> Result<()> {
     } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Drop both partition streams - task should be cancelled gracefully
     drop(persons);
@@ -480,25 +477,25 @@ async fn test_partition_drop_one_stream_early() -> Result<()> {
     drop(non_persons);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?; // Goes to dropped stream - should be discarded
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_cat()))?; // Goes to dropped stream - should be discarded
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?; // Goes to dropped stream - should be discarded
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?; // Goes to dropped stream - should be discarded
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
     drop(tx);
 
     // Assert
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_charlie()
+        &TestData::person_charlie()
     );
     persons.assert_ended(500).await;
 
@@ -534,8 +531,8 @@ async fn test_partition_error_after_values() -> Result<()> {
     } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act - send values then error
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "error after values",
     )))?;
@@ -543,11 +540,11 @@ async fn test_partition_error_after_values() -> Result<()> {
     // Assert
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     // Error should arrive on both streams
@@ -619,8 +616,8 @@ async fn test_partition_error_terminates_downstream_chains() -> Result<()> {
         .filter_ordered(|&legs| legs > 2);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // age 25
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?; // 4 legs
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?; // age 25
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?; // 4 legs
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "chain termination",
     )))?;
@@ -663,8 +660,8 @@ async fn test_partition_error_terminates_routing() -> Result<()> {
     )))?;
 
     // Try to send more (these should be ignored by subjects since they're closed)
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?;
 
     // Assert
     assert!(matches!(
@@ -694,27 +691,27 @@ async fn test_partition_mixed_values_and_error() -> Result<()> {
     } = stream.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act - send mixed partition values then error
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // person
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?; // non-person
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?; // person
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?; // person
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?; // non-person
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?; // person
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "mid-stream error",
     )))?;
     // These won't be received due to error termination
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_spider())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::animal_spider())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(non_persons.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     assert_eq!(
         unwrap_value(Some(persons.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
 
     // Error arrives on both streams
@@ -749,27 +746,27 @@ async fn test_partition_multiple_types_complex() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // valid (age 30)
-    tx.unbounded_send(Sequenced::new(animal_dog()))?; // valid (4 legs)
-    tx.unbounded_send(Sequenced::new(plant_rose()))?; // valid (height > 0)
-    tx.unbounded_send(Sequenced::new(person_dave()))?; // valid (age 28)
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // valid (age 30)
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?; // valid (4 legs)
+    tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?; // valid (height > 0)
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?; // valid (age 28)
 
     // Assert
     assert_eq!(
         unwrap_value(Some(valid.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(valid.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     assert_eq!(
         unwrap_value(Some(valid.unwrap_next(500).await)).value(),
-        &plant_rose()
+        &TestData::plant_rose()
     );
     assert_eq!(
         unwrap_value(Some(valid.unwrap_next(500).await)).value(),
-        &person_dave()
+        &TestData::person_dave()
     );
 
     Ok(())
@@ -789,22 +786,22 @@ async fn test_partition_plant_height_threshold() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(plant_rose()))?; // height 15 - short
-    tx.unbounded_send(Sequenced::new(plant_sunflower()))?; // height 180 - tall
-    tx.unbounded_send(Sequenced::new(plant_fern()))?; // height 150 - tall
+    tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?; // height 15 - short
+    tx.unbounded_send(Sequenced::new(TestData::plant_sunflower()))?; // height 180 - tall
+    tx.unbounded_send(Sequenced::new(TestData::plant_fern()))?; // height 150 - tall
 
     // Assert
     assert_eq!(
         unwrap_value(Some(short_plants.unwrap_next(500).await)).value(),
-        &plant_rose()
+        &TestData::plant_rose()
     );
     assert_eq!(
         unwrap_value(Some(tall_plants.unwrap_next(500).await)).value(),
-        &plant_sunflower()
+        &TestData::plant_sunflower()
     );
     assert_eq!(
         unwrap_value(Some(tall_plants.unwrap_next(500).await)).value(),
-        &plant_fern()
+        &TestData::plant_fern()
     );
 
     Ok(())
@@ -823,27 +820,27 @@ async fn test_partition_preserves_temporal_order() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send((person_bob(), 1).into())?; // age 30, adult, seq 1
-    tx.unbounded_send((person_alice(), 2).into())?; // age 25, young, seq 2
-    tx.unbounded_send((person_charlie(), 3).into())?; // age 35, adult, seq 3
-    tx.unbounded_send((person_dave(), 4).into())?; // age 28, young, seq 4
+    tx.unbounded_send((TestData::person_bob(), 1).into())?; // age 30, adult, seq 1
+    tx.unbounded_send((TestData::person_alice(), 2).into())?; // age 25, young, seq 2
+    tx.unbounded_send((TestData::person_charlie(), 3).into())?; // age 35, adult, seq 3
+    tx.unbounded_send((TestData::person_dave(), 4).into())?; // age 28, young, seq 4
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(adults.unwrap_next(500).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         *unwrap_value(Some(young.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         *unwrap_value(Some(adults.unwrap_next(500).await)).value(),
-        person_charlie()
+        TestData::person_charlie()
     );
     assert_eq!(
         *unwrap_value(Some(young.unwrap_next(500).await)).value(),
-        person_dave()
+        TestData::person_dave()
     );
 
     Ok(())
@@ -896,8 +893,8 @@ async fn test_partition_share_then_combine_latest() -> Result<()> {
     let mut combined = persons1.combine_latest(vec![animals2], |_| true);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
@@ -905,11 +902,11 @@ async fn test_partition_share_then_combine_latest() -> Result<()> {
             .clone()
             .into_inner()
             .values(),
-        [person_alice(), animal_dog()]
+        [TestData::person_alice(), TestData::animal_dog()]
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -917,11 +914,11 @@ async fn test_partition_share_then_combine_latest() -> Result<()> {
             .clone()
             .into_inner()
             .values(),
-        [person_bob(), animal_dog()]
+        [TestData::person_bob(), TestData::animal_dog()]
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
@@ -929,7 +926,7 @@ async fn test_partition_share_then_combine_latest() -> Result<()> {
             .clone()
             .into_inner()
             .values(),
-        [person_bob(), animal_cat()]
+        [TestData::person_bob(), TestData::animal_cat()]
     );
 
     Ok(())
@@ -947,37 +944,37 @@ async fn test_partition_then_combine_latest() -> Result<()> {
     let mut combined = persons.combine_latest(vec![animals], |_| true);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(combined.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[person_alice(), animal_dog()]
+        &[TestData::person_alice(), TestData::animal_dog()]
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(combined.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[person_bob(), animal_dog()]
+        &[TestData::person_bob(), TestData::animal_dog()]
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(combined.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[person_bob(), animal_cat()]
+        &[TestData::person_bob(), TestData::animal_cat()]
     );
 
     Ok(())
@@ -996,29 +993,29 @@ async fn test_partition_then_combine_with_previous() -> Result<()> {
     let mut animals_with_prev = animals.combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     let item1 = unwrap_value(Some(persons_with_prev.unwrap_next(500).await));
 
     // Assert
-    assert!(*item1.current().value() == person_alice() && item1.previous().is_none());
+    assert!(*item1.current().value() == TestData::person_alice() && item1.previous().is_none());
 
     // Act
     let item2 = unwrap_value(Some(animals_with_prev.unwrap_next(500).await));
 
     // Assert
-    assert!(*item2.current().value() == animal_dog() && item2.previous().is_none());
+    assert!(*item2.current().value() == TestData::animal_dog() && item2.previous().is_none());
 
     // Act
     let item3 = unwrap_value(Some(persons_with_prev.unwrap_next(500).await));
 
     // Assert
     assert!(
-        *item3.current().value() == person_bob()
-            && *item3.previous().unwrap().value() == person_alice()
+        *item3.current().value() == TestData::person_bob()
+            && *item3.previous().unwrap().value() == TestData::person_alice()
     );
 
     // Act
@@ -1026,8 +1023,8 @@ async fn test_partition_then_combine_with_previous() -> Result<()> {
 
     // Assert
     assert!(
-        *item4.current().value() == animal_cat()
-            && *item4.previous().unwrap().value() == animal_dog()
+        *item4.current().value() == TestData::animal_cat()
+            && *item4.previous().unwrap().value() == TestData::animal_dog()
     );
 
     Ok(())
@@ -1046,29 +1043,29 @@ async fn test_partition_then_distinct_until_changed() -> Result<()> {
     let mut animals_distinct = animals.distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(persons_distinct.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(animals_distinct.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     assert_eq!(
         unwrap_value(Some(persons_distinct.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(animals_distinct.unwrap_next(500).await)).value(),
-        &animal_cat()
+        &TestData::animal_cat()
     );
 
     Ok(())
@@ -1091,24 +1088,24 @@ async fn test_partition_then_filter_ordered() -> Result<()> {
     let mut animals = non_persons.filter_ordered(|data| matches!(data, TestData::Animal(_)));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(older_persons.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(animals.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     assert_eq!(
         unwrap_value(Some(older_persons.unwrap_next(500).await)).value(),
-        &person_charlie()
+        &TestData::person_charlie()
     );
 
     Ok(())
@@ -1133,18 +1130,18 @@ async fn test_partition_then_filter_ordered_error_propagation() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(filtered_persons.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(filtered_animals.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     assert!(matches!(
         filtered_persons.unwrap_next(500).await,
@@ -1178,10 +1175,10 @@ async fn test_partition_then_map_ordered() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
@@ -1223,8 +1220,8 @@ async fn test_partition_then_map_ordered_error_propagation() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("map error")))?;
 
     // Assert
@@ -1260,28 +1257,28 @@ async fn test_partition_then_ordered_merge() -> Result<()> {
     let mut merged = persons.ordered_merge(vec![non_persons]);
 
     // Act
-    tx.unbounded_send((person_alice(), 1).into())?;
-    tx.unbounded_send((animal_dog(), 2).into())?;
-    tx.unbounded_send((person_bob(), 3).into())?;
-    tx.unbounded_send((animal_cat(), 4).into())?;
+    tx.unbounded_send((TestData::person_alice(), 1).into())?;
+    tx.unbounded_send((TestData::animal_dog(), 2).into())?;
+    tx.unbounded_send((TestData::person_bob(), 3).into())?;
+    tx.unbounded_send((TestData::animal_cat(), 4).into())?;
     drop(tx);
 
     // Assert
     assert_eq!(
         unwrap_value(Some(merged.unwrap_next(500).await)).into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(merged.unwrap_next(500).await)).into_inner(),
-        animal_dog()
+        TestData::animal_dog()
     );
     assert_eq!(
         unwrap_value(Some(merged.unwrap_next(500).await)).into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(merged.unwrap_next(500).await)).into_inner(),
-        animal_cat()
+        TestData::animal_cat()
     );
 
     Ok(())
@@ -1311,10 +1308,10 @@ async fn test_partition_then_scan_ordered() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_bird()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_bird()))?;
 
     // Assert
     assert_eq!(
@@ -1360,8 +1357,8 @@ async fn test_partition_then_scan_ordered_error_propagation() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?; // age 25
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?; // 4 legs
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?; // age 25
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?; // 4 legs
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("scan error")))?;
 
     // Assert
@@ -1398,24 +1395,24 @@ async fn test_partition_then_skip_items() -> Result<()> {
     let mut animals_skip1 = animals.skip_items(1);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(persons_skip1.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(animals_skip1.unwrap_next(500).await)).value(),
-        &animal_cat()
+        &TestData::animal_cat()
     );
     assert_eq!(
         unwrap_value(Some(persons_skip1.unwrap_next(500).await)).value(),
-        &person_charlie()
+        &TestData::person_charlie()
     );
 
     Ok(())
@@ -1434,25 +1431,25 @@ async fn test_partition_then_take_items() -> Result<()> {
     let mut animals_take1 = animals.take_items(1);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(animals_take1.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     animals_take1.assert_ended(500).await;
     assert_eq!(
         unwrap_value(Some(persons_take2.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(persons_take2.unwrap_next(500).await)).value(),
-        &person_bob()
+        &TestData::person_bob()
     );
     persons_take2.assert_ended(500).await;
 
@@ -1474,8 +1471,8 @@ async fn test_partition_then_with_latest_from() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -1483,17 +1480,17 @@ async fn test_partition_then_with_latest_from() -> Result<()> {
             .clone()
             .into_inner()
             .values(),
-        [person_alice(), animal_dog()]
+        [TestData::person_alice(), TestData::animal_dog()]
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     person_with_animal.assert_no_element_emitted(100).await;
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -1501,7 +1498,7 @@ async fn test_partition_then_with_latest_from() -> Result<()> {
             .clone()
             .into_inner()
             .values(),
-        [person_bob(), animal_cat()]
+        [TestData::person_bob(), TestData::animal_cat()]
     );
 
     Ok(())
@@ -1528,29 +1525,31 @@ async fn test_partition_with_subject_and_filter() -> Result<()> {
     });
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    subject.send(StreamItem::Value(Sequenced::new(animal_bird())))?;
-    subject.send(StreamItem::Value(Sequenced::new(person_charlie())))?;
-    subject.send(StreamItem::Value(Sequenced::new(animal_dog())))?;
-    subject.send(StreamItem::Value(Sequenced::new(person_diane())))?;
-    subject.send(StreamItem::Value(Sequenced::new(animal_spider())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::animal_bird())))?;
+    subject.send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::person_diane())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::animal_spider())))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(older_persons.unwrap_next(500).await)).value(),
-        &person_charlie()
+        &TestData::person_charlie()
     );
     assert_eq!(
         unwrap_value(Some(four_legged.unwrap_next(500).await)).value(),
-        &animal_dog()
+        &TestData::animal_dog()
     );
     assert_eq!(
         unwrap_value(Some(older_persons.unwrap_next(500).await)).value(),
-        &person_diane()
+        &TestData::person_diane()
     );
     assert_eq!(
         unwrap_value(Some(four_legged.unwrap_next(500).await)).value(),
-        &animal_spider()
+        &TestData::animal_spider()
     );
 
     Ok(())
@@ -1578,21 +1577,21 @@ async fn test_share_then_partition() -> Result<()> {
     } = sub2.partition(|data| matches!(data, TestData::Person(_)));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(young1.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(persons2.unwrap_next(500).await)).value(),
-        &person_alice()
+        &TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(adults1.unwrap_next(500).await)).value(),
-        &person_charlie()
+        &TestData::person_charlie()
     );
 
     Ok(())

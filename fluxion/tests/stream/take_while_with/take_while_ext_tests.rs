@@ -20,10 +20,7 @@ use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_cat, animal_dog, person_alice, person_bob, person_charlie, person_dave, person_diane,
-    plant_rose, plant_sunflower, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 static COMBINE_FILTER: fn(&CombinedState<TestData, u64>) -> bool = |_| true;
@@ -42,8 +39,10 @@ async fn subject_take_while_with_stops_on_short_plants() -> Result<()> {
 
     // Act
     // Initialize gate before first source so emission is allowed
-    gate.send(StreamItem::Value(Sequenced::new(plant_sunflower())))?;
-    src_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    gate.send(StreamItem::Value(Sequenced::new(
+        TestData::plant_sunflower(),
+    )))?;
+    src_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
@@ -53,8 +52,8 @@ async fn subject_take_while_with_stops_on_short_plants() -> Result<()> {
 
     // Act
     // Drop gate below threshold, then send next source to trigger termination
-    gate.send(StreamItem::Value(Sequenced::new(plant_rose())))?;
-    src_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    gate.send(StreamItem::Value(Sequenced::new(TestData::plant_rose())))?;
+    src_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     // After predicate becomes false, stream stays silent; ensure no further output is emitted
@@ -76,32 +75,40 @@ async fn test_combine_latest_take_while_with() -> Result<()> {
 
     // Act
     filter_tx.unbounded_send(Sequenced::new(true))?;
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    plant_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    plant_tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(composed.unwrap_next(500).await))
             .into_inner()
             .values(),
-        [person_alice(), animal_dog(), plant_rose()]
+        [
+            TestData::person_alice(),
+            TestData::animal_dog(),
+            TestData::plant_rose()
+        ]
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(composed.unwrap_next(500).await))
             .into_inner()
             .values(),
-        [person_bob(), animal_dog(), plant_rose()]
+        [
+            TestData::person_bob(),
+            TestData::animal_dog(),
+            TestData::plant_rose()
+        ]
     );
 
     // Act
     filter_tx.unbounded_send(Sequenced::new(false))?;
-    person_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     composed.assert_no_element_emitted(100).await;
@@ -137,7 +144,7 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference()
 
     // Act
     predicate_tx.unbounded_send(Sequenced::new(true))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -146,7 +153,7 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -155,7 +162,7 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(
@@ -165,7 +172,7 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference()
 
     // Act
     predicate_tx.unbounded_send(Sequenced::new(false))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     stream.assert_no_element_emitted(100).await;
@@ -201,8 +208,8 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with()
 
     // Act
     predicate_tx.unbounded_send(Sequenced::new(true))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -211,7 +218,7 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -220,8 +227,8 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     // Assert
     assert_eq!(
@@ -231,7 +238,7 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with()
 
     // Act
     predicate_tx.unbounded_send(Sequenced::new(false))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     stream.assert_no_element_emitted(100).await;
@@ -252,23 +259,23 @@ async fn test_ordered_merge_filter_ordered_take_while_with() -> Result<()> {
         .take_while_with(predicate_rx, |_| true);
 
     // Act
-    predicate_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    predicate_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(stream.unwrap_next(500).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    other_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    other_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(stream.unwrap_next(500).await)).value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -287,35 +294,35 @@ async fn test_ordered_merge_take_while_with() -> Result<()> {
 
     // Act
     filter_tx.unbounded_send(Sequenced::new(true))?;
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(composed.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(composed.unwrap_next(500).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(composed.unwrap_next(500).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
     filter_tx.unbounded_send(Sequenced::new(false))?;
-    person_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     composed.assert_no_element_emitted(100).await;
@@ -336,31 +343,31 @@ async fn test_take_latest_when_take_while_with() -> Result<()> {
 
     // Act
     while_filter_tx.unbounded_send(Sequenced::new(true))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     latest_filter_tx
-        .unbounded_send(Sequenced::new(person_alice()))
+        .unbounded_send(Sequenced::new(TestData::person_alice()))
         .unwrap();
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(composed.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    latest_filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    latest_filter_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(composed.unwrap_next(500).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
     while_filter_tx.unbounded_send(Sequenced::new(false))?;
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    latest_filter_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    latest_filter_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     composed.assert_no_element_emitted(100).await;
@@ -378,36 +385,36 @@ async fn test_take_while_always_true() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_cat()
+        TestData::animal_cat()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -423,47 +430,47 @@ async fn test_take_while_basic() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_cat()
+        TestData::animal_cat()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -483,33 +490,33 @@ async fn test_take_while_complex_predicate() -> Result<()> {
     });
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_cat()
+        TestData::animal_cat()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -527,7 +534,7 @@ async fn test_take_while_empty_source() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     drop(source_tx);
     drop(filter_tx);
 
@@ -547,8 +554,8 @@ async fn test_take_while_filer_unset() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -566,30 +573,30 @@ async fn test_take_while_filter_changes_back_to_true() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_cat()
+        TestData::animal_cat()
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     result.assert_no_element_emitted(500).await;
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -607,29 +614,29 @@ async fn test_take_while_filter_updates_without_source() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_cat()
+        TestData::animal_cat()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
     Ok(())
 }
@@ -644,44 +651,44 @@ async fn test_take_while_interleaved_updates() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_cat()
+        TestData::animal_cat()
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -699,45 +706,45 @@ async fn test_take_while_multiple_source_items_same_filter() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    source_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_cat()
+        TestData::animal_cat()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        animal_dog()
+        TestData::animal_dog()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(result.unwrap_next(500).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -755,8 +762,8 @@ async fn test_take_while_with_already_terminated() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
@@ -765,15 +772,15 @@ async fn test_take_while_with_already_terminated() -> Result<()> {
     ));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(500).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(500).await;
@@ -791,8 +798,8 @@ async fn test_take_while_with_alternating_filter_values() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    source_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 2))?;
+    filter_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    source_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 2))?;
 
     // Assert
     assert!(matches!(
@@ -801,8 +808,8 @@ async fn test_take_while_with_alternating_filter_values() -> Result<()> {
     ));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 3))?;
-    source_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 4))?;
+    filter_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 3))?;
+    source_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 4))?;
 
     // Assert
     assert!(matches!(
@@ -811,8 +818,8 @@ async fn test_take_while_with_alternating_filter_values() -> Result<()> {
     ));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 5))?;
-    source_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 6))?;
+    filter_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 5))?;
+    source_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 6))?;
 
     // Assert
     assert!(matches!(
@@ -834,7 +841,7 @@ async fn test_take_while_with_error_at_start() -> Result<()> {
 
     // Act
     filter_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
@@ -852,7 +859,7 @@ async fn test_take_while_with_error_at_start() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
 
@@ -884,7 +891,10 @@ async fn test_take_while_with_error_propagation_at_end_of_chain() -> Result<()> 
     condition_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(true, 0)))?;
     condition_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(false, 3)))?;
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Alice".to_string(), 10),
+        Person {
+            name: "Alice".to_string(),
+            age: 10,
+        },
         1,
     )))?;
 
@@ -905,7 +915,10 @@ async fn test_take_while_with_error_propagation_at_end_of_chain() -> Result<()> 
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Bob".to_string(), 20),
+        Person {
+            name: "Bob".to_string(),
+            age: 20,
+        },
         2,
     )))?;
 
@@ -917,7 +930,10 @@ async fn test_take_while_with_error_propagation_at_end_of_chain() -> Result<()> 
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Charlie".to_string(), 30),
+        Person {
+            name: "Charlie".to_string(),
+            age: 30,
+        },
         3,
     )))?;
 
@@ -941,11 +957,11 @@ async fn test_take_while_with_error_recovery() -> Result<()> {
 
     // Act
     filter_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
 
@@ -967,7 +983,7 @@ async fn test_take_while_with_error_recovery() -> Result<()> {
     // Act
     // aCT
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         3,
     )))?;
 
@@ -988,7 +1004,7 @@ async fn test_take_while_with_error_recovery() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         4,
     )))?;
 
@@ -1023,7 +1039,7 @@ async fn test_take_while_with_filter_error_at_start() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
@@ -1032,7 +1048,7 @@ async fn test_take_while_with_filter_error_at_start() -> Result<()> {
 
     // Act
     filter_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
 
@@ -1041,7 +1057,7 @@ async fn test_take_while_with_filter_error_at_start() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         3,
     )))?;
 
@@ -1064,8 +1080,8 @@ async fn test_take_while_with_filter_false_on_first_source() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -1083,15 +1099,15 @@ async fn test_take_while_with_filter_updates_then_source() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
@@ -1112,13 +1128,13 @@ async fn test_take_while_with_predicate_after_error() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    filter_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1136,7 +1152,7 @@ async fn test_take_while_with_predicate_after_error() -> Result<()> {
     ));
 
     // Act
-    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1157,13 +1173,13 @@ async fn test_take_while_with_propagates_filter_error() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    filter_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1183,7 +1199,7 @@ async fn test_take_while_with_propagates_filter_error() -> Result<()> {
     ));
 
     // Act
-    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1204,13 +1220,13 @@ async fn test_take_while_with_propagates_source_error() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    filter_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    filter_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1230,7 +1246,7 @@ async fn test_take_while_with_propagates_source_error() -> Result<()> {
     ));
 
     // Act
-    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    source_tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1253,19 +1269,19 @@ async fn test_take_while_with_source_before_filter() -> Result<()> {
         source_stream.take_while_with(filter_stream, |f| matches!(f, TestData::Person(_)));
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(

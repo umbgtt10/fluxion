@@ -7,10 +7,7 @@ use anyhow::Result;
 use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_cat, animal_dog, person_alice, person_bob, person_charlie, person_dave, person_diane,
-    plant_rose, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::{sync::Arc, sync::Mutex as StdMutex};
@@ -82,24 +79,30 @@ async fn test_subscribe_cancels_midstream_no_post_cancel_processing() -> Result<
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
-    assert_eq!(*results.lock().await, vec![person_alice(), person_bob()]);
+    assert_eq!(
+        *results.lock().await,
+        vec![TestData::person_alice(), TestData::person_bob()]
+    );
 
     // Act
     cancellation_token_clone.cancel();
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     drop(tx);
     task_handle.await.unwrap();
 
     // Assert
-    assert_eq!(*results.lock().await, vec![person_alice(), person_bob()]);
+    assert_eq!(
+        *results.lock().await,
+        vec![TestData::person_alice(), TestData::person_bob()]
+    );
 
     Ok(())
 }
@@ -188,16 +191,16 @@ async fn test_subscribe_error_aggregation_without_callback() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
     notify_rx.next().await.unwrap();
 
     drop(tx);
@@ -271,23 +274,30 @@ async fn test_subscribe_errors_then_cancellation_no_post_cancel_processing() -> 
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    notify_rx.next().await.unwrap();
-
-    // Assert
-    assert_eq!(*results.lock().await, vec![person_alice(), person_bob()]);
-    assert!(errors.lock().unwrap().is_empty());
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
     assert_eq!(
         *results.lock().await,
-        vec![person_alice(), person_bob(), person_charlie()]
+        vec![TestData::person_alice(), TestData::person_bob()]
+    );
+    assert!(errors.lock().unwrap().is_empty());
+
+    // Act
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    notify_rx.next().await.unwrap();
+
+    // Assert
+    assert_eq!(
+        *results.lock().await,
+        vec![
+            TestData::person_alice(),
+            TestData::person_bob(),
+            TestData::person_charlie()
+        ]
     );
     assert_eq!(
         *errors.lock().unwrap(),
@@ -298,8 +308,8 @@ async fn test_subscribe_errors_then_cancellation_no_post_cancel_processing() -> 
 
     // Act
     cancellation_token_clone.cancel();
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     drop(tx);
     task_handle.await.unwrap();
@@ -307,7 +317,11 @@ async fn test_subscribe_errors_then_cancellation_no_post_cancel_processing() -> 
     // Assert
     assert_eq!(
         *results.lock().await,
-        vec![person_alice(), person_bob(), person_charlie()]
+        vec![
+            TestData::person_alice(),
+            TestData::person_bob(),
+            TestData::person_charlie()
+        ]
     );
     assert_eq!(
         *errors.lock().unwrap(),
@@ -359,7 +373,7 @@ async fn test_subscribe_high_volume_processes_all() -> Result<()> {
 
     // Act
     for _ in 0..100 {
-        tx.unbounded_send(Sequenced::new(person_alice()))?;
+        tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     }
 
     for _ in 0..100 {
@@ -414,11 +428,11 @@ async fn test_subscribe_precancelled_token_processes_nothing() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
     drop(tx);
 
     // Assert
@@ -466,57 +480,64 @@ async fn test_subscribe_processes_items_when_waiting_per_item() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
-    assert_eq!(*results.lock().await, vec![person_alice()]);
+    assert_eq!(*results.lock().await, vec![TestData::person_alice()]);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    notify_rx.next().await.unwrap();
-
-    // Assert
-    assert_eq!(*results.lock().await, vec![person_alice(), person_bob()]);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
     assert_eq!(
         *results.lock().await,
-        vec![person_alice(), person_bob(), person_charlie()]
+        vec![TestData::person_alice(), TestData::person_bob()]
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
     assert_eq!(
         *results.lock().await,
         vec![
-            person_alice(),
-            person_bob(),
-            person_charlie(),
-            person_diane()
+            TestData::person_alice(),
+            TestData::person_bob(),
+            TestData::person_charlie()
         ]
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
     assert_eq!(
         *results.lock().await,
         vec![
-            person_alice(),
-            person_bob(),
-            person_charlie(),
-            person_diane(),
-            person_dave()
+            TestData::person_alice(),
+            TestData::person_bob(),
+            TestData::person_charlie(),
+            TestData::person_diane()
+        ]
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    notify_rx.next().await.unwrap();
+
+    // Assert
+    assert_eq!(
+        *results.lock().await,
+        vec![
+            TestData::person_alice(),
+            TestData::person_bob(),
+            TestData::person_charlie(),
+            TestData::person_diane(),
+            TestData::person_dave()
         ]
     );
 
@@ -573,25 +594,29 @@ async fn test_subscribe_reports_errors_for_animals_and_collects_people() -> Resu
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
     notify_rx.next().await.unwrap();
 
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
     notify_rx.next().await.unwrap();
 
     // Assert
     assert_eq!(
         *results.lock().await,
-        vec![person_alice(), person_bob(), person_charlie()]
+        vec![
+            TestData::person_alice(),
+            TestData::person_bob(),
+            TestData::person_charlie()
+        ]
     );
     assert_eq!(errors.lock().unwrap().len(), 2);
 

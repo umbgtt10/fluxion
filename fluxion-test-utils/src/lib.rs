@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pub mod animal;
+pub mod data_variant;
 pub mod error_injecting_stream;
 pub mod helpers;
 pub mod person;

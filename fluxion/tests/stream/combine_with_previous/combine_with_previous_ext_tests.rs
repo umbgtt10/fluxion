@@ -20,10 +20,7 @@ use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenEx
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_dog, person, person_alice, person_bob, person_charlie, person_dave, person_diane,
-    TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use tokio::spawn;
 
@@ -41,9 +38,10 @@ async fn subject_at_start_complex_chain_propagates_error() -> Result<()> {
         .map_ordered(|item| {
             let ts = item.timestamp();
             let mapped = match item.into_inner() {
-                TestData::Person(person) => {
-                    TestData::Person(Person::new(person.name, person.age + 1))
-                }
+                TestData::Person(person) => TestData::Person(Person {
+                    name: person.name,
+                    age: person.age + 1,
+                }),
                 other => other,
             };
             Sequenced::with_timestamp(mapped, ts)
@@ -67,13 +65,15 @@ async fn subject_at_start_complex_chain_propagates_error() -> Result<()> {
         });
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    subject.send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
 
     // Assert
     assert_eq!(stream.unwrap_next(200).await.unwrap().into_inner(), 36);
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(stream.unwrap_next(200).await.unwrap().into_inner(), 62);
@@ -115,9 +115,9 @@ async fn subject_with_previous_computes_age_deltas() -> Result<()> {
         });
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
-    subject.send(StreamItem::Value(Sequenced::new(person_bob())))?;
-    subject.send(StreamItem::Value(Sequenced::new(person_diane())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::person_diane())))?;
 
     let _ = deltas.unwrap_next(200).await;
 
@@ -141,8 +141,8 @@ async fn test_combine_latest_combine_with_previous() -> Result<()> {
         .combine_with_previous();
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert!(matches!(
@@ -150,12 +150,12 @@ async fn test_combine_latest_combine_with_previous() -> Result<()> {
         StreamItem::Value(val) if val.previous().is_none() && {
             let state = val.current().clone().into_inner();
             let values = state.values();
-            values[0] == person_alice() && values[1] == animal_dog()
+            values[0] == TestData::person_alice() && values[1] == TestData::animal_dog()
         }
     ));
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(matches!(
@@ -163,11 +163,11 @@ async fn test_combine_latest_combine_with_previous() -> Result<()> {
         StreamItem::Value(val) if {
             let prev_state = val.previous().unwrap().clone().into_inner();
             let prev_values = prev_state.values();
-            prev_values[0] == person_alice() && prev_values[1] == animal_dog()
+            prev_values[0] == TestData::person_alice() && prev_values[1] == TestData::animal_dog()
         } && {
             let curr_state = val.current().clone().into_inner();
             let curr_values = curr_state.values();
-            curr_values[0] == person_bob() && curr_values[1] == animal_dog()
+            curr_values[0] == TestData::person_bob() && curr_values[1] == TestData::animal_dog()
         }
     ));
 
@@ -198,8 +198,8 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
         .combine_with_previous();
 
     // Act
-    stream1_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    stream2_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    stream1_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    stream2_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(matches!(
@@ -208,7 +208,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     ));
 
     // Act
-    stream1_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    stream1_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(matches!(
@@ -217,7 +217,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     ));
 
     // Act
-    stream2_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    stream2_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert!(matches!(
@@ -226,13 +226,13 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     ));
 
     // Act
-    stream1_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    stream1_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    stream2_tx.unbounded_send(Sequenced::new(person_dave()))?;
+    stream2_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert!(matches!(
@@ -255,7 +255,7 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
     let mut result = stream.combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person(String::new(), 0)))?;
+    tx.unbounded_send(Sequenced::new(TestData::person(String::new(), 0)))?;
 
     // Assert
     let item = result.unwrap_next(500).await.unwrap();
@@ -264,11 +264,11 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
             item.previous().map(|s| s.value().clone()),
             item.current().value().clone()
         ),
-        (None, person(String::new(), 0))
+        (None, TestData::person(String::new(), 0))
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person(String::new(), 0)))?;
+    tx.unbounded_send(Sequenced::new(TestData::person(String::new(), 0)))?;
 
     // Assert
     let result2 = result.unwrap_next(500).await.unwrap();
@@ -277,11 +277,14 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
             result2.previous().map(|s| s.value().clone()),
             result2.current().value().clone()
         ),
-        (Some(person(String::new(), 0)), person(String::new(), 0))
+        (
+            Some(TestData::person(String::new(), 0)),
+            TestData::person(String::new(), 0)
+        )
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let result3 = result.unwrap_next(500).await.unwrap();
@@ -290,7 +293,10 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
             result3.previous().map(|s| s.value().clone()),
             result3.current().value().clone()
         ),
-        (Some(person(String::new(), 0)), person_alice())
+        (
+            Some(TestData::person(String::new(), 0)),
+            TestData::person_alice()
+        )
     );
 
     Ok(())
@@ -308,7 +314,7 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
             let mut result = stream.combine_with_previous();
 
             // Act
-            tx.unbounded_send(Sequenced::new(person(format!("Person{i}"), i)))
+            tx.unbounded_send(Sequenced::new(TestData::person(format!("Person{i}"), i)))
                 .unwrap();
 
             // Assert
@@ -318,11 +324,12 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
                     item.previous().map(|s| s.value().clone()),
                     item.current().value().clone()
                 ),
-                (None, person(format!("Person{i}"), i))
+                (None, TestData::person(format!("Person{i}"), i))
             );
 
             // Act
-            tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+            tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+                .unwrap();
 
             // Assert
             let result2 = result.unwrap_next(500).await.unwrap();
@@ -331,11 +338,15 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
                     result2.previous().map(|s| s.value().clone()),
                     result2.current().value().clone()
                 ),
-                (Some(person(format!("Person{i}"), i)), person_alice())
+                (
+                    Some(TestData::person(format!("Person{i}"), i)),
+                    TestData::person_alice()
+                )
             );
 
             // Act
-            tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+            tx.unbounded_send(Sequenced::new(TestData::person_bob()))
+                .unwrap();
 
             // Assert
             let result3 = result.unwrap_next(500).await.unwrap();
@@ -344,7 +355,7 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
                     result3.previous().map(|s| s.value().clone()),
                     result3.current().value().clone()
                 ),
-                (Some(person_alice()), person_bob())
+                (Some(TestData::person_alice()), TestData::person_bob())
             );
         });
 
@@ -395,7 +406,7 @@ async fn test_combine_with_previous_for_types() -> Result<()> {
     let mut result = stream.combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let first_result = result.unwrap_next(500).await.unwrap();
@@ -404,11 +415,11 @@ async fn test_combine_with_previous_for_types() -> Result<()> {
             first_result.previous().map(|s| s.value().clone()),
             first_result.current().value().clone()
         ),
-        (None, person_alice())
+        (None, TestData::person_alice())
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     let second_result = result.unwrap_next(500).await.unwrap();
@@ -417,7 +428,7 @@ async fn test_combine_with_previous_for_types() -> Result<()> {
             second_result.previous().map(|s| s.value().clone()),
             second_result.current().value().clone()
         ),
-        (Some(person_alice()), person_bob())
+        (Some(TestData::person_alice()), TestData::person_bob())
     );
 
     Ok(())
@@ -432,9 +443,9 @@ async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
     // Act
     for i in 0..200 {
         match i % 3 {
-            0 => tx.unbounded_send(Sequenced::new(person_alice()))?,
-            1 => tx.unbounded_send(Sequenced::new(person_bob()))?,
-            _ => tx.unbounded_send(Sequenced::new(person_charlie()))?,
+            0 => tx.unbounded_send(Sequenced::new(TestData::person_alice()))?,
+            1 => tx.unbounded_send(Sequenced::new(TestData::person_bob()))?,
+            _ => tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?,
         }
     }
     drop(tx);
@@ -446,7 +457,7 @@ async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
             first.previous().map(|s| s.value().clone()),
             first.current().value().clone()
         ),
-        (None, person_alice())
+        (None, TestData::person_alice())
     );
     let second = result.unwrap_next(500).await.unwrap();
     assert_eq!(
@@ -454,7 +465,7 @@ async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
             second.previous().map(|s| s.value().clone()),
             second.current().value().clone()
         ),
-        (Some(person_alice()), person_bob())
+        (Some(TestData::person_alice()), TestData::person_bob())
     );
 
     // Act
@@ -538,7 +549,7 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
     let mut result = stream.combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let first_result = result.unwrap_next(500).await.unwrap();
@@ -547,11 +558,11 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
             first_result.previous().map(|s| s.value().clone()),
             first_result.current().value().clone()
         ),
-        (None, person_alice())
+        (None, TestData::person_alice())
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     let second_result = result.unwrap_next(500).await.unwrap();
@@ -560,11 +571,11 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
             second_result.previous().map(|s| s.value().clone()),
             second_result.current().value().clone()
         ),
-        (Some(person_alice()), person_bob())
+        (Some(TestData::person_alice()), TestData::person_bob())
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     let third_result = result.unwrap_next(500).await.unwrap();
@@ -573,7 +584,7 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
             third_result.previous().map(|s| s.value().clone()),
             third_result.current().value().clone()
         ),
-        (Some(person_bob()), person_charlie())
+        (Some(TestData::person_bob()), TestData::person_charlie())
     );
 
     Ok(())
@@ -586,7 +597,7 @@ async fn test_combine_with_previous_no_previous_value_emits() -> Result<()> {
     let mut result = stream.combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let result = result.unwrap_next(500).await.unwrap();
@@ -595,7 +606,7 @@ async fn test_combine_with_previous_no_previous_value_emits() -> Result<()> {
             result.previous().map(|s| s.value().clone()),
             result.current().value().clone()
         ),
-        (None, person_alice())
+        (None, TestData::person_alice())
     );
 
     Ok(())
@@ -725,7 +736,7 @@ async fn test_combine_with_previous_single_previous_value() -> Result<()> {
     let mut result = stream.combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let first_result = result.unwrap_next(500).await.unwrap();
@@ -734,11 +745,11 @@ async fn test_combine_with_previous_single_previous_value() -> Result<()> {
             first_result.previous().map(|s| s.value().clone()),
             first_result.current().value().clone()
         ),
-        (None, person_alice())
+        (None, TestData::person_alice())
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     let second_result = result.unwrap_next(500).await.unwrap();
@@ -747,7 +758,7 @@ async fn test_combine_with_previous_single_previous_value() -> Result<()> {
             second_result.previous().map(|s| s.value().clone()),
             second_result.current().value().clone()
         ),
-        (Some(person_alice()), person_bob())
+        (Some(TestData::person_alice()), TestData::person_bob())
     );
 
     Ok(())
@@ -760,7 +771,7 @@ async fn test_combine_with_previous_single_value_stream() -> Result<()> {
     let mut result = stream.combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     drop(tx);
 
     let item = result.unwrap_next(500).await.unwrap();
@@ -771,7 +782,7 @@ async fn test_combine_with_previous_single_value_stream() -> Result<()> {
             item.previous().map(|s| s.value().clone()),
             item.current().value().clone()
         ),
-        (None, person_alice())
+        (None, TestData::person_alice())
     );
 
     result.assert_ended(500).await;
@@ -786,7 +797,7 @@ async fn test_combine_with_previous_stream_ends() -> Result<()> {
     let mut result = stream.combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let first_result = result.unwrap_next(500).await.unwrap();
@@ -795,11 +806,11 @@ async fn test_combine_with_previous_stream_ends() -> Result<()> {
             first_result.previous().map(|s| s.value().clone()),
             first_result.current().value().clone()
         ),
-        (None, person_alice())
+        (None, TestData::person_alice())
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     let second_result = result.unwrap_next(500).await.unwrap();
@@ -808,7 +819,7 @@ async fn test_combine_with_previous_stream_ends() -> Result<()> {
             second_result.previous().map(|s| s.value().clone()),
             second_result.current().value().clone()
         ),
-        (Some(person_alice()), person_bob())
+        (Some(TestData::person_alice()), TestData::person_bob())
     );
 
     // Act
@@ -834,30 +845,30 @@ async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> R
         .combine_with_previous();
 
     // Act
-    person1_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person1_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
         stream.unwrap_next(500).await,
-        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
+        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == TestData::person_alice()
     ));
 
     // Act
-    person2_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person2_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(matches!(
         stream.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_alice())
     ));
 
     // Act
-    person1_tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35
+    person1_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // 35
 
     // Assert
     assert!(matches!(
         stream.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_bob())
     ));
 
     Ok(())
@@ -878,19 +889,19 @@ async fn test_distinct_until_changed_error_propagation_in_composition() -> Resul
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(val) if *val.current().value() == person_alice() && val.previous().is_none()
+        StreamItem::Value(val) if *val.current().value() == TestData::person_alice() && val.previous().is_none()
     ));
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
 
@@ -908,14 +919,14 @@ async fn test_distinct_until_changed_error_propagation_in_composition() -> Resul
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         4,
     )))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(val) if *val.current().value() == person_bob() && val.previous().as_ref().map(|p| p.value()) == Some(&person_alice())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_bob() && val.previous().as_ref().map(|p| p.value()) == Some(&TestData::person_alice())
     ));
 
     drop(tx);
@@ -936,36 +947,36 @@ async fn test_filter_ordered_combine_with_previous() -> Result<()> {
         .combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     stream.assert_no_element_emitted(500).await;
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(matches!(
         stream.unwrap_next(500).await,
-        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_bob()
+        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == TestData::person_bob()
     ));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert!(matches!(
         stream.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_bob())
     ));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert!(matches!(
         stream.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == person_dave() && matches!(&val.previous(), Some(prev) if *prev.value() == person_charlie())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_dave() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_charlie())
     ));
 
     Ok(())
@@ -979,7 +990,7 @@ async fn test_filter_ordered_then_combine_with_previous_propagates_error() -> Re
     let mut result = stream.filter_ordered(|_| true).combine_with_previous();
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1009,7 +1020,7 @@ async fn test_map_ordered_then_combine_with_previous_propagates_error() -> Resul
     let mut result = stream.map_ordered(|x| x).combine_with_previous();
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1043,30 +1054,30 @@ async fn test_ordered_merge_combine_with_previous() -> Result<()> {
         .combine_with_previous();
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
         composed.unwrap_next(500).await,
-        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
+        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == TestData::person_alice()
     ));
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert!(matches!(
         composed.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == animal_dog() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
+        StreamItem::Value(val) if *val.current().value() == TestData::animal_dog() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_alice())
     ));
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(matches!(
         composed.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == animal_dog())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::animal_dog())
     ));
 
     Ok(())
@@ -1083,43 +1094,43 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
         .combine_with_previous();
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(matches!(
         composed.unwrap_next(500).await,
-        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
+        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == TestData::person_alice()
     ));
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(matches!(
         composed.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_alice())
     ));
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert!(matches!(
         composed.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_bob())
     ));
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_dave()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_dave()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert!(matches!(
         composed.unwrap_next(500).await,
-        StreamItem::Value(val) if *val.current().value() == person_dave() && matches!(&val.previous(), Some(prev) if *prev.value() == person_charlie())
+        StreamItem::Value(val) if *val.current().value() == TestData::person_dave() && matches!(&val.previous(), Some(prev) if *prev.value() == TestData::person_charlie())
     ));
 
     Ok(())

@@ -17,11 +17,7 @@ use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_rx::stream::with_previous::WithPrevious;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal, animal_ant, animal_bird, animal_cat, animal_dog, animal_spider, person, person_alice,
-    person_bob, person_charlie, person_dave, person_diane, plant_fern, plant_rose, plant_sunflower,
-    TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::StreamExt;
 
@@ -37,11 +33,13 @@ async fn subject_as_filter_for_emit_when() -> Result<()> {
     );
 
     // Act
-    src_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_subject.send(StreamItem::Value(Sequenced::new(plant_rose())))?;
+    src_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_subject.send(StreamItem::Value(Sequenced::new(TestData::plant_rose())))?;
     stream.assert_no_element_emitted(100).await;
 
-    filter_subject.send(StreamItem::Value(Sequenced::new(plant_sunflower())))?;
+    filter_subject.send(StreamItem::Value(Sequenced::new(
+        TestData::plant_sunflower(),
+    )))?;
 
     // Assert
     assert!(
@@ -49,8 +47,8 @@ async fn subject_as_filter_for_emit_when() -> Result<()> {
     );
 
     // Act
-    src_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    filter_subject.send(StreamItem::Value(Sequenced::new(plant_fern())))?;
+    src_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    filter_subject.send(StreamItem::Value(Sequenced::new(TestData::plant_fern())))?;
 
     // Assert
     assert!(
@@ -87,16 +85,16 @@ async fn test_combine_with_previous_emit_when_map_ordered() -> Result<()> {
         .emit_when(threshold_stream, filter_fn);
 
     // Act
-    threshold_tx.unbounded_send(Sequenced::new(person_bob()))?; // Threshold 30
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?; // 25 - below threshold
+    threshold_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // Threshold 30
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // 25 - below threshold
 
     // Assert
     stream.assert_no_element_emitted(100).await;
 
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - above threshold
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // 35 - above threshold
     let result = unwrap_value(Some(stream.unwrap_next(500).await));
 
-    assert_eq!(*result.value(), person_charlie());
+    assert_eq!(*result.value(), TestData::person_charlie());
 
     Ok(())
 }
@@ -198,19 +196,19 @@ async fn test_emit_when_both_values_required() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert: Nothing emitted yet (no filter value)
     result.assert_no_element_emitted(100).await;
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(
         emitted_item.value(),
-        &person_alice(),
+        &TestData::person_alice(),
         "Expected Alice to be emitted after both values are present"
     );
     Ok(())
@@ -243,28 +241,28 @@ async fn test_emit_when_complex_multi_condition() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_diane()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(emitted_item.value(), &person_diane());
+    assert_eq!(emitted_item.value(), &TestData::person_diane());
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_ant()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(emitted_item.value(), &person_bob());
+    assert_eq!(emitted_item.value(), &TestData::person_bob());
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -294,20 +292,20 @@ async fn test_emit_when_cross_type_comparison() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_spider()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::animal_ant()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -337,26 +335,26 @@ async fn test_emit_when_delta_based_filtering() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_diane()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(
         emitted_item.value(),
-        &person_diane(),
+        &TestData::person_diane(),
         "Expected Diane to be emitted when age difference > 10"
     );
 
@@ -436,36 +434,36 @@ async fn test_emit_when_filter_compares_source_and_filter() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(
         emitted_item.value(),
-        &person_alice(),
+        &TestData::person_alice(),
         "Expected Alice to be emitted when age > legs"
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_spider()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(
         emitted_item.value(),
-        &person_alice(),
+        &TestData::person_alice(),
         "Expected Alice to be emitted when age > legs (spider)"
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_ant()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_ant()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(
         emitted_item.value(),
-        &person_alice(),
+        &TestData::person_alice(),
         "Expected Alice to be emitted when age > legs (ant)"
     );
 
@@ -486,10 +484,10 @@ async fn test_emit_when_filter_panics() {
 
     // Act
     source_tx
-        .unbounded_send(Sequenced::new(person_alice()))
+        .unbounded_send(Sequenced::new(TestData::person_alice()))
         .unwrap();
     filter_tx
-        .unbounded_send(Sequenced::new(animal_dog()))
+        .unbounded_send(Sequenced::new(TestData::animal_dog()))
         .unwrap();
 
     // Assert: Should panic when filter is evaluated
@@ -585,25 +583,25 @@ async fn test_emit_when_filter_stream_closes() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
-    assert_eq!(emitted_item.value(), &person_alice());
+    assert_eq!(emitted_item.value(), &TestData::person_alice());
 
     // Act
     drop(filter_tx);
 
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted_item.value(),
-        &person_bob(),
+        &TestData::person_bob(),
         "Expected source updates to continue after filter stream closes"
     );
 
@@ -632,25 +630,25 @@ async fn test_emit_when_filter_stream_updates_trigger_reevaluation() -> Result<(
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_bird()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_bird()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(emitted_item.value(), &person_alice());
+    assert_eq!(emitted_item.value(), &TestData::person_alice());
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_bird()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_bird()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(emitted_item.value(), &person_alice());
+    assert_eq!(emitted_item.value(), &TestData::person_alice());
 
     Ok(())
 }
@@ -709,39 +707,39 @@ async fn test_emit_when_multiple_source_updates_with_comparison() -> Result<()> 
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted_item.value(),
-        &person_bob(),
+        &TestData::person_bob(),
         "Expected Bob (30, even) to be emitted"
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_dave()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted_item.value(),
-        &person_dave(),
+        &TestData::person_dave(),
         "Expected Dave (28, even) to be emitted"
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -771,25 +769,25 @@ async fn test_emit_when_name_length_comparison() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(
         emitted_item.value(),
-        &person_charlie(),
+        &TestData::person_charlie(),
         "Expected Charlie to be emitted when name longer than Dog"
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -845,7 +843,10 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
 
     let mapped_trigger = trigger_stream.map_ordered(|x| {
         if let TestData::Animal(a) = x.value() {
-            Sequenced::with_timestamp(animal(a.species.clone(), a.legs * 2), x.timestamp())
+            Sequenced::with_timestamp(
+                TestData::animal(a.species.clone(), a.legs * 2),
+                x.timestamp(),
+            )
         } else {
             x.clone()
         }
@@ -865,11 +866,11 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
 
     // Act
     trigger_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_dog(),
+        TestData::animal_dog(),
         1,
     )))?;
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         2,
     )))?;
 
@@ -892,7 +893,7 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
 
     // Act
     trigger_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_spider(),
+        TestData::animal_spider(),
         4,
     )))?;
 
@@ -904,7 +905,7 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         5,
     )))?;
 
@@ -927,7 +928,7 @@ async fn test_emit_when_propagates_error_from_scanned_source() -> Result<()> {
         if let TestData::Person(p) = x {
             *acc += p.age;
         }
-        person("Sum".to_string(), *acc)
+        TestData::person("Sum".to_string(), *acc)
     });
 
     let mut result =
@@ -944,11 +945,11 @@ async fn test_emit_when_propagates_error_from_scanned_source() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
     trigger_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_dog(),
+        TestData::animal_dog(),
         2,
     )))?;
 
@@ -957,7 +958,7 @@ async fn test_emit_when_propagates_error_from_scanned_source() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         3,
     )))?;
 
@@ -980,7 +981,7 @@ async fn test_emit_when_propagates_error_from_scanned_source() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_charlie(),
+        TestData::person_charlie(),
         5,
     )))?;
 
@@ -1145,35 +1146,35 @@ async fn test_emit_when_source_stream_closes_after_filter() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
-    assert_eq!(emitted_item.value(), &person_alice());
+    assert_eq!(emitted_item.value(), &TestData::person_alice());
 
     // Act
     drop(source_tx);
 
-    filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted_item.value(),
-        &person_alice(),
+        &TestData::person_alice(),
         "Expected filter updates to re-emit latest source after source closes"
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(animal_spider()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::animal_spider()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
-    assert_eq!(emitted_item.value(), &person_alice());
+    assert_eq!(emitted_item.value(), &TestData::person_alice());
 
     Ok(())
 }
@@ -1201,45 +1202,45 @@ async fn test_emit_when_stateful_comparison() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
-    source_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted_item.value(),
-        &person_charlie(),
+        &TestData::person_charlie(),
         "Expected Charlie to be emitted when age > threshold"
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_diane()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted_item.value(),
-        &person_diane(),
+        &TestData::person_diane(),
         "Expected Diane to be emitted when age > threshold"
     );
 
     // Act
-    filter_tx.unbounded_send(Sequenced::new(person_diane()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -1269,19 +1270,19 @@ async fn test_emit_when_threshold_comparison() -> Result<()> {
     let mut result = source_stream.emit_when(filter_stream, filter_fn);
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    filter_tx.unbounded_send(Sequenced::new(plant_sunflower()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
+    filter_tx.unbounded_send(Sequenced::new(TestData::plant_sunflower()))?;
 
     // Assert
     let emitted_item = unwrap_value(Some(result.unwrap_next(500).await));
     assert_eq!(
         emitted_item.value(),
-        &plant_rose(),
+        &TestData::plant_rose(),
         "Expected Rose to be emitted when height difference > 50"
     );
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(plant_sunflower()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::plant_sunflower()))?;
 
     // Assert
     result.assert_no_element_emitted(100).await;
@@ -1324,64 +1325,64 @@ async fn test_ordered_merge_combine_with_previous_emit_when() -> Result<()> {
         .emit_when(threshold_mapped, filter_fn);
 
     // Act
-    threshold_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    threshold_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
-    person1_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person1_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     output_stream.assert_no_element_emitted(100).await;
 
     // Act
-    person2_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    person2_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     let emitted = unwrap_value(Some(output_stream.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted.current().value(),
-        &person_charlie(),
+        &TestData::person_charlie(),
         "Expected Charlie (35) to be emitted when >= threshold (30)"
     );
 
     // Act
-    person1_tx.unbounded_send(Sequenced::new(person_dave()))?;
+    person1_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     output_stream.assert_no_element_emitted(100).await;
 
     // Act
-    person2_tx.unbounded_send(Sequenced::new(person_diane()))?;
+    person2_tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     let emitted = unwrap_value(Some(output_stream.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted.current().value(),
-        &person_diane(),
+        &TestData::person_diane(),
         "Expected Diane (40) to be emitted when >= threshold (30)"
     );
 
     // Act
-    threshold_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    threshold_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     let emitted = unwrap_value(Some(output_stream.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted.current().value(),
-        &person_diane(),
+        &TestData::person_diane(),
         "Expected Diane (40) to be re-emitted when threshold changes to 25"
     );
 
     // Act
-    person1_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person1_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     let emitted = unwrap_value(Some(output_stream.unwrap_next(500).await));
 
     // Assert
     assert_eq!(
         emitted.current().value(),
-        &person_bob(),
+        &TestData::person_bob(),
         "Expected Bob (30) to be emitted when >= threshold (25)"
     );
 

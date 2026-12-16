@@ -19,10 +19,7 @@ use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal, animal_bird, animal_dog, animal_spider, person, person_alice, person_bob,
-    person_charlie, person_dave, plant_oak, plant_rose, plant_sunflower, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::StreamExt;
 use tokio::spawn;
@@ -44,12 +41,12 @@ async fn subject_ordered_merge_distinct_by_species() -> Result<()> {
 
     // Act
     plants.send(StreamItem::Value(Sequenced::with_timestamp(
-        plant_rose(),
+        TestData::plant_rose(),
         1,
     )))?;
-    other_tx.unbounded_send(Sequenced::with_timestamp(plant_rose(), 2))?;
+    other_tx.unbounded_send(Sequenced::with_timestamp(TestData::plant_rose(), 2))?;
     plants.send(StreamItem::Value(Sequenced::with_timestamp(
-        plant_sunflower(),
+        TestData::plant_sunflower(),
         3,
     )))?;
 
@@ -76,14 +73,18 @@ async fn test_filter_then_ordered_merge() -> Result<()> {
     let mut result = filtered1.ordered_merge(vec![filtered2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(animal_spider(), 3))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(plant_rose(), 4))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::animal_spider(), 3))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::plant_rose(), 4))?;
 
     // Assert
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &animal_dog()));
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &animal_spider()));
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::animal_dog())
+    );
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::animal_spider())
+    );
 
     Ok(())
 }
@@ -109,20 +110,20 @@ async fn test_filter_then_ordered_merge_with_errors() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 3),
+        TestData::person("P1".to_string(), 3),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 7),
+        TestData::person("P2".to_string(), 7),
         2,
     )))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P3".to_string(), 2),
+        TestData::person("P3".to_string(), 2),
         3,
     )))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal("A1".to_string(), 8),
+        TestData::animal("A1".to_string(), 8),
         4,
     )))?;
 
@@ -167,9 +168,9 @@ async fn test_map_then_ordered_merge() -> Result<()> {
     let mut result = mapped1.ordered_merge(vec![mapped2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_bob(), 3))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 3))?;
 
     // Assert
     assert!(
@@ -197,17 +198,17 @@ async fn test_ordered_merge_chained_with_errors() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 10),
+        TestData::person("P1".to_string(), 10),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
     tx3.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 20),
+        TestData::person("P2".to_string(), 20),
         2,
     )))?;
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 2")))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P3".to_string(), 30),
+        TestData::person("P3".to_string(), 30),
         3,
     )))?;
 
@@ -244,7 +245,10 @@ async fn test_ordered_merge_consecutive_errors_same_stream() -> Result<()> {
     // Act
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 2")))?;
-    tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(plant_oak(), 1)))?;
+    tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
+        TestData::plant_oak(),
+        1,
+    )))?;
 
     // Assert
     assert!(matches!(
@@ -256,7 +260,7 @@ async fn test_ordered_merge_consecutive_errors_same_stream() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == plant_oak())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::plant_oak())
     );
 
     Ok(())
@@ -302,10 +306,12 @@ async fn test_ordered_merge_does_not_wait_for_all_streams() -> Result<()> {
     let mut merged = s1.ordered_merge(vec![s2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
 
     // Assert
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &person_alice()));
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::person_alice())
+    );
 
     Ok(())
 }
@@ -319,10 +325,10 @@ async fn test_ordered_merge_duplicate_timestamps() -> Result<()> {
     let mut merged = s1.ordered_merge(vec![s2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 1))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_spider(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 1))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 2))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_spider(), 2))?;
 
     // Assert
     let first = merged.unwrap_next(200).await.into_inner();
@@ -330,12 +336,12 @@ async fn test_ordered_merge_duplicate_timestamps() -> Result<()> {
     let third = merged.unwrap_next(200).await.into_inner();
     let fourth = merged.unwrap_next(200).await.into_inner();
 
-    assert!(first == person_alice() || first == animal_dog());
-    assert!(second == person_alice() || second == animal_dog());
+    assert!(first == TestData::person_alice() || first == TestData::animal_dog());
+    assert!(second == TestData::person_alice() || second == TestData::animal_dog());
     assert_ne!(first, second);
 
-    assert!(third == person_bob() || third == animal_spider());
-    assert!(fourth == person_bob() || fourth == animal_spider());
+    assert!(third == TestData::person_bob() || third == TestData::animal_spider());
+    assert!(fourth == TestData::person_bob() || fourth == TestData::animal_spider());
     assert_ne!(third, fourth);
 
     Ok(())
@@ -354,9 +360,18 @@ async fn test_ordered_merge_empty_after_filter() -> Result<()> {
     });
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person("P1".to_string(), 1), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("P2".to_string(), 2), 2))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person("P3".to_string(), 3), 3))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P1".to_string(), 1),
+        1,
+    ))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P2".to_string(), 2),
+        2,
+    ))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P3".to_string(), 3),
+        3,
+    ))?;
 
     drop(tx1);
     drop(tx2);
@@ -393,8 +408,8 @@ async fn test_ordered_merge_ends_when_all_closed() -> Result<()> {
     let mut merged = s1.ordered_merge(vec![s2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 2))?;
 
     let _ = merged.unwrap_next(200).await;
     let _ = merged.unwrap_next(200).await;
@@ -425,20 +440,20 @@ async fn test_ordered_merge_error_after_filter() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 1),
+        TestData::person("P1".to_string(), 1),
         1,
     )))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 2),
+        TestData::person("P2".to_string(), 2),
         2,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P3".to_string(), 3),
+        TestData::person("P3".to_string(), 3),
         3,
     )))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P4".to_string(), 4),
+        TestData::person("P4".to_string(), 4),
         4,
     )))?;
 
@@ -468,7 +483,7 @@ async fn test_ordered_merge_error_at_start() -> Result<()> {
     // Act
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Early error")))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_dave(),
+        TestData::person_dave(),
         1,
     )))?;
 
@@ -479,7 +494,7 @@ async fn test_ordered_merge_error_at_start() -> Result<()> {
     ));
 
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == person_dave())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::person_dave())
     );
 
     Ok(())
@@ -495,14 +510,14 @@ async fn test_ordered_merge_error_before_stream_ends() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_bird(),
+        TestData::animal_bird(),
         1,
     )))?;
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
 
     // Assert
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == animal_bird())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::animal_bird())
     );
 
     assert!(matches!(
@@ -557,8 +572,8 @@ async fn test_ordered_merge_error_preserves_timestamp_through_pipeline() -> Resu
     let mut result = s1.ordered_merge(vec![s2]).into_stream().map_ordered(|x| {
         let ts = x.timestamp();
         let doubled = match x.into_inner() {
-            TestData::Person(p) => person(p.name, p.age * 2),
-            TestData::Animal(a) => animal(a.species, a.legs * 2),
+            TestData::Person(p) => TestData::person(p.name, p.age * 2),
+            TestData::Animal(a) => TestData::animal(a.species, a.legs * 2),
             other => other,
         };
         Sequenced::with_timestamp(doubled, ts)
@@ -566,12 +581,12 @@ async fn test_ordered_merge_error_preserves_timestamp_through_pipeline() -> Resu
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 10),
+        TestData::person("P1".to_string(), 10),
         5,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 20),
+        TestData::person("P2".to_string(), 20),
         10,
     )))?;
 
@@ -656,19 +671,34 @@ async fn test_ordered_merge_filter_map_chain() -> Result<()> {
         .map_ordered(|x| {
             let ts = x.timestamp();
             let halved = match x.into_inner() {
-                TestData::Person(p) => person(p.name, p.age / 2),
-                TestData::Animal(a) => animal(a.species, a.legs / 2),
+                TestData::Person(p) => TestData::person(p.name, p.age / 2),
+                TestData::Animal(a) => TestData::animal(a.species, a.legs / 2),
                 other => other,
             };
             Sequenced::with_timestamp(halved, ts)
         });
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person("P1".to_string(), 1), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("P2".to_string(), 2), 2))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(animal("A1".to_string(), 4), 3))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("P3".to_string(), 5), 4))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person("P4".to_string(), 6), 5))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P1".to_string(), 1),
+        1,
+    ))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P2".to_string(), 2),
+        2,
+    ))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::animal("A1".to_string(), 4),
+        3,
+    ))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P3".to_string(), 5),
+        4,
+    ))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P4".to_string(), 6),
+        5,
+    ))?;
 
     // Assert
     assert!(
@@ -718,8 +748,8 @@ async fn test_ordered_merge_map_filter_chain_with_errors() -> Result<()> {
         .map_ordered(|x| {
             let ts = x.timestamp();
             let doubled = match x.into_inner() {
-                TestData::Person(p) => person(p.name, p.age * 2),
-                TestData::Animal(a) => animal(a.species, a.legs * 2),
+                TestData::Person(p) => TestData::person(p.name, p.age * 2),
+                TestData::Animal(a) => TestData::animal(a.species, a.legs * 2),
                 other => other,
             };
             Sequenced::with_timestamp(doubled, ts)
@@ -732,16 +762,16 @@ async fn test_ordered_merge_map_filter_chain_with_errors() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 1),
+        TestData::person("P1".to_string(), 1),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 3),
+        TestData::person("P2".to_string(), 3),
         2,
     )))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P3".to_string(), 2),
+        TestData::person("P3".to_string(), 2),
         3,
     )))?;
 
@@ -766,16 +796,22 @@ async fn test_ordered_merge_map_preserves_timestamps() -> Result<()> {
     let mut result = s1.ordered_merge(vec![s2]).map_ordered(|x| {
         let ts = x.timestamp();
         let doubled = match x.into_inner() {
-            TestData::Person(p) => person(p.name, p.age * 2),
-            TestData::Animal(a) => animal(a.species, a.legs * 2),
+            TestData::Person(p) => TestData::person(p.name, p.age * 2),
+            TestData::Animal(a) => TestData::animal(a.species, a.legs * 2),
             other => other,
         };
         Sequenced::with_timestamp(doubled, ts)
     });
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person("P1".to_string(), 10), 5))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("P2".to_string(), 20), 10))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P1".to_string(), 10),
+        5,
+    ))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P2".to_string(), 20),
+        10,
+    ))?;
 
     // Assert
     let first = result.unwrap_next(200).await;
@@ -800,14 +836,18 @@ async fn test_ordered_merge_mixed_testdata_then_filter() -> Result<()> {
         .filter_ordered(|item| matches!(item, TestData::Person(_)));
 
     // Act
-    person_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
-    person_tx.unbounded_send(Sequenced::with_timestamp(person_bob(), 3))?;
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_spider(), 4))?;
+    person_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 2))?;
+    person_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 3))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(TestData::animal_spider(), 4))?;
 
     // Assert
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &person_alice()));
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &person_bob()));
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::person_alice())
+    );
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::person_bob())
+    );
 
     Ok(())
 }
@@ -822,20 +862,32 @@ async fn test_ordered_merge_mixed_types_in_enum() -> Result<()> {
     let mut merged = person_stream.ordered_merge(vec![animal_stream, plant_stream]);
 
     // Act
-    person_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
-    plant_tx.unbounded_send(Sequenced::with_timestamp(plant_rose(), 3))?;
-    person_tx.unbounded_send(Sequenced::with_timestamp(person_bob(), 4))?;
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_bird(), 5))?;
-    plant_tx.unbounded_send(Sequenced::with_timestamp(plant_sunflower(), 6))?;
+    person_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 2))?;
+    plant_tx.unbounded_send(Sequenced::with_timestamp(TestData::plant_rose(), 3))?;
+    person_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 4))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(TestData::animal_bird(), 5))?;
+    plant_tx.unbounded_send(Sequenced::with_timestamp(TestData::plant_sunflower(), 6))?;
 
     // Assert
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &person_alice()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &animal_dog()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &plant_rose()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &person_bob()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &animal_bird()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &plant_sunflower()));
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::person_alice())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::animal_dog())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::plant_rose())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::person_bob())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::animal_bird())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::plant_sunflower())
+    );
 
     Ok(())
 }
@@ -850,13 +902,13 @@ async fn test_ordered_merge_multiple_errors_from_different_streams() -> Result<(
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        plant_rose(),
+        TestData::plant_rose(),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 2")))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_spider(),
+        TestData::animal_spider(),
         4,
     )))?;
 
@@ -867,7 +919,7 @@ async fn test_ordered_merge_multiple_errors_from_different_streams() -> Result<(
     ));
 
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == plant_rose())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::plant_rose())
     );
 
     assert!(matches!(
@@ -876,7 +928,7 @@ async fn test_ordered_merge_multiple_errors_from_different_streams() -> Result<(
     ));
 
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == animal_spider())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::animal_spider())
     );
 
     Ok(())
@@ -902,11 +954,11 @@ async fn test_ordered_merge_multiple_errors_through_map() -> Result<()> {
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 2")))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 10),
+        TestData::person("P1".to_string(), 10),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 20),
+        TestData::person("P2".to_string(), 20),
         2,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 3")))?;
@@ -940,18 +992,31 @@ async fn test_ordered_merge_multiple_streams() -> Result<()> {
     let mut merged = person_stream.ordered_merge(vec![animal_stream, plant_stream]);
 
     // Act
-    person_tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 5))?;
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_dog(), 1))?;
-    plant_tx.unbounded_send(Sequenced::with_timestamp(plant_rose(), 3))?;
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_spider(), 2))?;
-    plant_tx.unbounded_send(Sequenced::with_timestamp(plant_oak(), 4))?;
+    person_tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 5))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 1))?;
+    plant_tx.unbounded_send(Sequenced::with_timestamp(TestData::plant_rose(), 3))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(TestData::animal_spider(), 2))?;
+    plant_tx.unbounded_send(Sequenced::with_timestamp(TestData::plant_oak(), 4))?;
 
     // Assert
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &animal_dog()));
-    assert_eq!(merged.unwrap_next(200).await.into_inner(), animal_spider());
-    assert_eq!(merged.unwrap_next(200).await.into_inner(), plant_rose());
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &plant_oak()));
-    assert_eq!(merged.unwrap_next(200).await.into_inner(), person_alice());
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::animal_dog())
+    );
+    assert_eq!(
+        merged.unwrap_next(200).await.into_inner(),
+        TestData::animal_spider()
+    );
+    assert_eq!(
+        merged.unwrap_next(200).await.into_inner(),
+        TestData::plant_rose()
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::plant_oak())
+    );
+    assert_eq!(
+        merged.unwrap_next(200).await.into_inner(),
+        TestData::person_alice()
+    );
 
     Ok(())
 }
@@ -965,18 +1030,26 @@ async fn test_ordered_merge_one_stream_closes_early() -> Result<()> {
     let mut merged = s1.ordered_merge(vec![s2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 2))?;
     drop(tx1);
 
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 3))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_spider(), 4))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 3))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_spider(), 4))?;
 
     // Assert
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &person_alice()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &person_bob()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &animal_dog()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &animal_spider()));
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::person_alice())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::person_bob())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::animal_dog())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::animal_spider())
+    );
 
     drop(tx2);
     merged.assert_ended(500).await;
@@ -1020,15 +1093,21 @@ async fn test_ordered_merge_parallel_sends() -> Result<()> {
     // Act
     spawn(async move {
         for i in 0..100 {
-            tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), (i * 2) as u64))
-                .unwrap();
+            tx1.unbounded_send(Sequenced::with_timestamp(
+                TestData::person_alice(),
+                (i * 2) as u64,
+            ))
+            .unwrap();
         }
     });
 
     spawn(async move {
         for i in 0..100 {
-            tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), (i * 2 + 1) as u64))
-                .unwrap();
+            tx2.unbounded_send(Sequenced::with_timestamp(
+                TestData::animal_dog(),
+                (i * 2 + 1) as u64,
+            ))
+            .unwrap();
         }
     });
 
@@ -1061,10 +1140,22 @@ async fn test_ordered_merge_preserves_ordering_through_map() -> Result<()> {
     });
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person("P3".to_string(), 30), 3))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("P1".to_string(), 10), 1))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person("P4".to_string(), 40), 4))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("P2".to_string(), 20), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P3".to_string(), 30),
+        3,
+    ))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P1".to_string(), 10),
+        1,
+    ))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P4".to_string(), 40),
+        4,
+    ))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P2".to_string(), 20),
+        2,
+    ))?;
 
     // Assert
     assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == "P1"));
@@ -1084,17 +1175,17 @@ async fn test_ordered_merge_preserves_timestamp_metadata() -> Result<()> {
     let mut merged = s1.ordered_merge(vec![s2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 10))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 20))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 10))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 20))?;
 
     // Assert
     let first = merged.unwrap_next(200).await;
     assert_eq!(first.timestamp(), 10);
-    assert_eq!(first.into_inner(), person_alice());
+    assert_eq!(first.into_inner(), TestData::person_alice());
 
     let second = merged.unwrap_next(200).await;
     assert_eq!(second.timestamp(), 20);
-    assert_eq!(second.into_inner(), animal_dog());
+    assert_eq!(second.into_inner(), TestData::animal_dog());
 
     Ok(())
 }
@@ -1109,20 +1200,20 @@ async fn test_ordered_merge_propagates_error_from_first_stream() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "Error from stream 1",
     )))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_dog(),
+        TestData::animal_dog(),
         2,
     )))?;
 
     // Assert
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == person_alice())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::person_alice())
     );
 
     assert!(matches!(
@@ -1131,7 +1222,7 @@ async fn test_ordered_merge_propagates_error_from_first_stream() -> Result<()> {
     ));
 
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == animal_dog())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::animal_dog())
     );
 
     Ok(())
@@ -1147,14 +1238,14 @@ async fn test_ordered_merge_propagates_error_from_second_stream() -> Result<()> 
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "Error from stream 2",
     )))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_charlie(),
+        TestData::person_charlie(),
         3,
     )))?;
 
@@ -1165,11 +1256,11 @@ async fn test_ordered_merge_propagates_error_from_second_stream() -> Result<()> 
     ));
 
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == person_bob())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::person_bob())
     );
 
     assert!(
-        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == person_charlie())
+        matches!(&merged.unwrap_next(100).await, StreamItem::Value(v) if *v.value() == TestData::person_charlie())
     );
 
     Ok(())
@@ -1186,14 +1277,18 @@ async fn test_ordered_merge_then_filter() -> Result<()> {
         .filter_ordered(|item| matches!(item, TestData::Person(_)));
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_bob(), 3))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_spider(), 4))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 3))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_spider(), 4))?;
 
     // Assert
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &person_alice()));
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &person_bob()));
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::person_alice())
+    );
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::person_bob())
+    );
 
     Ok(())
 }
@@ -1214,20 +1309,20 @@ async fn test_ordered_merge_then_filter_with_errors() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 25),
+        TestData::person("P1".to_string(), 25),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 30),
+        TestData::person("P2".to_string(), 30),
         2,
     )))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P3".to_string(), 27),
+        TestData::person("P3".to_string(), 27),
         3,
     )))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P4".to_string(), 40),
+        TestData::person("P4".to_string(), 40),
         4,
     )))?;
 
@@ -1263,9 +1358,9 @@ async fn test_ordered_merge_then_map() -> Result<()> {
     });
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(plant_rose(), 3))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::plant_rose(), 3))?;
 
     // Assert
     assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &"Alice".to_string()));
@@ -1284,7 +1379,7 @@ async fn test_ordered_merge_then_map_with_errors() -> Result<()> {
     let mut result = s1.ordered_merge(vec![s2]).into_stream().map_ordered(|x| {
         let ts = x.timestamp();
         let doubled = match x.into_inner() {
-            TestData::Person(p) => person(p.name, p.age * 2),
+            TestData::Person(p) => TestData::person(p.name, p.age * 2),
             other => other,
         };
         Sequenced::with_timestamp(doubled, ts)
@@ -1292,12 +1387,12 @@ async fn test_ordered_merge_then_map_with_errors() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 10),
+        TestData::person("P1".to_string(), 10),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 15),
+        TestData::person("P2".to_string(), 15),
         2,
     )))?;
 
@@ -1328,16 +1423,24 @@ async fn test_ordered_merge_then_ordered_merge() -> Result<()> {
     let mut result = merged_12.ordered_merge(vec![s3]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx3.unbounded_send(Sequenced::with_timestamp(plant_rose(), 2))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 3))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_bob(), 4))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx3.unbounded_send(Sequenced::with_timestamp(TestData::plant_rose(), 2))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 3))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 4))?;
 
     // Assert
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &person_alice()));
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &plant_rose()));
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &animal_dog()));
-    assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if v == &person_bob()));
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::person_alice())
+    );
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::plant_rose())
+    );
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::animal_dog())
+    );
+    assert!(
+        matches!(&result.unwrap_next(200).await.into_inner(), v if v == &TestData::person_bob())
+    );
 
     Ok(())
 }
@@ -1360,8 +1463,8 @@ async fn test_ordered_merge_three_streams_filter_map_errors() -> Result<()> {
         .map_ordered(|x| {
             let ts = x.timestamp();
             let halved = match x.into_inner() {
-                TestData::Person(p) => person(p.name, p.age / 2),
-                TestData::Animal(a) => animal(a.species, a.legs / 2),
+                TestData::Person(p) => TestData::person(p.name, p.age / 2),
+                TestData::Animal(a) => TestData::animal(a.species, a.legs / 2),
                 other => other,
             };
             Sequenced::with_timestamp(halved, ts)
@@ -1369,16 +1472,16 @@ async fn test_ordered_merge_three_streams_filter_map_errors() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P1".to_string(), 2),
+        TestData::person("P1".to_string(), 2),
         1,
     )))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
     tx3.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person("P2".to_string(), 3),
+        TestData::person("P2".to_string(), 3),
         2,
     )))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal("A1".to_string(), 4),
+        TestData::animal("A1".to_string(), 4),
         3,
     )))?;
 
@@ -1443,12 +1546,30 @@ async fn test_ordered_merge_three_streams_with_filter() -> Result<()> {
     });
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person("P1".to_string(), 1), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("P2".to_string(), 3), 2))?;
-    tx3.unbounded_send(Sequenced::with_timestamp(person("P3".to_string(), 5), 3))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(animal("A1".to_string(), 6), 4))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person("P4".to_string(), 7), 5))?;
-    tx3.unbounded_send(Sequenced::with_timestamp(person("P5".to_string(), 9), 6))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P1".to_string(), 1),
+        1,
+    ))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P2".to_string(), 3),
+        2,
+    ))?;
+    tx3.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P3".to_string(), 5),
+        3,
+    ))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(
+        TestData::animal("A1".to_string(), 6),
+        4,
+    ))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P4".to_string(), 7),
+        5,
+    ))?;
+    tx3.unbounded_send(Sequenced::with_timestamp(
+        TestData::person("P5".to_string(), 9),
+        6,
+    ))?;
 
     // Assert
     assert!(
@@ -1473,16 +1594,26 @@ async fn test_ordered_merge_timestamp_ordering() -> Result<()> {
     let mut merged = s1.ordered_merge(vec![s2]);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_charlie(), 3))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_dave(), 4))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(person_bob(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_charlie(), 3))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_dave(), 4))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 2))?;
 
     // Assert
-    assert_eq!(merged.unwrap_next(200).await.into_inner(), person_alice());
-    assert_eq!(merged.unwrap_next(200).await.into_inner(), person_bob());
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &person_charlie()));
-    assert!(matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &person_dave()));
+    assert_eq!(
+        merged.unwrap_next(200).await.into_inner(),
+        TestData::person_alice()
+    );
+    assert_eq!(
+        merged.unwrap_next(200).await.into_inner(),
+        TestData::person_bob()
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::person_charlie())
+    );
+    assert!(
+        matches!(&merged.unwrap_next(200).await.into_inner(), v if v == &TestData::person_dave())
+    );
 
     Ok(())
 }
@@ -1507,10 +1638,10 @@ async fn test_ordered_merge_with_complex_pipeline() -> Result<()> {
         .filter_ordered(|x| *x > 25);
 
     // Act
-    tx1.unbounded_send(Sequenced::with_timestamp(person_alice(), 1))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(animal_dog(), 2))?;
-    tx1.unbounded_send(Sequenced::with_timestamp(person_bob(), 3))?;
-    tx2.unbounded_send(Sequenced::with_timestamp(plant_sunflower(), 4))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 1))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 2))?;
+    tx1.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 3))?;
+    tx2.unbounded_send(Sequenced::with_timestamp(TestData::plant_sunflower(), 4))?;
 
     // Assert
     assert!(matches!(&result.unwrap_next(200).await.into_inner(), v if *v == 30));

@@ -14,9 +14,7 @@ use fluxion_rx::stream::start_with::start_with_ext::StartWithExt;
 use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_dog, person_alice, person_bob, person_charlie, person_dave, person_diane, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 fn animal_legs(data: &TestData) -> u32 {
@@ -43,8 +41,8 @@ async fn subject_skip_items_with_latest_from_ignores_prelude() -> Result<()> {
         .subscribe()
         .unwrap()
         .start_with(vec![
-            StreamItem::Value(Sequenced::with_timestamp(person_alice(), 1)),
-            StreamItem::Value(Sequenced::with_timestamp(person_bob(), 2)),
+            StreamItem::Value(Sequenced::with_timestamp(TestData::person_alice(), 1)),
+            StreamItem::Value(Sequenced::with_timestamp(TestData::person_bob(), 2)),
         ])
         .skip_items(2)
         .with_latest_from(context.subscribe().unwrap(), |state| {
@@ -56,11 +54,11 @@ async fn subject_skip_items_with_latest_from_ignores_prelude() -> Result<()> {
 
     // Act
     context.send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_dog(),
+        TestData::animal_dog(),
         3,
     )))?;
     primary.send(StreamItem::Value(Sequenced::with_timestamp(
-        person_charlie(),
+        TestData::person_charlie(),
         4,
     )))?;
 
@@ -79,24 +77,24 @@ async fn test_map_ordered_skip_items() -> Result<()> {
         .skip_items(2);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_diane()
+        TestData::person_diane()
     );
 
     Ok(())
@@ -110,7 +108,7 @@ async fn test_map_ordered_then_skip_items_propagates_error() -> Result<()> {
     let mut result = stream.map_ordered(|x| x).skip_items(1);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     result.assert_no_element_emitted(100).await;
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Map error")))?;
@@ -121,7 +119,7 @@ async fn test_map_ordered_then_skip_items_propagates_error() -> Result<()> {
         StreamItem::Error(_)
     ));
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     assert!(matches!(
         result.unwrap_next(100).await,
         StreamItem::Value(_)
@@ -139,24 +137,24 @@ async fn test_ordered_merge_then_skip_items() -> Result<()> {
     let mut stream = s1_rx.ordered_merge(vec![s2_rx]).skip_items(3);
 
     // Act
-    s1_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    s2_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    s1_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    s2_tx.unbounded_send(Sequenced::new(person_dave()))?;
+    s1_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    s2_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    s1_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    s2_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(stream.unwrap_next(500).await)).value(),
-        person_dave()
+        TestData::person_dave()
     );
 
     // Act
-    s1_tx.unbounded_send(Sequenced::new(person_diane()))?;
+    s1_tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(stream.unwrap_next(500).await)).value(),
-        person_diane()
+        TestData::person_diane()
     );
 
     Ok(())
@@ -190,8 +188,8 @@ async fn test_skip_more_than_available() -> Result<()> {
     let mut result = stream.skip_items(10);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     drop(tx);
 
     // Assert
@@ -232,15 +230,15 @@ async fn test_skip_skips_initial_items() -> Result<()> {
     let mut result = stream.skip_items(2);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
     drop(tx);
 
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     result.assert_ended(100).await;

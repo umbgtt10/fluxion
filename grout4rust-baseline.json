@@ -1,33 +1,7 @@
 {
   "offences": {
-    "benches/stream/distinct_until_changed_by_bench.rs\u001fowned-functions\u001fbench_distinct_until_changed_by": 1,
-    "benches/stream/distinct_until_changed_by_bench.rs\u001fowned-functions\u001fmake_stream_case_insensitive": 1,
-    "benches/stream/distinct_until_changed_by_bench.rs\u001fowned-functions\u001fmake_stream_threshold": 1,
-    "benches/stream/distinct_until_changed_by_bench.rs\u001fowned-functions\u001fmake_stream_with_duplicates": 1,
-    "benches/subject_bench.rs\u001fowned-functions\u001fbench_subject": 1,
-    "src/animal.rs\u001frecords-and-objects\u001fAnimal": 1,
-    "src/person.rs\u001frecords-and-objects\u001fPerson": 1,
-    "src/plant.rs\u001frecords-and-objects\u001fPlant": 1,
     "src/stream/combine_latest/intermediate_state.rs\u001fconstructor-injection\u001fIntermediateState::insert": 1,
     "src/stream/combine_latest/intermediate_state.rs\u001finjected-dependencies\u001fIntermediateState::insert": 1,
-    "src/stream/combine_latest/intermediate_state.rs\u001finjected-dependencies\u001fIntermediateState::new": 1,
-    "src/test_data.rs\u001fowned-functions\u001fanimal": 1,
-    "src/test_data.rs\u001fowned-functions\u001fanimal_ant": 1,
-    "src/test_data.rs\u001fowned-functions\u001fanimal_bird": 1,
-    "src/test_data.rs\u001fowned-functions\u001fanimal_cat": 1,
-    "src/test_data.rs\u001fowned-functions\u001fanimal_dog": 1,
-    "src/test_data.rs\u001fowned-functions\u001fanimal_spider": 1,
-    "src/test_data.rs\u001fowned-functions\u001fperson": 1,
-    "src/test_data.rs\u001fowned-functions\u001fperson_alice": 1,
-    "src/test_data.rs\u001fowned-functions\u001fperson_bob": 1,
-    "src/test_data.rs\u001fowned-functions\u001fperson_charlie": 1,
-    "src/test_data.rs\u001fowned-functions\u001fperson_dave": 1,
-    "src/test_data.rs\u001fowned-functions\u001fperson_diane": 1,
-    "src/test_data.rs\u001fowned-functions\u001fplant": 1,
-    "src/test_data.rs\u001fowned-functions\u001fplant_fern": 1,
-    "src/test_data.rs\u001fowned-functions\u001fplant_oak": 1,
-    "src/test_data.rs\u001fowned-functions\u001fplant_rose": 1,
-    "src/test_data.rs\u001fowned-functions\u001fplant_sunflower": 1,
-    "src/test_data.rs\u001frecord-home\u001fDataVariant": 1
+    "src/stream/combine_latest/intermediate_state.rs\u001finjected-dependencies\u001fIntermediateState::new": 1
   }
 }

@@ -19,9 +19,7 @@ use fluxion_rx::stream::share::share_ext::ShareExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    person_alice, person_bob, person_charlie, person_diane, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::StreamExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -41,7 +39,7 @@ async fn drop_closes_subject_and_cancels_task() {
     drop(shared);
 
     // Try to send - should work (sender not connected to shared)
-    let _ = tx.unbounded_send(Sequenced::new(person_diane()));
+    let _ = tx.unbounded_send(Sequenced::new(TestData::person_diane()));
 
     // Assert
     // Subscriber should complete (subject closed)
@@ -66,15 +64,20 @@ async fn each_subscriber_can_chain_independently() {
     // Map: add 10 years to age
     let mut mapped = shared.subscribe().unwrap().map_ordered(|data| {
         let updated = match data.into_inner() {
-            TestData::Person(p) => TestData::Person(Person::new(p.name, p.age + 10)),
+            TestData::Person(p) => TestData::Person(Person {
+                name: p.name,
+                age: p.age + 10,
+            }),
             other => other,
         };
         Sequenced::new(updated)
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap(); // Alice(25): filtered out, mapped to 35
-    tx.unbounded_send(Sequenced::new(person_charlie())).unwrap(); // Charlie(35): passes filter, mapped to 45
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+        .unwrap(); // Alice(25): filtered out, mapped to 35
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))
+        .unwrap(); // Charlie(35): passes filter, mapped to 45
 
     // Assert
     assert!(matches!(
@@ -122,20 +125,26 @@ async fn high_subscriber_count_broadcasts_correctly() {
         .collect();
 
     // Act - send items
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
-    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+        .unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))
+        .unwrap();
 
     // Assert - all subscribers receive both items
     for (i, sub) in subscribers.iter_mut().enumerate() {
         let first = unwrap_value(Some(sub.unwrap_next(500).await)).into_inner();
         assert_eq!(
             first,
-            person_alice(),
+            TestData::person_alice(),
             "Subscriber {i} did not receive Alice"
         );
 
         let second = unwrap_value(Some(sub.unwrap_next(500).await)).into_inner();
-        assert_eq!(second, person_bob(), "Subscriber {i} did not receive Bob");
+        assert_eq!(
+            second,
+            TestData::person_bob(),
+            "Subscriber {i} did not receive Bob"
+        );
     }
 
     // Verify subscriber count
@@ -179,8 +188,10 @@ async fn late_subscriber_does_not_receive_past_items() {
 
     // Act
     // Send before late subscriber subscribes
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
-    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+        .unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))
+        .unwrap();
 
     // Consume items to ensure they're processed
     let _ = _consumer.unwrap_next(500).await;
@@ -190,12 +201,13 @@ async fn late_subscriber_does_not_receive_past_items() {
     let mut late_sub = shared.subscribe().unwrap();
 
     // Send after subscribing
-    tx.unbounded_send(Sequenced::new(person_charlie())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))
+        .unwrap();
 
     // Assert
     assert_eq!(
         unwrap_value(Some(late_sub.unwrap_next(500).await)).into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
 }
 
@@ -210,16 +222,17 @@ async fn share_broadcasts_to_multiple_subscribers() {
     let mut sub2 = shared.subscribe().unwrap();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+        .unwrap();
 
     // Assert - both subscribers receive the same value
     assert_eq!(
         unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
 }
 
@@ -233,13 +246,14 @@ async fn share_completes_subscribers_when_source_completes() {
     let mut sub1 = shared.subscribe().unwrap();
 
     // Act - drop sender to complete source
-    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))
+        .unwrap();
     drop(tx);
 
     // Assert - subscriber receives value then completes
     assert_eq!(
         unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     sub1.assert_ended(500).await;
 }
@@ -302,7 +316,10 @@ async fn shared_error_propagates_through_chained_operators() -> Result<()> {
 
     let source = rx.map_ordered(|data| {
         let updated = match data.into_inner() {
-            TestData::Person(p) => TestData::Person(Person::new(p.name, p.age + 1)),
+            TestData::Person(p) => TestData::Person(Person {
+                name: p.name,
+                age: p.age + 1,
+            }),
             other => other,
         };
         Sequenced::new(updated)
@@ -325,7 +342,7 @@ async fn shared_error_propagates_through_chained_operators() -> Result<()> {
     let mut sub2 = shared.subscribe().unwrap().combine_with_previous();
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert_eq!(
@@ -370,7 +387,7 @@ async fn shared_multiple_errors_propagate_in_order() -> Result<()> {
     let mut sub = shared.subscribe().unwrap();
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("first error")))?;
 
     // Assert
@@ -402,7 +419,7 @@ async fn shared_propagates_error_and_closes_all_subscribers() -> Result<()> {
     let mut sub3 = shared.subscribe().unwrap();
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "critical failure",
     )))?;
@@ -454,8 +471,8 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Resu
     let mut sub2 = shared.subscribe().unwrap().combine_with_previous();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     let first1 = unwrap_value(Some(sub1.unwrap_next(500).await));
 
@@ -508,11 +525,11 @@ async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> Res
     let mut sub2 = shared.subscribe().unwrap().distinct_until_changed();
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // back to Alice - should emit
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // back to Alice - should emit
 
     // Assert
     assert!(matches!(
@@ -564,9 +581,9 @@ async fn shared_with_filter_ordered_each_subscriber_filters_independently() -> R
         .filter_ordered(|data| matches!(data, TestData::Person(p) if p.age < 30));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // 25 - young
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // 30 - adult
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - adult
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // 25 - young
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // 30 - adult
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // 35 - adult
 
     // Assert
     assert!(matches!(
@@ -597,7 +614,10 @@ async fn shared_with_map_ordered_transforms_per_subscriber() -> Result<()> {
     // Two subscribers with different map transformations
     let mut add_10_years = shared.subscribe().unwrap().map_ordered(|data| {
         let updated = match data.into_inner() {
-            TestData::Person(p) => TestData::Person(Person::new(p.name, p.age + 10)),
+            TestData::Person(p) => TestData::Person(Person {
+                name: p.name,
+                age: p.age + 10,
+            }),
             other => other,
         };
         Sequenced::new(updated)
@@ -605,14 +625,17 @@ async fn shared_with_map_ordered_transforms_per_subscriber() -> Result<()> {
 
     let mut double_age = shared.subscribe().unwrap().map_ordered(|data| {
         let updated = match data.into_inner() {
-            TestData::Person(p) => TestData::Person(Person::new(p.name, p.age * 2)),
+            TestData::Person(p) => TestData::Person(Person {
+                name: p.name,
+                age: p.age * 2,
+            }),
             other => other,
         };
         Sequenced::new(updated)
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // Alice, 25
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // Alice, 25
 
     // Assert
     assert!(matches!(
@@ -645,8 +668,8 @@ async fn shared_with_mixed_combine_latest_combines_subscribers() -> Result<()> {
         .combine_latest(vec![stream], |_| true);
 
     // Act - send items
-    tx1.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx2.unbounded_send(Sequenced::new(person_alice()))?;
+    tx1.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx2.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert - combine_latest emits when both have values
     // After Alice is sent, both subscribers receive it, so we get (Alice, Alice)
@@ -659,10 +682,10 @@ async fn shared_with_mixed_combine_latest_combines_subscribers() -> Result<()> {
             .into_inner()
             .values()
             .clone(),
-        vec![person_charlie(), person_alice()]
+        vec![TestData::person_charlie(), TestData::person_alice()]
     );
 
-    tx2.unbounded_send(Sequenced::new(person_bob()))?;
+    tx2.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // After Bob is sent, we get a combination with Bob on one side
     assert_eq!(
@@ -674,10 +697,10 @@ async fn shared_with_mixed_combine_latest_combines_subscribers() -> Result<()> {
             .into_inner()
             .values()
             .clone(),
-        vec![person_charlie(), person_bob()]
+        vec![TestData::person_charlie(), TestData::person_bob()]
     );
 
-    tx1.unbounded_send(Sequenced::new(person_diane()))?;
+    tx1.unbounded_send(Sequenced::new(TestData::person_diane()))?;
 
     // After Bob is sent, we get a combination with Bob on one side
     assert_eq!(
@@ -689,7 +712,7 @@ async fn shared_with_mixed_combine_latest_combines_subscribers() -> Result<()> {
             .into_inner()
             .values()
             .clone(),
-        vec![person_diane(), person_bob()]
+        vec![TestData::person_diane(), TestData::person_bob()]
     );
 
     Ok(())
@@ -711,7 +734,7 @@ async fn shared_with_on_error_allows_selective_handling() -> Result<()> {
     let mut strict = shared.subscribe().unwrap();
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "transient network issue",
     )))?;
@@ -769,9 +792,9 @@ async fn shared_with_scan_ordered_accumulates_per_subscriber() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // age 25
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // age 25
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // age 30
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // age 35
 
     let result = sum_ages.unwrap_next(500).await.unwrap();
 
@@ -828,7 +851,7 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> Result<(
     let mut delivered = shared.subscribe().unwrap();
 
     // Act - send items
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     let _ = delivered.unwrap_next(500).await;
 
     // Assert - combine_latest emits when both have values
@@ -842,10 +865,10 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> Result<(
             .into_inner()
             .values()
             .clone(),
-        vec![person_alice(), person_alice()]
+        vec![TestData::person_alice(), TestData::person_alice()]
     );
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     let _ = delivered.unwrap_next(500).await;
 
     // After Bob is sent, we get a combination with Bob on one side
@@ -858,7 +881,7 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> Result<(
             .into_inner()
             .values()
             .clone(),
-        vec![person_bob(), person_alice()]
+        vec![TestData::person_bob(), TestData::person_alice()]
     );
 
     assert_eq!(
@@ -870,7 +893,7 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> Result<(
             .into_inner()
             .values()
             .clone(),
-        vec![person_bob(), person_bob()]
+        vec![TestData::person_bob(), TestData::person_bob()]
     );
 
     Ok(())
@@ -896,7 +919,7 @@ async fn shared_with_transient_filtered_combine_latest_combines_subscribers() ->
             });
 
     // Act - send items
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert - combine_latest emits when both have values with matching timestamps
     assert_eq!(
@@ -908,10 +931,10 @@ async fn shared_with_transient_filtered_combine_latest_combines_subscribers() ->
             .into_inner()
             .values()
             .clone(),
-        vec![person_alice(), person_alice()]
+        vec![TestData::person_alice(), TestData::person_alice()]
     );
 
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // After Bob is sent, both subscribers receive it with the same timestamp, so we get (Bob, Bob)
     assert_eq!(
@@ -923,7 +946,7 @@ async fn shared_with_transient_filtered_combine_latest_combines_subscribers() ->
             .into_inner()
             .values()
             .clone(),
-        vec![person_bob(), person_bob()]
+        vec![TestData::person_bob(), TestData::person_bob()]
     );
 
     Ok(())
@@ -942,7 +965,10 @@ async fn source_operators_run_once_per_emission() {
         call_count_clone.fetch_add(1, Ordering::SeqCst);
         // Add 100 years to age
         let updated = match data.into_inner() {
-            TestData::Person(p) => TestData::Person(Person::new(p.name, p.age + 100)),
+            TestData::Person(p) => TestData::Person(Person {
+                name: p.name,
+                age: p.age + 100,
+            }),
             other => other,
         };
         Sequenced::new(updated)
@@ -955,7 +981,8 @@ async fn source_operators_run_once_per_emission() {
     let mut sub3 = shared.subscribe().unwrap();
 
     // Act - send one item
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+        .unwrap();
 
     // Consume from all subscribers
     let _ = sub1.next().await;
@@ -1014,7 +1041,8 @@ async fn subscriber_count_tracks_active_subscribers() {
     // Act
     // Drop one subscriber and send to trigger cleanup
     drop(sub2);
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+        .unwrap();
 
     // Consume to trigger cleanup
     let _ = sub1.unwrap_next(500).await;
@@ -1036,7 +1064,8 @@ async fn subscriber_dropped_mid_stream_does_not_affect_others() {
     let sub3 = shared.subscribe().unwrap(); // Will be dropped
 
     // Act - send first item
-    tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))
+        .unwrap();
 
     // Consume from all three
     let _ = sub1.unwrap_next(500).await;
@@ -1046,24 +1075,26 @@ async fn subscriber_dropped_mid_stream_does_not_affect_others() {
     drop(sub3);
 
     // Send more items - remaining subscribers should still receive them
-    tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
-    tx.unbounded_send(Sequenced::new(person_charlie())).unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))
+        .unwrap();
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))
+        .unwrap();
 
     // Assert - sub1 and sub2 still receive items
     assert_eq!(
         unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         unwrap_value(Some(sub1.unwrap_next(500).await)).into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
     assert_eq!(
         unwrap_value(Some(sub2.unwrap_next(500).await)).into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
 }

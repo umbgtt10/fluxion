@@ -18,10 +18,7 @@ use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromEx
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal, animal_cat, animal_dog, person_alice, person_bob, person_charlie, person_dave,
-    person_diane, plant_rose, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use fluxion_test_utils::test_wrapper::TestWrapper;
 use futures::{FutureExt, StreamExt};
@@ -62,8 +59,8 @@ async fn subject_combines_with_latest_from() -> Result<()> {
     });
 
     // Act
-    secondary_subject.send(StreamItem::Value(Sequenced::new(animal_cat())))?;
-    primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    secondary_subject.send(StreamItem::Value(Sequenced::new(TestData::animal_cat())))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(stream.unwrap_next(200).await.unwrap().into_inner(), 140);
@@ -97,9 +94,9 @@ async fn test_filter_ordered_with_latest_from() -> Result<()> {
         .with_latest_from(secondary_rx, name_combiner);
 
     // Act
-    secondary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
-    primary_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     let result = unwrap_value(Some(stream.unwrap_next(500).await));
     let combined_name = result.clone().into_inner();
@@ -108,8 +105,8 @@ async fn test_filter_ordered_with_latest_from() -> Result<()> {
     assert_eq!(combined_name, "Alice with animal Dog (4 legs)");
 
     // Act
-    secondary_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     let result = unwrap_value(Some(stream.unwrap_next(500).await));
     let combined_name = result.clone().into_inner();
@@ -118,8 +115,8 @@ async fn test_filter_ordered_with_latest_from() -> Result<()> {
     assert_eq!(combined_name, "Charlie with person Bob (age 30)");
 
     // Act
-    primary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::plant_rose()))?;
 
     // Assert
     stream.assert_no_element_emitted(100).await;
@@ -152,8 +149,8 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
     );
 
     // Act
-    s3_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    s1_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    s3_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    s1_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -162,7 +159,7 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
     );
 
     // Act
-    s2_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    s2_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
@@ -171,8 +168,8 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
     );
 
     // Act
-    s3_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    s1_tx.unbounded_send(Sequenced::new(person_dave()))?;
+    s3_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    s1_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(
@@ -208,17 +205,17 @@ async fn test_take_latest_when_with_latest_from_custom_selector() -> Result<()> 
         .with_latest_from(secondary_rx, age_difference_selector);
 
     // Act
-    secondary_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    source_tx.unbounded_send(Sequenced::new(person_bob()))?;
-    trigger_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    trigger_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let result = unwrap_value(Some(stream.unwrap_next(500).await));
     assert_eq!(result.clone().into_inner(), "Age difference: 5");
 
     // Act
-    source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    trigger_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    trigger_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -227,9 +224,9 @@ async fn test_take_latest_when_with_latest_from_custom_selector() -> Result<()> 
     );
 
     // Act
-    secondary_tx.unbounded_send(Sequenced::new(person_diane()))?;
-    source_tx.unbounded_send(Sequenced::new(person_dave()))?;
-    trigger_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
+    source_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    trigger_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -249,30 +246,30 @@ async fn test_with_latest_from_basic() -> Result<()> {
     let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_cat(), person_alice()]
+        &[TestData::animal_cat(), TestData::person_alice()]
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_dog(), person_alice()]
+        &[TestData::animal_dog(), TestData::person_alice()]
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert!(result.next().now_or_never().is_none());
@@ -321,9 +318,9 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
         .with_latest_from(secondary_rx, age_combiner);
 
     // Act
-    secondary_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    primary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    primary_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -332,7 +329,7 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
     );
 
     // Act
-    primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -341,8 +338,8 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
     );
 
     // Act
-    secondary_tx.unbounded_send(Sequenced::new(person_diane()))?;
-    primary_tx.unbounded_send(Sequenced::new(person_dave()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(
@@ -367,8 +364,8 @@ async fn test_with_latest_from_custom_selector() -> Result<()> {
     let mut result = animal_stream.with_latest_from(person_stream, custom_selector);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert!(unwrap_value(Some(result.unwrap_next(500).await))
@@ -417,20 +414,32 @@ async fn test_with_latest_from_error_propagation_at_end_of_chain() -> Result<()>
         .with_latest_from(stream2, |state| {
             let values = state.values();
             let age_sum = values[0].age + values[1].age;
-            Sequenced::new(Person::new("Combined".to_string(), age_sum))
+            Sequenced::new(Person {
+                name: "Combined".to_string(),
+                age: age_sum,
+            })
         });
 
     // Act
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Secondary".to_string(), 10),
+        Person {
+            name: "Secondary".to_string(),
+            age: 10,
+        },
         0,
     )))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Secondary".to_string(), 999),
+        Person {
+            name: "Secondary".to_string(),
+            age: 999,
+        },
         1000,
     )))?;
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Main".to_string(), 5),
+        Person {
+            name: "Main".to_string(),
+            age: 5,
+        },
         1,
     )))?;
 
@@ -451,7 +460,10 @@ async fn test_with_latest_from_error_propagation_at_end_of_chain() -> Result<()>
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Main".to_string(), 6),
+        Person {
+            name: "Main".to_string(),
+            age: 6,
+        },
         2,
     )))?;
 
@@ -473,15 +485,18 @@ async fn test_with_latest_from_large_number_of_emissions() -> Result<()> {
     let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     for i in 0..100 {
-        animal_tx.unbounded_send(Sequenced::new(animal(format!("Animal{}", i), 4)))?;
+        animal_tx.unbounded_send(Sequenced::new(TestData::animal(format!("Animal{}", i), 4)))?;
     }
 
     // Assert
     for i in 0..100 {
         let element = unwrap_value(Some(result.unwrap_next(500).await));
-        assert_eq!(element.clone().into_inner().values()[1], person_alice());
+        assert_eq!(
+            element.clone().into_inner().values()[1],
+            TestData::person_alice()
+        );
         if let TestData::Animal(ref animal) = element.clone().into_inner().values()[0] {
             assert_eq!(animal.species, format!("Animal{}", i));
         } else {
@@ -507,24 +522,24 @@ async fn test_with_latest_from_multiple_concurrent_streams() -> Result<()> {
     let mut stream2 = stream2;
 
     // Act
-    person_tx1.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx1.unbounded_send(Sequenced::new(animal_cat()))?;
-    person_tx2.unbounded_send(Sequenced::new(person_bob()))?;
-    animal_tx2.unbounded_send(Sequenced::new(animal_dog()))?;
+    person_tx1.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx1.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
+    person_tx2.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    animal_tx2.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(stream1.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_cat(), person_alice()]
+        &[TestData::animal_cat(), TestData::person_alice()]
     );
 
     assert_eq!(
         unwrap_value(Some(stream2.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_dog(), person_bob()]
+        &[TestData::animal_dog(), TestData::person_bob()]
     );
 
     Ok(())
@@ -539,24 +554,24 @@ async fn test_with_latest_from_ordering_preserved() -> Result<()> {
     let mut result = primary_stream.with_latest_from(secondary_stream, result_selector);
 
     // Act
-    secondary_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    primary_tx.unbounded_send(Sequenced::new(animal_cat()))?;
-    primary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    secondary_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     let element1 = unwrap_value(Some(result.unwrap_next(500).await));
     let ts1 = element1.timestamp();
     assert_eq!(
         element1.into_inner().values(),
-        &[animal_cat(), person_alice()]
+        &[TestData::animal_cat(), TestData::person_alice()]
     );
 
     let element2 = unwrap_value(Some(result.unwrap_next(500).await));
     let ts2 = element2.timestamp();
     assert_eq!(
         element2.into_inner().values(),
-        &[animal_dog(), person_alice()]
+        &[TestData::animal_dog(), TestData::person_alice()]
     );
     assert!(ts2 > ts1);
     result.assert_no_element_emitted(100).await;
@@ -573,20 +588,20 @@ async fn test_with_latest_from_primary_completes_early() -> Result<()> {
     let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_cat(), person_alice()]
+        &[TestData::animal_cat(), TestData::person_alice()]
     );
 
     // Act
     drop(animal_tx);
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     drop(person_tx);
 
     // Assert
@@ -608,7 +623,7 @@ async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
 
     // Act
     secondary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
 
@@ -617,7 +632,7 @@ async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
 
     // Act
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_cat(),
+        TestData::animal_cat(),
         2,
     )))?;
 
@@ -640,7 +655,7 @@ async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
 
     // Act
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_dog(),
+        TestData::animal_dog(),
         4,
     )))?;
 
@@ -666,12 +681,12 @@ async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
 
     // Act
     secondary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
     result.assert_no_element_emitted(100).await;
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_cat(),
+        TestData::animal_cat(),
         2,
     )))?;
 
@@ -694,12 +709,12 @@ async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
 
     // Act
     secondary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         5,
     )))?;
     result.assert_no_element_emitted(100).await;
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_dog(),
+        TestData::animal_dog(),
         6,
     )))?;
 
@@ -721,27 +736,27 @@ async fn test_with_latest_from_secondary_completes_early() -> Result<()> {
     let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     drop(person_tx);
-    animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_cat(), person_alice()]
+        &[TestData::animal_cat(), TestData::person_alice()]
     );
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_dog(), person_alice()]
+        &[TestData::animal_dog(), TestData::person_alice()]
     );
 
     Ok(())
@@ -756,7 +771,7 @@ async fn test_with_latest_from_secondary_emits_first_no_output() -> Result<()> {
     let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert!(result.next().now_or_never().is_none());
@@ -773,28 +788,28 @@ async fn test_with_latest_from_secondary_updates_latest() -> Result<()> {
     let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_cat()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_cat(), person_alice()]
+        &[TestData::animal_cat(), TestData::person_alice()]
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     assert!(result.next().now_or_never().is_none());
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
         unwrap_value(Some(result.unwrap_next(500).await))
             .into_inner()
             .values(),
-        &[animal_dog(), person_bob()]
+        &[TestData::animal_dog(), TestData::person_bob()]
     );
 
     Ok(())
@@ -810,12 +825,12 @@ async fn test_with_latest_from_selector_continues_after_error() -> Result<()> {
 
     // Act
     secondary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
     result.assert_no_element_emitted(100).await;
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_cat(),
+        TestData::animal_cat(),
         2,
     )))?;
 
@@ -836,12 +851,12 @@ async fn test_with_latest_from_selector_continues_after_error() -> Result<()> {
 
     // Act
     secondary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         4,
     )))?;
     result.assert_no_element_emitted(100).await;
     primary_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_dog(),
+        TestData::animal_dog(),
         5,
     )))?;
 

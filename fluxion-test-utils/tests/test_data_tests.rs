@@ -6,32 +6,43 @@
 use fluxion_test_utils::animal::Animal;
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::plant::Plant;
-use fluxion_test_utils::test_data::{
-    animal, animal_ant, animal_bird, animal_cat, animal_dog, animal_spider, person, person_alice,
-    person_bob, person_charlie, person_dave, person_diane, plant, plant_fern, plant_oak,
-    plant_rose, plant_sunflower, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 
 #[test]
 fn test_animal_fixtures_return_their_animals() {
     // Arrange & Act
     let fixtures = [
-        animal_ant(),
-        animal_bird(),
-        animal_cat(),
-        animal_dog(),
-        animal_spider(),
+        TestData::animal_ant(),
+        TestData::animal_bird(),
+        TestData::animal_cat(),
+        TestData::animal_dog(),
+        TestData::animal_spider(),
     ];
 
     // Assert
     assert_eq!(
         fixtures,
         [
-            TestData::Animal(Animal::new("Ant".to_string(), 6)),
-            TestData::Animal(Animal::new("Bird".to_string(), 2)),
-            TestData::Animal(Animal::new("Cat".to_string(), 4)),
-            TestData::Animal(Animal::new("Dog".to_string(), 4)),
-            TestData::Animal(Animal::new("Spider".to_string(), 8)),
+            TestData::Animal(Animal {
+                species: "Ant".to_string(),
+                legs: 6
+            }),
+            TestData::Animal(Animal {
+                species: "Bird".to_string(),
+                legs: 2
+            }),
+            TestData::Animal(Animal {
+                species: "Cat".to_string(),
+                legs: 4
+            }),
+            TestData::Animal(Animal {
+                species: "Dog".to_string(),
+                legs: 4
+            }),
+            TestData::Animal(Animal {
+                species: "Spider".to_string(),
+                legs: 8
+            }),
         ]
     );
 }
@@ -39,32 +50,53 @@ fn test_animal_fixtures_return_their_animals() {
 #[test]
 fn test_animal_species_and_legs_builds_animal() {
     // Arrange & Act
-    let data = animal("Horse".to_string(), 4);
+    let data = TestData::animal("Horse".to_string(), 4);
 
     // Assert
-    assert_eq!(data, TestData::Animal(Animal::new("Horse".to_string(), 4)));
+    assert_eq!(
+        data,
+        TestData::Animal(Animal {
+            species: "Horse".to_string(),
+            legs: 4
+        })
+    );
 }
 
 #[test]
 fn test_person_fixtures_return_their_people() {
     // Arrange & Act
     let fixtures = [
-        person_alice(),
-        person_bob(),
-        person_charlie(),
-        person_dave(),
-        person_diane(),
+        TestData::person_alice(),
+        TestData::person_bob(),
+        TestData::person_charlie(),
+        TestData::person_dave(),
+        TestData::person_diane(),
     ];
 
     // Assert
     assert_eq!(
         fixtures,
         [
-            TestData::Person(Person::new("Alice".to_string(), 25)),
-            TestData::Person(Person::new("Bob".to_string(), 30)),
-            TestData::Person(Person::new("Charlie".to_string(), 35)),
-            TestData::Person(Person::new("Dave".to_string(), 28)),
-            TestData::Person(Person::new("Diane".to_string(), 40)),
+            TestData::Person(Person {
+                name: "Alice".to_string(),
+                age: 25
+            }),
+            TestData::Person(Person {
+                name: "Bob".to_string(),
+                age: 30
+            }),
+            TestData::Person(Person {
+                name: "Charlie".to_string(),
+                age: 35
+            }),
+            TestData::Person(Person {
+                name: "Dave".to_string(),
+                age: 28
+            }),
+            TestData::Person(Person {
+                name: "Diane".to_string(),
+                age: 40
+            }),
         ]
     );
 }
@@ -72,25 +104,48 @@ fn test_person_fixtures_return_their_people() {
 #[test]
 fn test_person_name_and_age_builds_person() {
     // Arrange & Act
-    let data = person("Eve".to_string(), 33);
+    let data = TestData::person("Eve".to_string(), 33);
 
     // Assert
-    assert_eq!(data, TestData::Person(Person::new("Eve".to_string(), 33)));
+    assert_eq!(
+        data,
+        TestData::Person(Person {
+            name: "Eve".to_string(),
+            age: 33
+        })
+    );
 }
 
 #[test]
 fn test_plant_fixtures_return_their_plants() {
     // Arrange & Act
-    let fixtures = [plant_fern(), plant_oak(), plant_rose(), plant_sunflower()];
+    let fixtures = [
+        TestData::plant_fern(),
+        TestData::plant_oak(),
+        TestData::plant_rose(),
+        TestData::plant_sunflower(),
+    ];
 
     // Assert
     assert_eq!(
         fixtures,
         [
-            TestData::Plant(Plant::new("Fern".to_string(), 150)),
-            TestData::Plant(Plant::new("Oak".to_string(), 1000)),
-            TestData::Plant(Plant::new("Rose".to_string(), 15)),
-            TestData::Plant(Plant::new("Sunflower".to_string(), 180)),
+            TestData::Plant(Plant {
+                species: "Fern".to_string(),
+                height: 150
+            }),
+            TestData::Plant(Plant {
+                species: "Oak".to_string(),
+                height: 1000
+            }),
+            TestData::Plant(Plant {
+                species: "Rose".to_string(),
+                height: 15
+            }),
+            TestData::Plant(Plant {
+                species: "Sunflower".to_string(),
+                height: 180
+            }),
         ]
     );
 }
@@ -98,8 +153,14 @@ fn test_plant_fixtures_return_their_plants() {
 #[test]
 fn test_plant_species_and_height_builds_plant() {
     // Arrange & Act
-    let data = plant("Ivy".to_string(), 300);
+    let data = TestData::plant("Ivy".to_string(), 300);
 
     // Assert
-    assert_eq!(data, TestData::Plant(Plant::new("Ivy".to_string(), 300)));
+    assert_eq!(
+        data,
+        TestData::Plant(Plant {
+            species: "Ivy".to_string(),
+            height: 300
+        })
+    );
 }

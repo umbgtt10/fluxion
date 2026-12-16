@@ -15,10 +15,7 @@ use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
 use fluxion_rx::stream::with_previous::WithPrevious;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_dog, person_alice, person_bob, person_charlie, person_dave, plant_rose, plant_sunflower,
-    TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[tokio::test]
@@ -31,14 +28,14 @@ async fn subject_start_with_take_items_preserves_temporal_merge() -> Result<()> 
         .subscribe()
         .unwrap()
         .start_with(vec![
-            StreamItem::Value(Sequenced::with_timestamp(plant_rose(), 1)),
-            StreamItem::Value(Sequenced::with_timestamp(plant_sunflower(), 2)),
+            StreamItem::Value(Sequenced::with_timestamp(TestData::plant_rose(), 1)),
+            StreamItem::Value(Sequenced::with_timestamp(TestData::plant_sunflower(), 2)),
         ])
         .ordered_merge(vec![animal_rx])
         .take_items(3);
 
     // Act
-    animal_tx.unbounded_send(Sequenced::with_timestamp(animal_dog(), 3))?;
+    animal_tx.unbounded_send(Sequenced::with_timestamp(TestData::animal_dog(), 3))?;
 
     // Assert
     assert!(
@@ -61,36 +58,39 @@ async fn test_combine_with_previous_start_with() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
     let initial = vec![
-        StreamItem::Value(WithPrevious::new(None, Sequenced::new(person_alice()))),
         StreamItem::Value(WithPrevious::new(
-            Some(Sequenced::new(person_alice())),
-            Sequenced::new(person_bob()),
+            None,
+            Sequenced::new(TestData::person_alice()),
+        )),
+        StreamItem::Value(WithPrevious::new(
+            Some(Sequenced::new(TestData::person_alice())),
+            Sequenced::new(TestData::person_bob()),
         )),
     ];
 
     let mut result = stream.combine_with_previous().start_with(initial);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     let item1 = result.unwrap_next(100).await.unwrap();
-    assert!(item1.previous().is_none() && *item1.current().value() == person_alice());
+    assert!(item1.previous().is_none() && *item1.current().value() == TestData::person_alice());
 
     let item2 = result.unwrap_next(100).await.unwrap();
     assert!(
-        item2.previous().map(|p| p.value().clone()) == Some(person_alice())
-            && *item2.current().value() == person_bob()
+        item2.previous().map(|p| p.value().clone()) == Some(TestData::person_alice())
+            && *item2.current().value() == TestData::person_bob()
     );
 
     let item3 = result.unwrap_next(100).await.unwrap();
-    assert!(item3.previous().is_none() && *item3.current().value() == person_charlie());
+    assert!(item3.previous().is_none() && *item3.current().value() == TestData::person_charlie());
 
     let item4 = result.unwrap_next(100).await.unwrap();
     assert!(
-        item4.previous().map(|p| p.value().clone()) == Some(person_charlie())
-            && *item4.current().value() == person_dave()
+        item4.previous().map(|p| p.value().clone()) == Some(TestData::person_charlie())
+            && *item4.current().value() == TestData::person_dave()
     );
 
     Ok(())
@@ -103,21 +103,23 @@ async fn test_map_ordered_then_start_with_propagates_error() -> Result<()> {
 
     let mut result = stream
         .map_ordered(|x| x)
-        .start_with(vec![StreamItem::Value(Sequenced::new(person_bob()))]);
+        .start_with(vec![StreamItem::Value(Sequenced::new(
+            TestData::person_bob(),
+        ))]);
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(val) if val.clone().into_inner() == person_bob()
+        StreamItem::Value(val) if val.clone().into_inner() == TestData::person_bob()
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(val) if val.clone().into_inner() == person_alice()
+        StreamItem::Value(val) if val.clone().into_inner() == TestData::person_alice()
     ));
 
     // Act
@@ -139,8 +141,8 @@ async fn test_ordered_merge_then_start_with() -> Result<()> {
     let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
 
     let initial_values = vec![
-        StreamItem::Value(Sequenced::new(person_alice())),
-        StreamItem::Value(Sequenced::new(person_bob())),
+        StreamItem::Value(Sequenced::new(TestData::person_alice())),
+        StreamItem::Value(Sequenced::new(TestData::person_bob())),
     ];
 
     let mut stream = s1_rx.ordered_merge(vec![s2_rx]).start_with(initial_values);
@@ -148,29 +150,29 @@ async fn test_ordered_merge_then_start_with() -> Result<()> {
     // Assert
     assert_eq!(
         *unwrap_value(Some(stream.unwrap_next(500).await)).value(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         *unwrap_value(Some(stream.unwrap_next(500).await)).value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    s1_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    s1_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(stream.unwrap_next(500).await)).value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     // Act
-    s2_tx.unbounded_send(Sequenced::new(person_dave()))?;
+    s2_tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(
         *unwrap_value(Some(stream.unwrap_next(500).await)).value(),
-        person_dave()
+        TestData::person_dave()
     );
 
     Ok(())
@@ -185,13 +187,13 @@ async fn test_start_with_empty_initial_values() -> Result<()> {
     let mut result = stream.start_with(initial);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     drop(tx);
 
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
 
     result.assert_ended(100).await;
@@ -204,7 +206,10 @@ async fn test_start_with_prepends_initial_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<_>>();
 
-    let initial = vec![Sequenced::new(person_alice()), Sequenced::new(person_bob())];
+    let initial = vec![
+        Sequenced::new(TestData::person_alice()),
+        Sequenced::new(TestData::person_bob()),
+    ];
 
     // Act
     let mut result = stream.start_with(initial.into_iter().map(StreamItem::Value).collect());
@@ -212,20 +217,20 @@ async fn test_start_with_prepends_initial_values() -> Result<()> {
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())

@@ -16,9 +16,7 @@ use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors};
 use fluxion_test_utils::person::Person;
-use fluxion_test_utils::test_data::{
-    person_alice, person_bob, person_charlie, person_diane, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_receiver_ext::TestReceiverExt;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::channel::mpsc::unbounded;
@@ -38,7 +36,10 @@ async fn test_throttle_before_map_ordered() -> Result<()> {
         .throttle(Duration::from_millis(100))
         .map_ordered(|x| {
             let val = if let TestData::Person(p) = x.value() {
-                TestData::Person(Person::new(p.name.clone(), p.age * 2))
+                TestData::Person(Person {
+                    name: p.name.clone(),
+                    age: p.age * 2,
+                })
             } else {
                 x.value().clone()
             };
@@ -57,17 +58,20 @@ async fn test_throttle_before_map_ordered() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
     advance(Duration::from_millis(1)).await;
 
     // Assert
     let received = result_rx.recv_timeout(100).await.unwrap();
     assert_eq!(
         received,
-        TestData::Person(Person::new(String::from("Alice"), 50))
+        TestData::Person(Person {
+            name: String::from("Alice"),
+            age: 50
+        })
     );
 
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
     advance(Duration::from_millis(1)).await;
     result_rx.assert_no_recv(100).await;
 
@@ -84,7 +88,10 @@ async fn test_throttle_chained_with_map() -> Result<()> {
     let throttled = stream
         .map_ordered(|x| {
             let val = if let TestData::Person(p) = x.value() {
-                TestData::Person(Person::new(p.name.clone(), p.age * 2))
+                TestData::Person(Person {
+                    name: p.name.clone(),
+                    age: p.age * 2,
+                })
             } else {
                 x.value().clone()
             };
@@ -102,27 +109,36 @@ async fn test_throttle_chained_with_map() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     assert_eq!(
         result_rx.recv_timeout(1000).await.unwrap(),
-        TestData::Person(Person::new("Alice".to_string(), 50))
+        TestData::Person(Person {
+            name: "Alice".to_string(),
+            age: 50
+        })
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
 
     // Assert
     result_rx.assert_no_recv(100).await;
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     assert_eq!(
         result_rx.recv_timeout(1000).await.unwrap(),
-        TestData::Person(Person::new("Charlie".to_string(), 70))
+        TestData::Person(Person {
+            name: "Charlie".to_string(),
+            age: 70
+        })
     );
 
     Ok(())
@@ -139,7 +155,10 @@ async fn test_throttle_chained_with_map_error_propagation() -> Result<()> {
     let throttled = stream
         .map_ordered(|x| {
             let val = if let TestData::Person(p) = x.value() {
-                TestData::Person(Person::new(p.name.clone(), p.age * 2))
+                TestData::Person(Person {
+                    name: p.name.clone(),
+                    age: p.age * 2,
+                })
             } else {
                 x.value().clone()
             };
@@ -174,7 +193,7 @@ async fn test_throttle_chained_with_map_error_propagation() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_alice(),
+        TestData::person_alice(),
         timer.now(),
     )))?;
 
@@ -187,7 +206,10 @@ async fn test_throttle_chained_with_map_error_propagation() -> Result<()> {
             .ok()
             .expect("Expected Value")
             .value(),
-        TestData::Person(Person::new("Alice".to_string(), 50))
+        TestData::Person(Person {
+            name: "Alice".to_string(),
+            age: 50
+        })
     );
 
     Ok(())
@@ -217,25 +239,31 @@ async fn test_throttle_chained_with_take_while_with() -> Result<()> {
 
     // Act
     filter_tx.unbounded_send(TokioTimestamped::new(true, timer.now()))?;
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
-    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_alice());
+    assert_eq!(
+        result_rx.recv_timeout(1000).await.unwrap(),
+        TestData::person_alice()
+    );
 
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
     result_rx.assert_no_recv(50).await;
 
     advance(Duration::from_millis(100)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
     assert_eq!(
         result_rx.recv_timeout(1000).await.unwrap(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     filter_tx.unbounded_send(TokioTimestamped::new(false, timer.now()))?;
     advance(Duration::from_millis(100)).await;
 
-    tx.unbounded_send(TokioTimestamped::new(person_diane(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_diane(), timer.now()))?;
     result_rx.assert_no_recv(100).await;
 
     Ok(())
@@ -262,22 +290,31 @@ async fn test_throttle_chained_with_throttle() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
-    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_alice());
+    assert_eq!(
+        result_rx.recv_timeout(1000).await.unwrap(),
+        TestData::person_alice()
+    );
 
     advance(Duration::from_millis(49)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
     result_rx.assert_no_recv(50).await;
 
     advance(Duration::from_millis(10)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
     result_rx.assert_no_recv(50).await;
 
     advance(Duration::from_millis(50)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_diane(), timer.now()))?;
-    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_diane());
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_diane(), timer.now()))?;
+    assert_eq!(
+        result_rx.recv_timeout(1000).await.unwrap(),
+        TestData::person_diane()
+    );
 
     Ok(())
 }
@@ -293,20 +330,29 @@ async fn test_throttle_drops_intermediate_values() -> Result<()> {
 
     // Act
     tx.unbounded_send(TokioTimestamped::new(
-        TestData::Person(Person::new("Alice".to_string(), 0)),
+        TestData::Person(Person {
+            name: "Alice".to_string(),
+            age: 0,
+        }),
         timer.now(),
     ))?;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        TestData::Person(Person::new("Alice".to_string(), 0))
+        TestData::Person(Person {
+            name: "Alice".to_string(),
+            age: 0
+        })
     );
 
     // Act
     for i in 1..10 {
         tx.unbounded_send(TokioTimestamped::new(
-            TestData::Person(Person::new("Alice".to_string(), i)),
+            TestData::Person(Person {
+                name: "Alice".to_string(),
+                age: i,
+            }),
             timer.now(),
         ))?;
 
@@ -323,14 +369,20 @@ async fn test_throttle_drops_intermediate_values() -> Result<()> {
     // Act
     advance(Duration::from_millis(1)).await;
     tx.unbounded_send(TokioTimestamped::new(
-        TestData::Person(Person::new("Alice".to_string(), 10)),
+        TestData::Person(Person {
+            name: "Alice".to_string(),
+            age: 10,
+        }),
         timer.now(),
     ))?;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        TestData::Person(Person::new("Alice".to_string(), 10))
+        TestData::Person(Person {
+            name: "Alice".to_string(),
+            age: 10
+        })
     );
 
     Ok(())
@@ -346,18 +398,21 @@ async fn test_throttle_pending_during_throttle_period() -> Result<()> {
     let mut throttled = stream.throttle(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
     advance(Duration::from_millis(250)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     throttled.assert_no_element_emitted(0).await;
@@ -381,16 +436,16 @@ async fn test_throttle_pending_then_timer_expires() -> Result<()> {
     let mut throttled = stream.throttle(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
     advance(Duration::from_millis(499)).await;
 
     // Assert
@@ -398,12 +453,15 @@ async fn test_throttle_pending_then_timer_expires() -> Result<()> {
 
     // Act
     advance(Duration::from_millis(1)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -425,12 +483,12 @@ async fn test_throttle_pending_without_values() -> Result<()> {
     // Act
     let timer = TokioTimer;
     pause();
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -455,7 +513,7 @@ async fn test_throttle_propagates_errors_during_throttle() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_alice(),
+        TestData::person_alice(),
         timer.now(),
     )))?;
     let _ = result_rx.recv_timeout(1000).await;
@@ -477,7 +535,7 @@ async fn test_throttle_propagates_errors_during_throttle() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_bob(),
+        TestData::person_bob(),
         timer.now(),
     )))?;
     advance(Duration::from_millis(100)).await;
@@ -523,7 +581,7 @@ async fn test_throttle_propagates_errors_immediately() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
-        person_alice(),
+        TestData::person_alice(),
         timer.now(),
     )))?;
 
@@ -536,7 +594,7 @@ async fn test_throttle_propagates_errors_immediately() -> Result<()> {
             .ok()
             .expect("Expected Value")
             .value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     Ok(())
@@ -552,28 +610,31 @@ async fn test_throttle_returns_pending_while_throttling() -> Result<()> {
     let mut throttled = stream.throttle(Duration::from_millis(500));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
 
     // Assert
     throttled.assert_no_element_emitted(0).await;
 
     // Act
     advance(Duration::from_millis(500)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -599,13 +660,16 @@ async fn test_throttle_with_instant_timestamped() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert
-    assert_eq!(result_rx.recv_timeout(1000).await.unwrap(), person_alice());
+    assert_eq!(
+        result_rx.recv_timeout(1000).await.unwrap(),
+        TestData::person_alice()
+    );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
     advance(Duration::from_millis(100)).await;
 
     // Assert
@@ -613,12 +677,15 @@ async fn test_throttle_with_instant_timestamped() -> Result<()> {
 
     // Act
     advance(Duration::from_millis(900)).await;
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
 
     // Assert
     assert_eq!(
         result_rx.recv_timeout(1000).await.unwrap(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())
@@ -634,33 +701,36 @@ async fn test_throttle_zero_duration() -> Result<()> {
     let mut throttled = stream.throttle(Duration::from_millis(0));
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_alice(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
     advance(Duration::from_millis(100)).await;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_alice()
+        TestData::person_alice()
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_bob(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_bob(), timer.now()))?;
     advance(Duration::from_millis(100)).await;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_bob()
+        TestData::person_bob()
     );
 
     // Act
-    tx.unbounded_send(TokioTimestamped::new(person_charlie(), timer.now()))?;
+    tx.unbounded_send(TokioTimestamped::new(
+        TestData::person_charlie(),
+        timer.now(),
+    ))?;
     advance(Duration::from_millis(100)).await;
 
     // Assert
     assert_eq!(
         *throttled.unwrap_next(100).await.unwrap().value(),
-        person_charlie()
+        TestData::person_charlie()
     );
 
     Ok(())

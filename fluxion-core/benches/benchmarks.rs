@@ -6,6 +6,7 @@
 use crate::subject_bench::bench_subject;
 use criterion::{criterion_group, criterion_main};
 
+mod bench_value;
 mod subject_bench;
 
 criterion_group!(benches, bench_subject);

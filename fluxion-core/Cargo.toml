@@ -10,6 +10,7 @@ description = "Core traits and types for ordered stream processing"
 keywords = ["async", "stream", "ordered", "trait", "core"]
 categories = ["asynchronous", "concurrency"]
 readme = "README.md"
+autobenches = false
 autotests = false
 
 [package.metadata.cargo-udeps]

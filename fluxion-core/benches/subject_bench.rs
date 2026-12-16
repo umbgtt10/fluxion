@@ -3,53 +3,15 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::bench_value::BenchValue;
 use criterion::{BenchmarkId, Criterion, Throughput};
 use fluxion_core::fluxion_subject::FluxionSubject;
-use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_core::timestamped::Timestamped;
 use futures::StreamExt;
 use std::hint::black_box;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use tokio::runtime::Runtime;
 use tokio::spawn;
-
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-struct BenchValue<T> {
-    value: T,
-    timestamp: u64,
-}
-
-impl<T> BenchValue<T> {
-    fn new(value: T) -> Self {
-        static COUNTER: AtomicU64 = AtomicU64::new(1);
-        Self {
-            value,
-            timestamp: COUNTER.fetch_add(1, Ordering::Relaxed),
-        }
-    }
-}
-
-impl<T> HasTimestamp for BenchValue<T> {
-    type Timestamp = u64;
-
-    fn timestamp(&self) -> Self::Timestamp {
-        self.timestamp
-    }
-}
-
-impl<T: Clone> Timestamped for BenchValue<T> {
-    type Inner = T;
-
-    fn into_inner(self) -> Self::Inner {
-        self.value
-    }
-
-    fn with_timestamp(value: Self::Inner, timestamp: Self::Timestamp) -> Self {
-        Self { value, timestamp }
-    }
-}
 
 pub fn bench_subject(c: &mut Criterion) {
     let mut group = c.benchmark_group("subject");

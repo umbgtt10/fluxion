@@ -20,10 +20,7 @@ use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 use fluxion_test_utils::helpers::{test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_cat, animal_dog, person_alice, person_bob, person_charlie, person_dave, plant_rose,
-    TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -43,11 +40,11 @@ async fn subject_on_error_with_ordered_merge_skips_transient() -> Result<()> {
         "transient failure",
     )))?;
     gate.send(StreamItem::Value(Sequenced::with_timestamp(
-        plant_rose(),
+        TestData::plant_rose(),
         1,
     )))?;
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         2,
     )))?;
 
@@ -90,11 +87,11 @@ async fn test_on_error_before_ordered_merge_handles_individual_stream_errors() -
 
     // Act & Assert
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_alice());
+    assert_eq!(val.value(), &TestData::person_alice());
 
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("s1 error")))?;
     result.assert_no_element_emitted(100).await;
@@ -107,11 +104,11 @@ async fn test_on_error_before_ordered_merge_handles_individual_stream_errors() -
     assert_eq!(*stream2_errors.lock(), 1);
 
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         2,
     )))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_bob());
+    assert_eq!(val.value(), &TestData::person_bob());
 
     Ok(())
 }
@@ -207,9 +204,9 @@ async fn test_on_error_chain_of_responsibility_through_operators() -> Result<()>
         });
 
     // Act & Assert - send and verify each item with error handling at each stage
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     let val = unwrap_value(Some(stream.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_alice());
+    assert_eq!(val.value(), &TestData::person_alice());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "network timeout",
@@ -219,9 +216,9 @@ async fn test_on_error_chain_of_responsibility_through_operators() -> Result<()>
     assert_eq!(*validation_errors.lock(), 0);
     assert_eq!(*other_errors.lock(), 0);
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     let val = unwrap_value(Some(stream.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_bob());
+    assert_eq!(val.value(), &TestData::person_bob());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "validation failed",
@@ -231,9 +228,11 @@ async fn test_on_error_chain_of_responsibility_through_operators() -> Result<()>
     assert_eq!(*validation_errors.lock(), 1);
     assert_eq!(*other_errors.lock(), 0);
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    tx.unbounded_send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
     let val = unwrap_value(Some(stream.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_charlie());
+    assert_eq!(val.value(), &TestData::person_charlie());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "unknown error",
@@ -243,9 +242,9 @@ async fn test_on_error_chain_of_responsibility_through_operators() -> Result<()>
     assert_eq!(*validation_errors.lock(), 1);
     assert_eq!(*other_errors.lock(), 1);
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_dave())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_dave())))?;
     let val = unwrap_value(Some(stream.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_dave());
+    assert_eq!(val.value(), &TestData::person_dave());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "network connection lost",
@@ -976,18 +975,18 @@ async fn test_on_error_handles_errors_from_ordered_merge() -> Result<()> {
 
     // Act & Assert
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_alice());
+    assert_eq!(val.value(), &TestData::person_alice());
 
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         2,
     )))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_bob());
+    assert_eq!(val.value(), &TestData::person_bob());
 
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "stream1 error",
@@ -1007,11 +1006,11 @@ async fn test_on_error_handles_errors_from_ordered_merge() -> Result<()> {
     }
 
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_charlie(),
+        TestData::person_charlie(),
         3,
     )))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_charlie());
+    assert_eq!(val.value(), &TestData::person_charlie());
 
     Ok(())
 }
@@ -1044,13 +1043,13 @@ async fn test_on_error_handles_errors_from_take_latest_when() -> Result<()> {
 
     // Act & Assert
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_alice(),
+        TestData::person_alice(),
         1,
     )))?;
     result.assert_no_element_emitted(100).await;
 
     trigger_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_dog(),
+        TestData::animal_dog(),
         2,
     )))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
@@ -1071,11 +1070,11 @@ async fn test_on_error_handles_errors_from_take_latest_when() -> Result<()> {
     // 5. Continue after errors
     // 5. Continue after errors
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        person_bob(),
+        TestData::person_bob(),
         3,
     )))?;
     trigger_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        animal_cat(),
+        TestData::animal_cat(),
         4,
     )))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
@@ -1148,9 +1147,9 @@ async fn test_on_error_in_middle_of_chain() -> Result<()> {
         });
 
     // Act & Assert
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     let val = unwrap_value(Some(stream.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_alice());
+    assert_eq!(val.value(), &TestData::person_alice());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "early error 1",
@@ -1159,9 +1158,9 @@ async fn test_on_error_in_middle_of_chain() -> Result<()> {
     assert_eq!(*early_errors.lock(), 1);
     assert_eq!(*late_errors.lock(), 0);
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     let val = unwrap_value(Some(stream.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_bob());
+    assert_eq!(val.value(), &TestData::person_bob());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "late error 1",
@@ -1177,9 +1176,11 @@ async fn test_on_error_in_middle_of_chain() -> Result<()> {
     assert_eq!(*early_errors.lock(), 2);
     assert_eq!(*late_errors.lock(), 1);
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    tx.unbounded_send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
     let val = unwrap_value(Some(stream.unwrap_next(500).await));
-    assert_eq!(val.value(), &person_charlie());
+    assert_eq!(val.value(), &TestData::person_charlie());
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "late error 2",
@@ -1678,7 +1679,7 @@ async fn test_on_error_selective_handling_in_composed_pipeline() -> Result<()> {
         });
 
     // Act & Assert
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.value(), TestData::Person(p) if p.name == "Alice mapped"));
 
@@ -1705,7 +1706,7 @@ async fn test_on_error_selective_handling_in_composed_pipeline() -> Result<()> {
         StreamItem::Error(e) if e.to_string().contains("critical")
     ));
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.value(), TestData::Person(p) if p.name == "Bob mapped"));
 
@@ -1775,12 +1776,12 @@ async fn test_on_error_with_combine_with_previous_maintains_previous_value() -> 
     });
 
     // Act & Assert
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(val.previous().is_none());
     assert!(matches!(val.current().value(), TestData::Person(p) if p.name == "Alice"));
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.previous().unwrap().value(), TestData::Person(p) if p.name == "Alice"));
     assert!(matches!(val.current().value(), TestData::Person(p) if p.name == "Bob"));
@@ -1791,7 +1792,9 @@ async fn test_on_error_with_combine_with_previous_maintains_previous_value() -> 
     result.assert_no_element_emitted(100).await;
     assert_eq!(*errors_handled.lock(), 1);
 
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    tx.unbounded_send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
     let val = unwrap_value(Some(result.unwrap_next(500).await));
     assert!(matches!(val.previous().unwrap().value(), TestData::Person(p) if p.name == "Bob"));
     assert!(matches!(val.current().value(), TestData::Person(p) if p.name == "Charlie"));

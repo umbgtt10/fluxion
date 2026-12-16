@@ -18,10 +18,7 @@ use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_ant, animal_dog, animal_spider, person_alice, person_bob, person_charlie, person_dave,
-    TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[tokio::test]
@@ -44,31 +41,31 @@ async fn subject_scan_and_distinct_detects_unique_leg_totals() -> Result<()> {
         .distinct_until_changed();
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::animal_dog())))?;
 
     // Assert
     assert_eq!(uniques.unwrap_next(200).await.unwrap().into_inner(), 4);
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(animal_ant())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::animal_ant())))?;
 
     // Assert
     assert_eq!(uniques.unwrap_next(200).await.unwrap().into_inner(), 10);
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(animal_ant())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::animal_ant())))?;
 
     // Assert
     assert_eq!(uniques.unwrap_next(200).await.unwrap().into_inner(), 16);
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(animal_ant())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::animal_ant())))?;
 
     // Assert
     assert_eq!(uniques.unwrap_next(200).await.unwrap().into_inner(), 22);
 
     // Act
-    subject.send(StreamItem::Value(Sequenced::new(animal_spider())))?;
+    subject.send(StreamItem::Value(Sequenced::new(TestData::animal_spider())))?;
 
     // Assert
     assert_eq!(uniques.unwrap_next(200).await.unwrap().into_inner(), 30);
@@ -93,7 +90,10 @@ async fn test_chained_scan_ordered_error_propagation() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Alice".to_string(), 10),
+        Person {
+            name: "Alice".to_string(),
+            age: 10,
+        },
         1,
     )))?;
 
@@ -114,7 +114,10 @@ async fn test_chained_scan_ordered_error_propagation() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Bob".to_string(), 20),
+        Person {
+            name: "Bob".to_string(),
+            age: 20,
+        },
         3,
     )))?;
 
@@ -126,7 +129,10 @@ async fn test_chained_scan_ordered_error_propagation() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Charlie".to_string(), 30),
+        Person {
+            name: "Charlie".to_string(),
+            age: 30,
+        },
         4,
     )))?;
 
@@ -169,8 +175,8 @@ async fn test_combine_latest_scan_ordered_total_age() -> Result<()> {
         );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_alice()))?;
-    animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
 
     // Assert
     assert_eq!(
@@ -179,7 +185,7 @@ async fn test_combine_latest_scan_ordered_total_age() -> Result<()> {
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -188,7 +194,7 @@ async fn test_combine_latest_scan_ordered_total_age() -> Result<()> {
     );
 
     // Act
-    person_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -213,7 +219,10 @@ async fn test_filter_ordered_error_propagation_into_scan_ordered() -> Result<()>
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Alice".to_string(), 5),
+        Person {
+            name: "Alice".to_string(),
+            age: 5,
+        },
         1,
     )))?;
 
@@ -222,7 +231,10 @@ async fn test_filter_ordered_error_propagation_into_scan_ordered() -> Result<()>
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Bob".to_string(), 15),
+        Person {
+            name: "Bob".to_string(),
+            age: 15,
+        },
         2,
     )))?;
 
@@ -243,7 +255,10 @@ async fn test_filter_ordered_error_propagation_into_scan_ordered() -> Result<()>
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Charlie".to_string(), 20),
+        Person {
+            name: "Charlie".to_string(),
+            age: 20,
+        },
         4,
     )))?;
 
@@ -274,7 +289,10 @@ async fn test_map_ordered_error_propagation_into_scan_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Alice".to_string(), 10),
+        Person {
+            name: "Alice".to_string(),
+            age: 10,
+        },
         1,
     )))?;
 
@@ -295,7 +313,10 @@ async fn test_map_ordered_error_propagation_into_scan_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
-        Person::new("Bob".to_string(), 5),
+        Person {
+            name: "Bob".to_string(),
+            age: 5,
+        },
         3,
     )))?;
 
@@ -334,7 +355,7 @@ async fn test_ordered_merge_scan_ordered_name_change() -> Result<()> {
     );
 
     // Act
-    s1_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    s1_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -343,7 +364,7 @@ async fn test_ordered_merge_scan_ordered_name_change() -> Result<()> {
     );
 
     // Act
-    s2_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    s2_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -352,7 +373,7 @@ async fn test_ordered_merge_scan_ordered_name_change() -> Result<()> {
     );
 
     // Act
-    s1_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    s1_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -375,7 +396,7 @@ async fn test_scan_ordered_alternating_values_and_errors() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -393,7 +414,7 @@ async fn test_scan_ordered_alternating_values_and_errors() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
@@ -411,7 +432,9 @@ async fn test_scan_ordered_alternating_values_and_errors() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    tx.unbounded_send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
 
     // Assert
     assert!(matches!(
@@ -442,21 +465,21 @@ async fn test_scan_ordered_average_age() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // age 25
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // age 25
     let result = unwrap_value(Some(averages.unwrap_next(500).await));
 
     // Assert
     assert_eq!(result.into_inner(), 25);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // age 30
     let result = averages.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), 27); // (25+30)/2
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // age 35
     let result = averages.unwrap_next(500).await.unwrap();
 
     // Assert
@@ -484,14 +507,14 @@ async fn test_scan_ordered_build_roster() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     let result = unwrap_value(Some(roster.unwrap_next(500).await));
 
     // Assert
     assert_eq!(result.into_inner(), "Person[name=Alice, age=25]");
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     let result = roster.unwrap_next(500).await.unwrap();
 
     // Assert
@@ -527,7 +550,7 @@ async fn test_scan_ordered_chained() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -536,7 +559,7 @@ async fn test_scan_ordered_chained() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -545,7 +568,7 @@ async fn test_scan_ordered_chained() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -569,21 +592,21 @@ async fn test_scan_ordered_collect_names() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let result = unwrap_value(Some(names.unwrap_next(500).await));
     assert_eq!(result.into_inner(), vec!["Alice"]);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     let result = names.unwrap_next(500).await.unwrap();
     assert_eq!(result.into_inner(), vec!["Alice", "Bob"]);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     let result = names.unwrap_next(500).await.unwrap();
@@ -612,7 +635,7 @@ async fn test_scan_ordered_composed_with_map_ordered() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -621,7 +644,7 @@ async fn test_scan_ordered_composed_with_map_ordered() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -630,7 +653,7 @@ async fn test_scan_ordered_composed_with_map_ordered() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
@@ -653,21 +676,21 @@ async fn test_scan_ordered_count_people() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let result = counts.unwrap_next(500).await.unwrap();
     assert_eq!(result.into_inner(), 1);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     let result = counts.unwrap_next(500).await.unwrap();
     assert_eq!(result.into_inner(), 2);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     let result = counts.unwrap_next(500).await.unwrap();
@@ -721,7 +744,7 @@ async fn test_scan_ordered_error_at_start() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -730,7 +753,7 @@ async fn test_scan_ordered_error_at_start() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
@@ -754,12 +777,12 @@ async fn test_scan_ordered_error_between_values() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(ref v) if *v.value() == vec![person_alice()]
+        StreamItem::Value(ref v) if *v.value() == vec![TestData::person_alice()]
     ));
 
     // Act
@@ -772,12 +795,12 @@ async fn test_scan_ordered_error_between_values() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(ref v) if *v.value() == vec![person_alice(), person_bob()]
+        StreamItem::Value(ref v) if *v.value() == vec![TestData::person_alice(), TestData::person_bob()]
     ));
 
     // Act
@@ -790,12 +813,14 @@ async fn test_scan_ordered_error_between_values() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    tx.unbounded_send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
 
     // Assert
     assert!(matches!(
         result.unwrap_next(100).await,
-        StreamItem::Value(ref v) if *v.value() == vec![person_alice(), person_bob(), person_charlie()]
+        StreamItem::Value(ref v) if *v.value() == vec![TestData::person_alice(), TestData::person_bob(), TestData::person_charlie()]
     ));
 
     Ok(())
@@ -817,7 +842,7 @@ async fn test_scan_ordered_error_doesnt_reset_complex_state() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -826,7 +851,7 @@ async fn test_scan_ordered_error_doesnt_reset_complex_state() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
@@ -844,7 +869,9 @@ async fn test_scan_ordered_error_doesnt_reset_complex_state() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+    tx.unbounded_send(StreamItem::Value(
+        Sequenced::new(TestData::person_charlie()),
+    ))?;
 
     // Assert
     assert!(matches!(
@@ -868,7 +895,7 @@ async fn test_scan_ordered_error_with_string_accumulation() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -886,7 +913,7 @@ async fn test_scan_ordered_error_with_string_accumulation() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
@@ -908,7 +935,7 @@ async fn test_scan_ordered_error_with_type_transformation() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -926,7 +953,7 @@ async fn test_scan_ordered_error_with_type_transformation() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
@@ -948,14 +975,14 @@ async fn test_scan_ordered_format_summary() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     let result = unwrap_value(Some(summaries.unwrap_next(500).await));
 
     // Assert
     assert_eq!(result.into_inner(), "Item #1: Person[name=Alice, age=25]");
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     let result = summaries.unwrap_next(500).await.unwrap();
 
     // Assert
@@ -984,21 +1011,21 @@ async fn test_scan_ordered_min_max_age() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // age 30
     let result = unwrap_value(Some(age_range.unwrap_next(500).await));
 
     // Assert
     assert_eq!(result.into_inner(), (30, 30));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // age 25
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // age 25
     let result = age_range.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), (25, 30));
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // age 35
     let result = age_range.unwrap_next(500).await.unwrap();
 
     // Assert
@@ -1026,7 +1053,7 @@ async fn test_scan_ordered_multiple_consecutive_errors() -> Result<()> {
         });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1062,7 +1089,7 @@ async fn test_scan_ordered_multiple_consecutive_errors() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
@@ -1086,41 +1113,48 @@ async fn test_scan_ordered_multiple_people() -> Result<()> {
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
     let result = unwrap_value(Some(history.unwrap_next(500).await));
 
     // Assert
-    assert_eq!(result.into_inner(), vec![person_alice()]);
+    assert_eq!(result.into_inner(), vec![TestData::person_alice()]);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    let result = history.unwrap_next(500).await.unwrap();
-
-    // Assert
-    assert_eq!(result.into_inner(), vec![person_alice(), person_bob()]);
-
-    // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
     let result = history.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(
         result.into_inner(),
-        vec![person_alice(), person_bob(), person_charlie()]
+        vec![TestData::person_alice(), TestData::person_bob()]
     );
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
     let result = history.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(
         result.into_inner(),
         vec![
-            person_alice(),
-            person_bob(),
-            person_charlie(),
-            person_dave()
+            TestData::person_alice(),
+            TestData::person_bob(),
+            TestData::person_charlie()
+        ]
+    );
+
+    // Act
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    let result = history.unwrap_next(500).await.unwrap();
+
+    // Assert
+    assert_eq!(
+        result.into_inner(),
+        vec![
+            TestData::person_alice(),
+            TestData::person_bob(),
+            TestData::person_charlie(),
+            TestData::person_dave()
         ]
     );
 
@@ -1182,7 +1216,7 @@ async fn test_scan_ordered_propagates_errors() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -1200,7 +1234,7 @@ async fn test_scan_ordered_propagates_errors() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_bob())))?;
 
     // Assert
     assert!(matches!(
@@ -1221,7 +1255,7 @@ async fn test_scan_ordered_single_element() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     let result = unwrap_value(Some(counts.unwrap_next(500).await));
@@ -1243,13 +1277,13 @@ async fn test_scan_ordered_timestamp_preservation() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::with_timestamp(person_alice(), 100))?;
+    tx.unbounded_send(Sequenced::with_timestamp(TestData::person_alice(), 100))?;
     let result1 = unwrap_value(Some(counts.unwrap_next(500).await));
 
-    tx.unbounded_send(Sequenced::with_timestamp(person_bob(), 200))?;
+    tx.unbounded_send(Sequenced::with_timestamp(TestData::person_bob(), 200))?;
     let result2 = unwrap_value(Some(counts.unwrap_next(500).await));
 
-    tx.unbounded_send(Sequenced::with_timestamp(person_charlie(), 300))?;
+    tx.unbounded_send(Sequenced::with_timestamp(TestData::person_charlie(), 300))?;
     let result3 = unwrap_value(Some(counts.unwrap_next(500).await));
 
     // Assert: Timestamps are preserved from source
@@ -1277,21 +1311,21 @@ async fn test_scan_ordered_total_age() -> Result<()> {
     });
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?; // age 25
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?; // age 25
     let result = unwrap_value(Some(total_ages.unwrap_next(500).await));
 
     // Assert
     assert_eq!(result.into_inner(), 25);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?; // age 30
     let result = total_ages.unwrap_next(500).await.unwrap();
 
     // Assert
     assert_eq!(result.into_inner(), 55);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?; // age 35
     let result = total_ages.unwrap_next(500).await.unwrap();
 
     // Assert

@@ -11,13 +11,6 @@ pub struct Animal {
     pub legs: u32,
 }
 
-impl Animal {
-    #[must_use]
-    pub const fn new(species: String, legs: u32) -> Self {
-        Self { species, legs }
-    }
-}
-
 impl Display for Animal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "Animal[species={}, legs={}]", self.species, self.legs)

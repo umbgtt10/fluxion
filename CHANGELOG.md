@@ -57,6 +57,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `stream.assert_no_element_emitted(ms)` and `stream.assert_ended(ms)` (was `assert_stream_ended`).
   `TestReceiverExt`, on an `UnboundedReceiver`: `rx.recv_timeout(ms)` and `rx.assert_no_recv(ms)`. Import them from
   `fluxion_test_utils::test_stream_ext` and `fluxion_test_utils::test_receiver_ext`; the free functions are gone.
+- **`fluxion-test-utils`' fixtures are `TestData`'s associated functions**: `TestData::person_alice()`,
+  `TestData::animal_dog()`, `TestData::plant_rose()` and so on, and `TestData::person(name, age)`,
+  `TestData::animal(species, legs)` and `TestData::plant(species, height)`. `DataVariant` is
+  `fluxion_test_utils::data_variant::DataVariant`. `Person`, `Animal` and `Plant` are plain records without `new`:
+  `Person { name, age }`.
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed

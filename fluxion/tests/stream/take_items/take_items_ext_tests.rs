@@ -14,9 +14,7 @@ use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
 use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_test_utils::test_data::{
-    animal_dog, person_alice, person_bob, person_charlie, person_dave, person_diane, TestData,
-};
+use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 
 #[tokio::test]
@@ -36,10 +34,10 @@ async fn test_map_ordered_then_take_items() -> Result<()> {
         .take_items(3);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(result.unwrap_next(100).await.unwrap().into_inner(), "Alice");
@@ -61,7 +59,7 @@ async fn test_map_ordered_then_take_items_propagates_error() -> Result<()> {
     let mut result = stream.map_ordered(|x| x).take_items(2);
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     assert!(matches!(
@@ -79,7 +77,7 @@ async fn test_map_ordered_then_take_items_propagates_error() -> Result<()> {
     ));
 
     // Act
-    tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+    tx.unbounded_send(StreamItem::Value(Sequenced::new(TestData::person_alice())))?;
 
     // Assert
     result.assert_ended(100).await;
@@ -95,20 +93,20 @@ async fn test_skip_items_then_take_items() -> Result<()> {
     let mut result = stream.skip_items(2).take_items(2);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_dave()
+        TestData::person_dave()
     );
     result.assert_ended(100).await;
 
@@ -121,34 +119,34 @@ async fn test_start_with_skip_items_take_items() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<_>>();
 
     let initial = vec![
-        StreamItem::Value(Sequenced::new(person_alice())),
-        StreamItem::Value(Sequenced::new(person_dave())),
+        StreamItem::Value(Sequenced::new(TestData::person_alice())),
+        StreamItem::Value(Sequenced::new(TestData::person_dave())),
     ];
 
     let mut result = stream.start_with(initial).skip_items(1).take_items(4);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_diane()))?;
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_diane()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_dave()
+        TestData::person_dave()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_diane()
+        TestData::person_diane()
     );
     result.assert_ended(100).await;
 
@@ -161,28 +159,28 @@ async fn test_start_with_then_take_items() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<_>>();
 
     let initial = vec![
-        StreamItem::Value(Sequenced::new(person_alice())),
-        StreamItem::Value(Sequenced::new(person_bob())),
+        StreamItem::Value(Sequenced::new(TestData::person_alice())),
+        StreamItem::Value(Sequenced::new(TestData::person_bob())),
     ];
 
     let mut result = stream.start_with(initial).take_items(3);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
-    tx.unbounded_send(Sequenced::new(person_dave()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_dave()))?;
 
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_charlie()
+        TestData::person_charlie()
     );
     result.assert_ended(100).await;
 
@@ -221,19 +219,19 @@ async fn test_take_limits_items() -> Result<()> {
     let mut result = stream.take_items(2);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
-    tx.unbounded_send(Sequenced::new(person_bob()))?;
-    tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_alice()
+        TestData::person_alice()
     );
 
     assert_eq!(
         result.unwrap_next(100).await.unwrap().into_inner(),
-        person_bob()
+        TestData::person_bob()
     );
 
     result.assert_ended(100).await;
@@ -278,7 +276,7 @@ async fn test_take_zero_items() -> Result<()> {
     let mut result = stream.take_items(0);
 
     // Act
-    tx.unbounded_send(Sequenced::new(person_alice()))?;
+    tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     result.assert_ended(100).await;
@@ -311,8 +309,8 @@ async fn test_with_latest_from_then_take_items() -> Result<()> {
         .take_items(2);
 
     // Act
-    secondary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
-    primary_tx.unbounded_send(Sequenced::new(person_alice()))?;
+    secondary_tx.unbounded_send(Sequenced::new(TestData::animal_dog()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert_eq!(
@@ -321,7 +319,7 @@ async fn test_with_latest_from_then_take_items() -> Result<()> {
     );
 
     // Act
-    primary_tx.unbounded_send(Sequenced::new(person_bob()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_bob()))?;
 
     // Assert
     assert_eq!(
@@ -330,7 +328,7 @@ async fn test_with_latest_from_then_take_items() -> Result<()> {
     );
 
     // Act
-    primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
+    primary_tx.unbounded_send(Sequenced::new(TestData::person_charlie()))?;
 
     // Assert
     stream.assert_ended(100).await;
