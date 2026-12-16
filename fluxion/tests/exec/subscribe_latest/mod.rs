@@ -4,3 +4,4 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pub mod subscribe_latest_context_tests;
+pub mod subscribe_latest_ext_tests;

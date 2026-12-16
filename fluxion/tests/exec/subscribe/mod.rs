@@ -3,5 +3,4 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-pub mod cancellation_token_tests;
-pub mod fluxion_subject_tests;
+pub mod subscribe_ext_tests;

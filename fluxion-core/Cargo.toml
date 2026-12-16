@@ -10,6 +10,7 @@ description = "Core traits and types for ordered stream processing"
 keywords = ["async", "stream", "ordered", "trait", "core"]
 categories = ["asynchronous", "concurrency"]
 readme = "README.md"
+autotests = false
 
 [package.metadata.cargo-udeps]
 ignore = { normal = ["async-std", "smol", "spin"] }
@@ -43,3 +44,7 @@ criterion = { workspace = true }
 name = "benchmarks"
 harness = false
 required-features = ["alloc"]
+
+[[test]]
+name = "all_tests"
+path = "tests/all_tests.rs"

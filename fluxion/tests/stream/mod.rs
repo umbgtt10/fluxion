@@ -11,7 +11,7 @@ pub mod emit_when;
 pub mod filter_ordered;
 pub mod fluxion_shared;
 pub mod fluxion_subject;
-pub mod into_fluxion_stream_tests;
+pub mod into_fluxion_stream;
 pub mod map_ordered;
 pub mod merge_with;
 pub mod on_error;

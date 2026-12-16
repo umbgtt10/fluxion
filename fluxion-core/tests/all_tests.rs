@@ -4,4 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
-pub mod tokio;
+pub mod cancellation_token_tests;
+pub mod fluxion_error_tests;
+#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
+pub mod fluxion_subject_tests;
+pub mod stream_item_tests;
+pub mod subject_error_tests;

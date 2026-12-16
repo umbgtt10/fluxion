@@ -402,6 +402,34 @@ and no re-export at either crate's root.
 - The baselines: shuck4rust 35 to 4 (tested-public-api 27, public-or-private 3, test-naming 1); grout4rust 62 to 57
   (records-and-objects 3, record-home 2); stern4rust 189 to 186 (named-subject 2, ordered-impl-functions 1).
 
+## S7d, the test tree, in steps
+
+stern4rust's `paired-test-file` (158) wants every `tests/a/b_tests.rs` beside a `src/a/b.rs`. The owner's answers
+(2026-12-16):
+
+- **Stream operators.** Each operator's four files -- plain, error, composition, composition-error -- merge into
+  `<op>_ext_tests.rs`, one test file per source, every test kept with its name.
+- **Runtimes.** The main time-operator tests go to `tests/time/<op>/<op>_ext_tests.rs`. What is runtime-specific -- an
+  operator on smol's timer, `FluxionTask` on async-std -- tests that runtime's adapter and goes to
+  `tests/runtime/impls/<runtime>_tests.rs`, gated per module as before. The five runtime folders go.
+- **README examples.** The README's code blocks become doctests, each with a `#[tokio::main]` main; the five example
+  test files and xtask's example sync go.
+- **FluxionSubject's composition tests** move into the test file of the operator each composes the subject with.
+
+Steps: S7d1 the registries and the strays with one obvious home; S7d2 the stream operators, the subject tests and the
+permutation tests; S7d3 the runtime folders; S7d4 the README.
+
+## S7d1, as built
+
+- fluxion-core's `tests/all_tests.rs` declares `fluxion_error_tests`, `stream_item_tests` and `subject_error_tests`,
+  which cargo built as test targets of their own; fluxion-core and fluxion-test-utils set `autotests = false` and name
+  `all_tests` as their one target, so each test is built once. fluxion-test-utils gained the `all_tests.rs` it lacked.
+- fluxion-core's `tests/tokio/` folder is gone: its two files sit beside the sources they test, gated as the folder was.
+- `subscribe_tests.rs`, `subscribe_latest_tests.rs` and `into_fluxion_stream_tests.rs` moved to the mirrored paths of
+  `subscribe_ext.rs`, `subscribe_latest_ext.rs` and `into_fluxion_stream.rs`, unchanged.
+- Test counts unchanged: fluxion-core 118, fluxion-test-utils 70, fluxion-rx 772.
+- The baselines: stern4rust 186 to 177 (paired-test-file 5, registry-completeness 3, tests-layout 1).
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

@@ -18,17 +18,11 @@
     "src/stream/types.rs\u001fordered-impl-functions\u001fCombinedState": 1,
     "src/stream/types.rs\u001fordered-impl-functions\u001fWithPrevious": 1,
     "src/stream_item.rs\u001fordered-impl-functions\u001fStreamItem": 1,
-    "tests/all_tests.rs\u001fregistry-completeness\u001ffluxion_error_tests": 1,
-    "tests/all_tests.rs\u001fregistry-completeness\u001fstream_item_tests": 1,
-    "tests/all_tests.rs\u001fregistry-completeness\u001fsubject_error_tests": 1,
-    "tests/all_tests.rs\u001ftests-layout\u001ftests/all_tests.rs": 1,
     "tests/example1_functional.rs\u001ftest-file-name-postfix\u001ftests/example1_functional.rs": 1,
     "tests/example2_composition.rs\u001ftest-file-name-postfix\u001ftests/example2_composition.rs": 1,
     "tests/example3_merge_with.rs\u001ftest-file-name-postfix\u001ftests/example3_merge_with.rs": 1,
     "tests/exec/subscribe_example.rs\u001ftest-file-name-postfix\u001ftests/exec/subscribe_example.rs": 1,
     "tests/exec/subscribe_latest_example.rs\u001ftest-file-name-postfix\u001ftests/exec/subscribe_latest_example.rs": 1,
-    "tests/exec/subscribe_latest_tests.rs\u001fpaired-test-file\u001ftests/exec/subscribe_latest_tests.rs": 1,
-    "tests/exec/subscribe_tests.rs\u001fpaired-test-file\u001ftests/exec/subscribe_tests.rs": 1,
     "tests/ordered_merge/permutation_tests.rs\u001fpaired-test-file\u001ftests/ordered_merge/permutation_tests.rs": 1,
     "tests/runtime/async_std/fluxion_task_tests.rs\u001fpaired-test-file\u001ftests/runtime/async_std/fluxion_task_tests.rs": 1,
     "tests/runtime/async_std/time/multi_threaded/debounce/debounce_tests.rs\u001fpaired-test-file\u001ftests/runtime/async_std/time/multi_threaded/debounce/debounce_tests.rs": 1,
@@ -122,7 +116,6 @@
     "tests/stream/fluxion_shared/fluxion_shared_tests.rs\u001fpaired-test-file\u001ftests/stream/fluxion_shared/fluxion_shared_tests.rs": 1,
     "tests/stream/fluxion_subject/composition_error_tests.rs\u001fpaired-test-file\u001ftests/stream/fluxion_subject/composition_error_tests.rs": 1,
     "tests/stream/fluxion_subject/composition_tests.rs\u001fpaired-test-file\u001ftests/stream/fluxion_subject/composition_tests.rs": 1,
-    "tests/stream/into_fluxion_stream_tests.rs\u001fpaired-test-file\u001ftests/stream/into_fluxion_stream_tests.rs": 1,
     "tests/stream/map_ordered/map_ordered_composition_error_tests.rs\u001fpaired-test-file\u001ftests/stream/map_ordered/map_ordered_composition_error_tests.rs": 1,
     "tests/stream/map_ordered/map_ordered_composition_tests.rs\u001fpaired-test-file\u001ftests/stream/map_ordered/map_ordered_composition_tests.rs": 1,
     "tests/stream/map_ordered/map_ordered_error_tests.rs\u001fpaired-test-file\u001ftests/stream/map_ordered/map_ordered_error_tests.rs": 1,
@@ -183,8 +176,6 @@
     "tests/stream/with_latest_from/with_latest_from_composition_error_tests.rs\u001fpaired-test-file\u001ftests/stream/with_latest_from/with_latest_from_composition_error_tests.rs": 1,
     "tests/stream/with_latest_from/with_latest_from_composition_tests.rs\u001fpaired-test-file\u001ftests/stream/with_latest_from/with_latest_from_composition_tests.rs": 1,
     "tests/stream/with_latest_from/with_latest_from_error_tests.rs\u001fpaired-test-file\u001ftests/stream/with_latest_from/with_latest_from_error_tests.rs": 1,
-    "tests/stream/with_latest_from/with_latest_from_tests.rs\u001fpaired-test-file\u001ftests/stream/with_latest_from/with_latest_from_tests.rs": 1,
-    "tests/tokio/cancellation_token_tests.rs\u001fpaired-test-file\u001ftests/tokio/cancellation_token_tests.rs": 1,
-    "tests/tokio/fluxion_subject_tests.rs\u001fpaired-test-file\u001ftests/tokio/fluxion_subject_tests.rs": 1
+    "tests/stream/with_latest_from/with_latest_from_tests.rs\u001fpaired-test-file\u001ftests/stream/with_latest_from/with_latest_from_tests.rs": 1
   }
 }
