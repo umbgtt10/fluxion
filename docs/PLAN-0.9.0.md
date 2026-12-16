@@ -674,6 +674,28 @@ requires 0.3: moving it would build both.
   raised its MSRV to 1.95; fluxion calls `Mutex::new` and `lock` and holds `MutexGuard`, all unchanged. The
   workspace builds one parking_lot; the two examples on tokio's full feature set build 0.12.5 for tokio beside it.
 
+## S9, the history, in steps
+
+Measured on 2026-12-16: of the clone's 4.1 GB, all but about 8.5 MB is benchmark reports -- `main`'s
+`benches/baseline`, written by 351 bot commits, and the same files on `gh-pages`, published by 351 more. The owner's
+choice: strip the reports and keep the code history, and delete the nine old branches on GitHub (`master` and eight
+`feature/*`).
+
+| step | what |
+|---|---|
+| S9a | `bench.yml` publishes with `force_orphan`: `gh-pages` holds the latest report alone and no longer grows |
+| S9b | a bundle of every ref as it stands, kept until the owner lets it go |
+| S9c | `git filter-repo` drops `benches/baseline` from every commit; the bot's commits, left empty, fall away; the tags follow their commits |
+| S9d | every rewritten commit signed again, rebuilt with `git commit-tree -S` from its own tree, parents, author, committer and message |
+| S9e | `gh-pages` as one signed commit holding its latest tree |
+| S9f | with the owner's yes for each: `main`, the tags and `gh-pages` force-pushed, the nine branches deleted |
+
+## S9a, as built
+
+- `bench.yml`'s publish step sets `force_orphan` in place of `keep_files`: each run replaces `gh-pages` with one commit
+  holding that run's report, which is all the regression check reads, so the branch stops gaining a full report a
+  run.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
