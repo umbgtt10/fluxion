@@ -3,6 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::maybe_send::MaybeSend;
+use crate::maybe_sync::MaybeSync;
 use crate::Timestamped;
 use core::fmt::Debug;
 
@@ -25,32 +27,16 @@ use core::fmt::Debug;
 /// async-std runtimes switch on, this requires `Send + Sync`. Without it, as
 /// under the WASM and Embassy runtimes, and on `wasm32`, these bounds are not
 /// required.
-#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
-pub trait Fluxion: Timestamped + Clone + Send + Sync + Unpin + 'static + Debug + Ord
+pub trait Fluxion:
+    Timestamped + Clone + MaybeSend + MaybeSync + Unpin + 'static + Debug + Ord
 where
-    Self::Inner: Clone + Send + Sync + Unpin + 'static + Debug + Ord,
+    Self::Inner: Clone + MaybeSend + MaybeSync + Unpin + 'static + Debug + Ord,
 {
 }
 
-#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
 impl<T> Fluxion for T
 where
-    T: Timestamped + Clone + Send + Sync + Unpin + 'static + Debug + Ord,
-    T::Inner: Clone + Send + Sync + Unpin + 'static + Debug + Ord,
-{
-}
-
-#[cfg(not(all(feature = "multi-threaded", not(target_arch = "wasm32"))))]
-pub trait Fluxion: Timestamped + Clone + Unpin + 'static + Debug + Ord
-where
-    Self::Inner: Clone + Unpin + 'static + Debug + Ord,
-{
-}
-
-#[cfg(not(all(feature = "multi-threaded", not(target_arch = "wasm32"))))]
-impl<T> Fluxion for T
-where
-    T: Timestamped + Clone + Unpin + 'static + Debug + Ord,
-    T::Inner: Clone + Unpin + 'static + Debug + Ord,
+    T: Timestamped + Clone + MaybeSend + MaybeSync + Unpin + 'static + Debug + Ord,
+    T::Inner: Clone + MaybeSend + MaybeSync + Unpin + 'static + Debug + Ord,
 {
 }

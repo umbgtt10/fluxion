@@ -17,11 +17,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   async-std or wasm32, and spawning on the runtime the features pick: under `runtime-smol` and `runtime-async-std`,
   smol and async-std.
 - **One ordered merge.** `fluxion_rx::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge` yields each stream's
-  item with its index; `OrderedMerge` and the stream operators' `ordered_merge` and `ordered_merge_with_index` are
-  built on it, their APIs unchanged.
+  item with its index; `OrderedMerge` and the `ordered_merge` operator are built on it, their APIs unchanged.
+- **One trait per operator.** Each operator's extension trait, `Fluxion` and `FluxionSubject` were each defined twice,
+  `Send + Sync` and not, and the features picked one. Each is one definition now, its bounds written with
+  `fluxion_core::maybe_send::MaybeSend` and `fluxion_core::maybe_sync::MaybeSync`: `Send` and `Sync` under
+  `multi-threaded` outside wasm32, nothing otherwise.
+- **The time operators' streams are public**, each generic over its runtime: `DebounceStream`, `DelayFuture`,
+  `DelayStream`, `SampleStream`, `ThrottleStream` and `TimeoutStream`, under `fluxion_rx::time::<operator>::`. So are
+  `PartitionedStream::new` and `combine_latest`'s `IntermediateState`.
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed
+- `ordered_merge_with_index`: `IndexedOrderedMerge::new(streams)` yields the same `(item, index)` pairs.
 - The benchmark results no longer live in the repository; `just bench` runs the benchmarks on demand.
 
 ## [0.8.0] - 2026-01-13

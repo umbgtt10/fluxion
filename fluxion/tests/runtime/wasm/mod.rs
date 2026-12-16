@@ -4,3 +4,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pub mod fluxion_task_tests;
+
+#[cfg(all(
+    feature = "runtime-wasm",
+    not(feature = "runtime-tokio"),
+    not(feature = "runtime-async-std"),
+    not(feature = "runtime-smol")
+))]
+pub mod time;

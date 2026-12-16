@@ -128,31 +128,6 @@
 ///
 /// - [`filter_ordered`](crate::stream::FilterOrderedExt::filter_ordered) - General filtering
 /// - [`take_while_with`](crate::stream::TakeWhileExt::take_while_with) - Conditional stream termination
-#[macro_use]
-mod implementation;
+pub mod distinct_until_changed_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::DistinctUntilChangedExt;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::DistinctUntilChangedExt;
+pub use distinct_until_changed_ext::DistinctUntilChangedExt;

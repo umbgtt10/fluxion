@@ -93,33 +93,6 @@
 //! - [`with_latest_from`](crate::stream::WithLatestFromExt::with_latest_from) - Emits on primary, samples secondary
 //! - [`take_while_with`](crate::stream::TakeWhileExt::take_while_with) - Terminates when condition becomes false
 
-#[macro_use]
-mod implementation;
+pub mod take_latest_when_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::TakeLatestWhenExt;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::TakeLatestWhenExt;
+pub use take_latest_when_ext::TakeLatestWhenExt;

@@ -46,33 +46,6 @@
 /// # See Also
 ///
 /// - [`OnErrorExt::on_error`]
-#[macro_use]
-mod implementation;
+pub mod on_error_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::OnErrorExt;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::OnErrorExt;
+pub use on_error_ext::OnErrorExt;

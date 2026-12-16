@@ -3,33 +3,6 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-#[macro_use]
-mod implementation;
+pub mod subscribe_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::SubscribeExt;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::SubscribeExt;
+pub use subscribe_ext::SubscribeExt;

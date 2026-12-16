@@ -40,17 +40,7 @@
 //! # }
 //! ```
 
-#[macro_use]
-mod implementation;
+#[allow(clippy::module_inception)]
+pub mod fluxion_subject;
 
-#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
-mod multi_threaded;
-
-#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
-pub use multi_threaded::FluxionSubject;
-
-#[cfg(not(all(feature = "multi-threaded", not(target_arch = "wasm32"))))]
-mod single_threaded;
-
-#[cfg(not(all(feature = "multi-threaded", not(target_arch = "wasm32"))))]
-pub use single_threaded::FluxionSubject;
+pub use fluxion_subject::FluxionSubject;

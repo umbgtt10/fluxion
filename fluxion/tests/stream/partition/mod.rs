@@ -7,3 +7,4 @@ pub mod partition_composition_error_tests;
 pub mod partition_composition_tests;
 pub mod partition_error_tests;
 pub mod partition_tests;
+pub mod partitioned_stream_tests;

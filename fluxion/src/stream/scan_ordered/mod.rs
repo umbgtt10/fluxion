@@ -177,33 +177,7 @@
 //! - O(1) time per item (depends on accumulator function)
 //! - Stores only the accumulator state (not all items)
 //! - Minimal overhead - just function calls and locking
-#[macro_use]
-mod implementation;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
+pub mod scan_ordered_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::ScanOrderedExt;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::ScanOrderedExt;
+pub use scan_ordered_ext::ScanOrderedExt;

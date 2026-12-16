@@ -1,0 +1,232 @@
+// Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
+// Licensed under the Apache License, Version 2.0
+// http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
+
+use crate::runtime::fluxion_task::FluxionTask;
+use alloc::sync::Arc;
+use async_trait::async_trait;
+use core::fmt::Debug;
+use core::future::Future;
+use core::result::Result as CoreResult;
+use event_listener::Event;
+use fluxion_core::maybe_send::MaybeSend;
+use fluxion_core::maybe_sync::MaybeSync;
+use fluxion_core::{CancellationToken, Result};
+use futures::lock::Mutex as FutureMutex;
+use futures::{Stream, StreamExt};
+
+#[derive(Debug)]
+pub(crate) struct Context<T> {
+    pub(crate) state: FutureMutex<State<T>>,
+    pub(crate) processing_complete: Event,
+    pub(crate) task: FutureMutex<Option<FluxionTask>>,
+}
+
+#[derive(Debug)]
+pub(crate) struct State<T> {
+    pub(crate) item: Option<T>,
+    pub(crate) is_processing: bool,
+}
+
+impl<T> Context<T> {
+    pub async fn enqueue_and_try_start_processing(&self, value: T) -> bool {
+        let mut state = self.state.lock().await;
+        state.item = Some(value);
+
+        if state.is_processing {
+            false
+        } else {
+            state.is_processing = true;
+            true
+        }
+    }
+
+    pub async fn get_item(&self) -> Option<T>
+    where
+        T: Clone,
+    {
+        let mut state = self.state.lock().await;
+        state.item.take().map_or_else(
+            || {
+                error!("subscribe_latest: get_item called with no current item; marking idle");
+                state.is_processing = false;
+                None
+            },
+            |item| Some(item),
+        )
+    }
+
+    pub async fn finish_processing_and_check_for_next(&self) -> bool {
+        let mut state = self.state.lock().await;
+
+        if state.item.is_some() {
+            true
+        } else {
+            state.is_processing = false;
+            false
+        }
+    }
+
+    pub fn notify_task_complete(&self) {
+        self.processing_complete.notify(usize::MAX);
+    }
+
+    pub async fn wait_for_processing_complete(&self) {
+        loop {
+            {
+                let state = self.state.lock().await;
+                if !state.is_processing {
+                    return;
+                }
+            }
+            let listener = self.processing_complete.listen();
+            listener.await;
+        }
+    }
+}
+
+impl<T> Default for Context<T> {
+    fn default() -> Self {
+        Self {
+            state: FutureMutex::new(State {
+                item: None,
+                is_processing: false,
+            }),
+            processing_complete: Event::new(),
+            task: FutureMutex::new(None),
+        }
+    }
+}
+
+#[cfg_attr(
+    any(
+        all(feature = "runtime-tokio", not(target_arch = "wasm32")),
+        feature = "runtime-smol",
+        feature = "runtime-async-std"
+    ),
+    async_trait
+)]
+#[cfg_attr(not(any(
+    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
+    feature = "runtime-smol",
+    feature = "runtime-async-std"
+)), async_trait(?Send))]
+pub trait SubscribeLatestExt<T>: Stream<Item = T> + Sized {
+    /// Subscribes to the stream, automatically cancelling processing of older items when new items arrive.
+    ///
+    /// This method is ideal for scenarios where you only care about processing the most recent
+    /// value and want to abandon work on outdated values.
+    ///
+    /// # Behavior
+    ///
+    /// - Only one processing task runs at a time per stream
+    /// - When a new item arrives during processing, it queues as "latest"
+    /// - After current processing completes, the latest queued item is processed
+    /// - Intermediate items between current and latest are discarded
+    ///
+    /// # Arguments
+    ///
+    /// * `on_next_func` - Async function called for each item
+    /// * `on_error_callback` - Error handler for processing failures
+    /// * `cancellation_token` - Optional token to stop all processing
+    ///
+    /// # See Also
+    ///
+    /// - [`subscribe`](crate::exec::SubscribeExt::subscribe) - Sequential processing of all items
+    async fn subscribe_latest<F, Fut, E, OnError>(
+        self,
+        on_next_func: F,
+        on_error_callback: OnError,
+        cancellation_token: Option<CancellationToken>,
+    ) -> Result<()>
+    where
+        F: Fn(T, CancellationToken) -> Fut + Clone + MaybeSend + MaybeSync + 'static,
+        Fut: Future<Output = CoreResult<(), E>> + MaybeSend + MaybeSync + 'static,
+        OnError: Fn(E) + Clone + MaybeSend + MaybeSync + 'static,
+        E: MaybeSend + MaybeSync + 'static,
+        T: Debug + Clone + MaybeSend + MaybeSync + 'static;
+}
+
+#[cfg_attr(
+    any(
+        all(feature = "runtime-tokio", not(target_arch = "wasm32")),
+        feature = "runtime-smol",
+        feature = "runtime-async-std"
+    ),
+    async_trait
+)]
+#[cfg_attr(not(any(
+    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
+    feature = "runtime-smol",
+    feature = "runtime-async-std"
+)), async_trait(?Send))]
+impl<S, T> SubscribeLatestExt<T> for S
+where
+    S: Stream<Item = T> + Unpin + MaybeSend + MaybeSync + 'static,
+    T: Debug + Clone + MaybeSend + MaybeSync + 'static,
+{
+    async fn subscribe_latest<F, Fut, E, OnError>(
+        self,
+        on_next_func: F,
+        on_error_callback: OnError,
+        cancellation_token: Option<CancellationToken>,
+    ) -> Result<()>
+    where
+        F: Fn(T, CancellationToken) -> Fut + Clone + MaybeSend + MaybeSync + 'static,
+        Fut: Future<Output = CoreResult<(), E>> + MaybeSend + MaybeSync + 'static,
+        OnError: Fn(E) + Clone + MaybeSend + MaybeSync + 'static,
+        E: MaybeSend + MaybeSync + 'static,
+        T: Debug + Clone + MaybeSend + MaybeSync + 'static,
+    {
+        let state = Arc::new(Context::default());
+        let cancellation_token = cancellation_token.unwrap_or_default();
+        let state_for_wait = state.clone();
+
+        self.for_each(move |new_data| {
+            let on_next_func = on_next_func.clone();
+            let state = state.clone();
+            let cancellation_token = cancellation_token.clone();
+            let on_error_callback = on_error_callback.clone();
+            async move {
+                if cancellation_token.is_cancelled() {
+                    return;
+                }
+
+                if state.enqueue_and_try_start_processing(new_data).await {
+                    let state_for_task = state.clone();
+                    let on_next_func = on_next_func.clone();
+                    let on_error_callback = on_error_callback.clone();
+                    let cancellation_token = cancellation_token.clone();
+
+                    let task = FluxionTask::spawn(|task_cancel| async move {
+                        while let Some(item) = state_for_task.get_item().await {
+                            if task_cancel.is_cancelled() || cancellation_token.is_cancelled() {
+                                break;
+                            }
+
+                            if let Err(error) =
+                                on_next_func(item.clone(), cancellation_token.clone()).await
+                            {
+                                on_error_callback(error);
+                            }
+
+                            if !state_for_task.finish_processing_and_check_for_next().await {
+                                break;
+                            }
+                        }
+
+                        state_for_task.notify_task_complete();
+                    });
+
+                    *state.task.lock().await = Some(task);
+                }
+            }
+        })
+        .await;
+
+        state_for_wait.wait_for_processing_complete().await;
+
+        Ok(())
+    }
+}

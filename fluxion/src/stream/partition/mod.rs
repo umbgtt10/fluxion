@@ -78,35 +78,8 @@
 //! - **Type routing**: Route different enum variants to specialized handlers
 //! - **Threshold filtering**: Split values above/below a threshold
 
-#[macro_use]
-mod implementation;
+pub mod partition_ext;
+pub mod partitioned_stream;
 
-// Multi-threaded runtime (tokio, smol, async-std)
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::{PartitionExt, PartitionedStream};
-
-// Single-threaded runtime (wasm32, embassy)
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::{PartitionExt, PartitionedStream};
+pub use partition_ext::PartitionExt;
+pub use partitioned_stream::PartitionedStream;

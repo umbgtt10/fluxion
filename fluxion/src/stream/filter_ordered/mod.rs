@@ -66,33 +66,6 @@
 /// - [`MapOrderedExt::map_ordered`](crate::stream::MapOrderedExt::map_ordered) - Transform items
 /// - [`EmitWhenExt::emit_when`](crate::stream::EmitWhenExt::emit_when) - Filter based on secondary stream
 /// - [`TakeWhileExt::take_while_with`](crate::stream::TakeWhileExt::take_while_with) - Filter until condition fails
-#[macro_use]
-mod implementation;
+pub mod filter_ordered_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::FilterOrderedExt;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::FilterOrderedExt;
+pub use filter_ordered_ext::FilterOrderedExt;

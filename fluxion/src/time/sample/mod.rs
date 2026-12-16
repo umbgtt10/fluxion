@@ -10,51 +10,21 @@
     feature = "runtime-embassy",
     feature = "runtime-wasm"
 ))]
-#[macro_use]
-mod implementation;
+pub mod sample_ext;
+#[cfg(any(
+    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
+    feature = "runtime-smol",
+    feature = "runtime-async-std",
+    feature = "runtime-embassy",
+    feature = "runtime-wasm"
+))]
+pub mod sample_stream;
 
 #[cfg(any(
     all(feature = "runtime-tokio", not(target_arch = "wasm32")),
     feature = "runtime-smol",
-    feature = "runtime-async-std"
+    feature = "runtime-async-std",
+    feature = "runtime-embassy",
+    feature = "runtime-wasm"
 ))]
-mod multi_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::SampleExt;
-
-#[cfg(all(
-    not(any(
-        all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-        feature = "runtime-smol",
-        feature = "runtime-async-std"
-    )),
-    any(
-        all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-        feature = "runtime-smol",
-        feature = "runtime-async-std",
-        feature = "runtime-embassy",
-        feature = "runtime-wasm"
-    )
-))]
-mod single_threaded;
-
-#[cfg(all(
-    not(any(
-        all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-        feature = "runtime-smol",
-        feature = "runtime-async-std"
-    )),
-    any(
-        all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-        feature = "runtime-smol",
-        feature = "runtime-async-std",
-        feature = "runtime-embassy",
-        feature = "runtime-wasm"
-    )
-))]
-pub use single_threaded::SampleExt;
+pub use sample_ext::SampleExt;

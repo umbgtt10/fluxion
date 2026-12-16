@@ -78,33 +78,6 @@
 //! - [`FilterOrderedExt::filter_ordered`](crate::stream::FilterOrderedExt::filter_ordered) - Filter values
 //! - [`OnErrorExt::on_error`](crate::stream::OnErrorExt::on_error) - Handle errors with side effects
 
-#[macro_use]
-mod implementation;
+pub mod tap_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::TapExt;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::TapExt;
+pub use tap_ext::TapExt;

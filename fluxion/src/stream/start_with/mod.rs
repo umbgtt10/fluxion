@@ -56,33 +56,6 @@
 //! - [`SkipItemsExt::skip_items`](crate::stream::SkipItemsExt::skip_items) - Skip initial items
 //! - [`TakeItemsExt::take_items`](crate::stream::TakeItemsExt::take_items) - Take first n items
 
-#[macro_use]
-mod implementation;
+pub mod start_with_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::StartWithExt;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::StartWithExt;
+pub use start_with_ext::StartWithExt;

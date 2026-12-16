@@ -63,33 +63,8 @@
 //!
 //! Both are subscription factories with the same `subscribe()` pattern.
 
-#[macro_use]
-mod implementation;
+pub mod fluxion_shared;
+pub mod share_ext;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-mod multi_threaded;
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-mod single_threaded;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
-pub use multi_threaded::{FluxionShared, ShareExt, SharedBoxStream};
-
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
-pub use single_threaded::{FluxionShared, ShareExt, SharedBoxStream};
+pub use fluxion_shared::{FluxionShared, SharedBoxStream};
+pub use share_ext::ShareExt;

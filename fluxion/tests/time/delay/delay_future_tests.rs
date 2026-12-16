@@ -1,0 +1,31 @@
+// Copyright 2025 Umberto Gotti <umberto.gotti@umbertogotti.dev>
+// Licensed under the Apache License, Version 2.0
+// http://www.apache.org/licenses/LICENSE-2.0
+// SPDX-License-Identifier: Apache-2.0
+
+use fluxion_core::StreamItem;
+use fluxion_rx::runtime::impls::tokio::{TokioRuntime, TokioTimer};
+use fluxion_rx::runtime::timer::Timer;
+use fluxion_rx::time::delay::delay_future::DelayFuture;
+use fluxion_rx::time::TokioTimestamped;
+use fluxion_test_utils::test_data::person_alice;
+use std::time::Duration;
+use tokio::time::pause;
+
+#[tokio::test]
+async fn poll_after_the_delay_yields_the_value() {
+    // Arrange
+    let timer = TokioTimer;
+    pause();
+    let value = TokioTimestamped::new(person_alice(), timer.now());
+    let future = DelayFuture::<_, TokioRuntime>::new(
+        timer.sleep_future(Duration::from_millis(200)),
+        value.clone(),
+    );
+
+    // Act
+    let item = future.await;
+
+    // Assert
+    assert_eq!(item, StreamItem::Value(value));
+}

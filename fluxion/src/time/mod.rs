@@ -13,7 +13,7 @@ pub use instant_timestamped::InstantTimestamped;
     feature = "runtime-embassy",
     feature = "runtime-wasm"
 ))]
-mod debounce;
+pub mod debounce;
 
 #[cfg(any(
     all(feature = "runtime-tokio", not(target_arch = "wasm32")),
@@ -31,7 +31,7 @@ pub use debounce::DebounceExt;
     feature = "runtime-embassy",
     feature = "runtime-wasm"
 ))]
-mod delay;
+pub mod delay;
 
 #[cfg(any(
     all(feature = "runtime-tokio", not(target_arch = "wasm32")),
@@ -49,7 +49,7 @@ pub use delay::DelayExt;
     feature = "runtime-embassy",
     feature = "runtime-wasm"
 ))]
-mod sample;
+pub mod sample;
 
 #[cfg(any(
     all(feature = "runtime-tokio", not(target_arch = "wasm32")),
@@ -67,7 +67,7 @@ pub use sample::SampleExt;
     feature = "runtime-embassy",
     feature = "runtime-wasm"
 ))]
-mod throttle;
+pub mod throttle;
 
 #[cfg(any(
     all(feature = "runtime-tokio", not(target_arch = "wasm32")),
@@ -85,7 +85,7 @@ pub use throttle::ThrottleExt;
     feature = "runtime-embassy",
     feature = "runtime-wasm"
 ))]
-mod timeout;
+pub mod timeout;
 
 #[cfg(any(
     all(feature = "runtime-tokio", not(target_arch = "wasm32")),

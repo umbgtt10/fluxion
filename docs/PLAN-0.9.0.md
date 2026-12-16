@@ -237,6 +237,50 @@ the old: the step's own entries go, nothing grows.
   they go with S7c. The baselines, re-recorded and compared entry by entry: stern4rust 1,319 to 419, the 900
   imported paths and nothing else; grout4rust and shuck4rust unchanged.
 
+## S7c, the module registry, in steps
+
+The owner's choice (2026-12-16): strict, no prelude. Every import names the file that defines the item; no prelude,
+and no re-export at either crate's root.
+
+| step | what |
+|---|---|
+| S7c1 | the operators defined twice through `macro_rules!` (`Send + Sync` and not) become one definition each; their `mod.rs` re-export the one file until S7c3 |
+| S7c2 | `fluxion-core`'s root re-exports go, and every user names the defining file |
+| S7c3 | `fluxion-rx`'s facade goes: the root re-exports, the prelude, the per-operator re-exports; `DefaultRuntime` and the time aliases move into files of their own |
+
+## S7c1, as built
+
+- `fluxion_core::maybe_send::MaybeSend` and `maybe_sync::MaybeSync` are `Send` and `Sync` under `multi-threaded`
+  outside wasm32 and empty otherwise, each with a blanket impl; `maybe_send_stream::MaybeSendStream` is a stream
+  with both, for the `dyn` types. Inside the workspace `fluxion-rx`'s threaded runtimes switch `multi-threaded` on,
+  so the two crates' `cfg`s agree.
+- The 31 types written twice by a macro -- `Fluxion`, `FluxionSubject`, the 23 stream operators, the 5 time operators
+  and the 2 exec operators -- are one file each, named for the type: `<operator>_ext.rs`, `fluxion_subject.rs`,
+  `merged_stream.rs`, `into_fluxion_stream.rs`. Their `implementation.rs`, `multi_threaded.rs` and
+  `single_threaded.rs` are gone.
+- The tools cannot see into a `macro_rules!` body, so the unrolled code showed what had been there all along, and it
+  was put right in the same step: the paths named in full are imported; each helper type is in a file of its own
+  (`intermediate_state.rs`, `fluxion_shared.rs`, `partitioned_stream.rs`, and the time operators' streams); the free
+  functions went into the impls that call them; impls list their functions in the rule's order.
+- `ordered_merge_with_index` was `IndexedOrderedMerge::new` under another name, and is gone; its six callers build
+  the merge directly.
+- `ThrottleStream` armed a timer when built that nothing polled: it polls its timer only while throttling, and
+  starts throttling with a new one. It starts without, as `DebounceStream` does; dry4rust had found its
+  constructor identical to `TimeoutStream`'s.
+- `TaskGuard` only cancelled a `FluxionTask` on drop, which a `FluxionTask` does itself: `PartitionedStream` holds the
+  task.
+- The helper types the operators construct across files are public with tests of their own, not `pub(crate)`
+  (shuck4rust's public-or-private): the six time streams, `PartitionedStream::new` and `combine_latest`'s
+  `IntermediateState`, 12 tests, each seen failing first. The time operators' modules are public to reach them.
+- `tests/time` mirrors `src/time`, its five operator folders holding the new tests. The tests by runtime moved
+  unchanged to `tests/runtime/<runtime>/time/`, beside each runtime's `FluxionTask` tests, under the same `cfg`s.
+- Four findings were newly visible and are recorded for S7e, where design is decided: `partition`'s
+  `(PartitionedStream, PartitionedStream)` (distinct-tuple-elements; the fix changes the public API) and grout4rust's
+  three on `combine_latest`'s `IntermediateState`, which read its `Timestamped` generic as a dependency. Its twin in
+  `with_latest_from`, with no bound, is not flagged.
+- The baselines, re-recorded and compared entry by entry, moves mapped: stern4rust 419 to 290, grout4rust 61 to 62
+  (the three above), shuck4rust 322 to 318.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
