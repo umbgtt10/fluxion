@@ -22,7 +22,7 @@ use fluxion_test_utils::{
 
 #[tokio::test]
 async fn shared_error_propagates_through_chained_operators() -> Result<()> {
-    // Arrange - source with operators, then share, then more operators per subscriber
+    // Arrange
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
 
     let source = rx.map_ordered(|data| {
@@ -49,25 +49,27 @@ async fn shared_error_propagates_through_chained_operators() -> Result<()> {
 
     let mut sub2 = shared.subscribe().unwrap().combine_with_previous();
 
-    // Act - send value
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
 
-    // Assert - sub1 receives transformed value (age + 1 = 26)
+    // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
         26
     );
 
-    // Assert - sub2 receives value with no previous
+    // Act
     let with_prev = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
+
+    // Assert
     assert!(!with_prev.has_previous());
 
-    // Act - send error
+    // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "pipeline failure",
     )))?;
 
-    // Assert - both subscribers receive error
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut sub1, 500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "pipeline failure"
@@ -77,7 +79,6 @@ async fn shared_error_propagates_through_chained_operators() -> Result<()> {
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "pipeline failure"
     ));
 
-    // Assert - both subscribers complete
     assert_stream_ended(&mut sub1, 500).await;
     assert_stream_ended(&mut sub2, 500).await;
 
@@ -86,7 +87,7 @@ async fn shared_error_propagates_through_chained_operators() -> Result<()> {
 
 #[tokio::test]
 async fn shared_with_on_error_allows_selective_handling() -> Result<()> {
-    // Arrange - use on_error to consume certain errors
+    // Arrange
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
     let source = rx;
 
@@ -99,13 +100,13 @@ async fn shared_with_on_error_allows_selective_handling() -> Result<()> {
 
     let mut strict = shared.subscribe().unwrap();
 
-    // Act - send value, transient error, value, fatal error
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "transient network issue",
     )))?;
 
-    // Assert - both receive Alice
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut tolerant, 500).await,
         StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
@@ -115,7 +116,6 @@ async fn shared_with_on_error_allows_selective_handling() -> Result<()> {
         StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
     ));
 
-    // Assert - tolerant consumes the error (doesn't see it), strict sees error
     // Note: After error, the shared stream closes, so we check strict first
     assert!(matches!(
         unwrap_stream(&mut strict, 500).await,

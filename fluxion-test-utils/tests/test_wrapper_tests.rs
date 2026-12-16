@@ -288,8 +288,6 @@ fn test_timestamped_with_timestamp() {
     let _original = TestWrapper::new(42, 100);
 
     // Act
-
-    // Act
     let new_wrapper = TestWrapper::with_timestamp(42, 500);
 
     // Assert

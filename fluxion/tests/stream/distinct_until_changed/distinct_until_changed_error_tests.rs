@@ -90,11 +90,14 @@ async fn test_distinct_until_changed_error_at_start() -> Result<()> {
         person_alice(),
         1,
     )))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
         StreamItem::Value(v) if v.value == person_alice()
     ));
 
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
         person_alice(),
         2,
@@ -104,12 +107,17 @@ async fn test_distinct_until_changed_error_at_start() -> Result<()> {
         person_bob(),
         3,
     )))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
         StreamItem::Value(v) if v.value == person_bob()
     ));
 
+    // Act
     drop(tx);
+
+    // Assert
     assert_stream_ended(&mut result, 100).await;
 
     Ok(())

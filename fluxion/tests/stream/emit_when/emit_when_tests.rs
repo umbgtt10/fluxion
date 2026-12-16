@@ -315,18 +315,19 @@ async fn test_emit_when_filter_stream_closes() -> Result<()> {
     source_tx.unbounded_send(Sequenced::new(person_alice()))?;
     filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(&emitted_item.value, &person_alice());
 
     // Act
     drop(filter_tx);
 
-    // Act
     source_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted_item.value,
         &person_bob(),
@@ -383,7 +384,7 @@ async fn test_emit_when_filter_stream_updates_trigger_reevaluation() -> Result<(
 
 #[tokio::test]
 async fn test_emit_when_multiple_source_updates_with_comparison() -> Result<()> {
-    // Arrange Emit when person age is even AND greater than animal legs
+    // Arrange
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
 
@@ -405,7 +406,6 @@ async fn test_emit_when_multiple_source_updates_with_comparison() -> Result<()> 
     // Act
     filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
-    // Act
     source_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
@@ -414,8 +414,9 @@ async fn test_emit_when_multiple_source_updates_with_comparison() -> Result<()> 
     // Act
     source_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted_item.value,
         &person_bob(),
@@ -425,8 +426,9 @@ async fn test_emit_when_multiple_source_updates_with_comparison() -> Result<()> 
     // Act
     source_tx.unbounded_send(Sequenced::new(person_dave()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted_item.value,
         &person_dave(),
@@ -504,18 +506,19 @@ async fn test_emit_when_source_stream_closes_after_filter() -> Result<()> {
     source_tx.unbounded_send(Sequenced::new(person_alice()))?;
     filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(&emitted_item.value, &person_alice());
 
     // Act
     drop(source_tx);
 
-    // Act
     filter_tx.unbounded_send(Sequenced::new(animal_cat()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted_item.value,
         &person_alice(),
@@ -525,8 +528,9 @@ async fn test_emit_when_source_stream_closes_after_filter() -> Result<()> {
     // Act
     filter_tx.unbounded_send(Sequenced::new(animal_spider()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(&emitted_item.value, &person_alice());
 
     Ok(())
@@ -534,7 +538,7 @@ async fn test_emit_when_source_stream_closes_after_filter() -> Result<()> {
 
 #[tokio::test]
 async fn test_emit_when_stateful_comparison() -> Result<()> {
-    // Arrange Emit when source value is strictly greater than filter value
+    // Arrange
     // This test shows emit_when is useful for "greater than threshold" patterns
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -557,7 +561,6 @@ async fn test_emit_when_stateful_comparison() -> Result<()> {
     // Act
     filter_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
-    // Act
     source_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
@@ -566,8 +569,9 @@ async fn test_emit_when_stateful_comparison() -> Result<()> {
     // Act
     source_tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted_item.value,
         &person_charlie(),
@@ -577,8 +581,9 @@ async fn test_emit_when_stateful_comparison() -> Result<()> {
     // Act
     source_tx.unbounded_send(Sequenced::new(person_diane()))?;
 
-    // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted_item.value,
         &person_diane(),
@@ -588,7 +593,7 @@ async fn test_emit_when_stateful_comparison() -> Result<()> {
     // Act
     filter_tx.unbounded_send(Sequenced::new(person_diane()))?;
 
-    // Assert: Diane (40) > 40 = false, so no new emission
+    // Assert
     assert_no_element_emitted(&mut result, 100).await;
 
     // Act

@@ -23,9 +23,9 @@ fn test_delay_smol_multi_threaded() {
         let mut delayed = rx.delay(Duration::from_millis(50));
         let timer = SmolTimer;
 
+        // Act
         executor
             .spawn(async move {
-                // Act
                 tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
                     .unwrap();
             })

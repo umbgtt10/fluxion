@@ -91,6 +91,7 @@ async fn test_take_while_with_error_recovery() -> Result<()> {
         StreamItem::Error(_)
     ));
 
+    // Act
     // aCT
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
         person_alice(),
@@ -316,7 +317,6 @@ async fn test_take_while_with_propagates_source_error() -> Result<()> {
         StreamItem::Value(_)
     ));
 
-    // Assert
     assert_no_element_emitted(&mut result, 500).await;
 
     Ok(())

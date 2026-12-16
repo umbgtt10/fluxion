@@ -92,12 +92,13 @@ async fn test_throttle_pending_then_timer_expires() -> Result<()> {
 async fn test_throttle_pending_without_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+
+    // Act
     let mut throttled = stream.throttle(Duration::from_millis(500));
 
     // Assert
     assert_no_element_emitted(&mut throttled, 0).await;
 
-    // Assert
     assert_no_element_emitted(&mut throttled, 0).await;
 
     // Act

@@ -36,6 +36,7 @@ async fn test_combine_latest_combine_with_previous_map_ordered() -> Result<()> {
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
     assert_eq!(
@@ -45,6 +46,7 @@ async fn test_combine_latest_combine_with_previous_map_ordered() -> Result<()> {
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -70,6 +72,7 @@ async fn test_combine_with_previous_map_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -78,6 +81,7 @@ async fn test_combine_with_previous_map_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -88,6 +92,7 @@ async fn test_combine_with_previous_map_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -125,6 +130,7 @@ async fn test_combine_with_previous_map_ordered_filter_age_change() -> Result<()
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -133,6 +139,7 @@ async fn test_combine_with_previous_map_ordered_filter_age_change() -> Result<()
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -141,6 +148,7 @@ async fn test_combine_with_previous_map_ordered_filter_age_change() -> Result<()
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -183,6 +191,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -195,6 +204,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -207,6 +217,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -219,6 +230,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -234,6 +246,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
 #[tokio::test]
 async fn test_filter_ordered_map_ordered() -> Result<()> {
+    // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
     let mut stream = stream
@@ -248,6 +261,7 @@ async fn test_filter_ordered_map_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -256,11 +270,13 @@ async fn test_filter_ordered_map_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
     // Assert
     assert_no_element_emitted(&mut stream, 500).await;
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -269,11 +285,13 @@ async fn test_filter_ordered_map_ordered() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(plant_rose()))?;
+
     // Assert
     assert_no_element_emitted(&mut stream, 500).await;
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -304,6 +322,7 @@ async fn test_ordered_merge_combine_with_previous_map_ordered() -> Result<()> {
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     let mut stream = Box::pin(stream);
     let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value;
@@ -311,12 +330,14 @@ async fn test_ordered_merge_combine_with_previous_map_ordered() -> Result<()> {
 
     // Act
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
     // Assert
     let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value;
     assert!(result.contains("Dog") && result.contains("Alice"));
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value;
     assert!(result.contains("Bob") && result.contains("Dog"));
@@ -350,6 +371,7 @@ async fn test_triple_ordered_merge_combine_with_previous_map_ordered() -> Result
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
     plant_tx.unbounded_send(Sequenced::new(plant_rose()))?;

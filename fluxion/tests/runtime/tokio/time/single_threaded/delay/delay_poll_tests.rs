@@ -41,7 +41,6 @@ async fn test_delay_pending_until_upstream_ends() -> Result<()> {
         person_alice()
     );
 
-    // Assert
     assert!(delayed.next().await.is_none());
 
     Ok(())
@@ -92,6 +91,8 @@ async fn test_delay_pending_without_values() -> Result<()> {
     pause();
 
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+
+    // Act
     let mut delayed = stream.delay(Duration::from_millis(500));
 
     // Assert

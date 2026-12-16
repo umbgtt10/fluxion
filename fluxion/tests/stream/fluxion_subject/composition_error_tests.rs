@@ -24,13 +24,17 @@ use fluxion_test_utils::test_data::{
 
 #[tokio::test]
 async fn subject_at_end_forwarding_chain_propagates_error() -> Result<()> {
+    // Arrange
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
     let mut combined = rx.combine_latest(vec![subject.subscribe().unwrap()], |_| true);
 
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(plant_rose())))?;
     subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut combined, 200).await,
         StreamItem::Value(ref combined_state) if {
@@ -41,7 +45,10 @@ async fn subject_at_end_forwarding_chain_propagates_error() -> Result<()> {
         }
     ));
 
+    // Act
     subject.send(StreamItem::Error(FluxionError::stream_error("sink fail")))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut combined, 200).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "sink fail"
@@ -52,6 +59,7 @@ async fn subject_at_end_forwarding_chain_propagates_error() -> Result<()> {
 
 #[tokio::test]
 async fn subject_at_start_complex_chain_propagates_error() -> Result<()> {
+    // Arrange
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
     let mut stream = subject
@@ -85,19 +93,28 @@ async fn subject_at_start_complex_chain_propagates_error() -> Result<()> {
             Sequenced::with_timestamp(current_age + prev_age, ts)
         });
 
+    // Act
     subject.send(StreamItem::Value(Sequenced::new(person_charlie())))?;
+
+    // Assert
     assert_eq!(
         unwrap_stream(&mut stream, 200).await.unwrap().into_inner(),
         36
     );
 
+    // Act
     subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
+    // Assert
     assert_eq!(
         unwrap_stream(&mut stream, 200).await.unwrap().into_inner(),
         62
     );
 
+    // Act
     subject.send(StreamItem::Error(FluxionError::stream_error("chain fail")))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 200).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context } ) if context == "chain fail"
@@ -107,6 +124,7 @@ async fn subject_at_start_complex_chain_propagates_error() -> Result<()> {
 
 #[tokio::test]
 async fn subject_in_middle_gate_error_terminates_stream() -> Result<()> {
+    // Arrange
     // source -> take_latest_when(gate subject) -> assertions
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let gate: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
@@ -116,6 +134,7 @@ async fn subject_in_middle_gate_error_terminates_stream() -> Result<()> {
         |data| matches!(data, TestData::Animal(animal) if animal.legs >= 4),
     );
 
+    // Act
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
     gate.send(StreamItem::Value(Sequenced::new(animal_spider())))?; // initializes gate
     assert!(matches!(
@@ -124,6 +143,8 @@ async fn subject_in_middle_gate_error_terminates_stream() -> Result<()> {
     ));
 
     gate.send(StreamItem::Error(FluxionError::stream_error("gate boom")))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 200).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "gate boom"
@@ -133,6 +154,7 @@ async fn subject_in_middle_gate_error_terminates_stream() -> Result<()> {
 
 #[tokio::test]
 async fn subject_on_error_with_ordered_merge_skips_transient() -> Result<()> {
+    // Arrange
     let (tx, err_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let gate: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
@@ -140,6 +162,7 @@ async fn subject_on_error_with_ordered_merge_skips_transient() -> Result<()> {
         .on_error(|err| err.to_string().contains("transient"))
         .ordered_merge(vec![gate.subscribe().unwrap()]);
 
+    // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "transient failure",
     )))?;
@@ -153,9 +176,14 @@ async fn subject_on_error_with_ordered_merge_skips_transient() -> Result<()> {
     )))?;
 
     let first = unwrap_stream(&mut merged, 200).await.unwrap().into_inner();
+
+    // Assert
     assert!(matches!(first, TestData::Plant(ref p) if p.species == "Rose"));
 
+    // Act
     let second = unwrap_stream(&mut merged, 200).await.unwrap().into_inner();
+
+    // Assert
     assert!(matches!(second, TestData::Person(ref p) if p.name == "Bob"));
     Ok(())
 }

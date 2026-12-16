@@ -26,6 +26,7 @@ async fn test_map_ordered_basic_transformation() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -34,6 +35,7 @@ async fn test_map_ordered_basic_transformation() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -42,6 +44,7 @@ async fn test_map_ordered_basic_transformation() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -72,26 +75,31 @@ async fn test_map_ordered_boolean_logic() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_dave()))?;
+
     // Assert
     assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
 
@@ -138,6 +146,7 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -146,6 +155,7 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -154,6 +164,7 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_dave()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -162,6 +173,7 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -185,6 +197,7 @@ async fn test_map_ordered_multiple_transformations() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -193,6 +206,7 @@ async fn test_map_ordered_multiple_transformations() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -201,6 +215,7 @@ async fn test_map_ordered_multiple_transformations() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -224,6 +239,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -232,6 +248,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -240,6 +257,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -248,6 +266,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_dave()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -267,6 +286,7 @@ async fn test_map_ordered_single_value() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -315,6 +335,7 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -323,6 +344,7 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -331,6 +353,7 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -339,6 +362,7 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -400,6 +424,7 @@ async fn test_map_ordered_with_complex_closure() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -408,6 +433,7 @@ async fn test_map_ordered_with_complex_closure() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
@@ -416,6 +442,7 @@ async fn test_map_ordered_with_complex_closure() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,

@@ -23,9 +23,9 @@ fn test_debounce_smol_multi_threaded() {
         let mut debounced = rx.debounce(Duration::from_millis(100));
         let timer = SmolTimer;
 
+        // Act
         executor
             .spawn(async move {
-                // Act
                 tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
                     .unwrap();
                 TimerFuture::after(Duration::from_millis(10)).await;

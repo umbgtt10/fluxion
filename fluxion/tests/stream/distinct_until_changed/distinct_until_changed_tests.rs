@@ -155,6 +155,8 @@ async fn test_distinct_until_changed_boolean_toggle() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(false))?;
+
+    // Assert
     assert_no_element_emitted(&mut distinct, 100).await;
 
     // Act
@@ -169,6 +171,8 @@ async fn test_distinct_until_changed_boolean_toggle() -> Result<()> {
     // Act
     tx.unbounded_send(Sequenced::new(true))?;
     tx.unbounded_send(Sequenced::new(true))?;
+
+    // Assert
     assert_no_element_emitted(&mut distinct, 100).await;
 
     // Act
@@ -203,6 +207,8 @@ async fn test_distinct_until_changed_different_types() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
     assert_no_element_emitted(&mut distinct, 100).await;
 
     // Act
@@ -219,6 +225,8 @@ async fn test_distinct_until_changed_different_types() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
+    // Assert
     assert_no_element_emitted(&mut distinct, 100).await;
 
     // Act
@@ -253,9 +261,9 @@ async fn test_distinct_until_changed_empty_stream() -> Result<()> {
 
 #[tokio::test]
 async fn test_distinct_until_changed_fresh_timestamps() -> Result<()> {
+    // Arrange
     use std::time::Duration;
 
-    // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed();
 
@@ -264,16 +272,12 @@ async fn test_distinct_until_changed_fresh_timestamps() -> Result<()> {
     let first = unwrap_stream(&mut distinct, 500).await.unwrap();
     let ts1 = first.timestamp();
 
-    // Act
     sleep(Duration::from_millis(10)).await;
 
-    // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
-    // Act
     sleep(Duration::from_millis(10)).await;
 
-    // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
     let second = unwrap_stream(&mut distinct, 500).await.unwrap();
     let ts2 = second.timestamp();
@@ -346,9 +350,9 @@ async fn test_distinct_until_changed_single_value() -> Result<()> {
 
 #[tokio::test]
 async fn test_distinct_until_changed_with_filter_ordered() -> Result<()> {
+    // Arrange
     use fluxion_test_utils::test_data::{animal_dog, person_dave};
 
-    // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut composed = stream
         .distinct_until_changed()
@@ -375,7 +379,6 @@ async fn test_distinct_until_changed_with_filter_ordered() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?; // Filtered by distinct
     assert_no_element_emitted(&mut composed, 100).await;
 
-    // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?; // age=35, emitted by both
 
     // Assert
@@ -391,7 +394,6 @@ async fn test_distinct_until_changed_with_filter_ordered() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_dave()))?; // age=28, emitted by distinct, filtered by filter_ordered
     assert_no_element_emitted(&mut composed, 100).await;
 
-    // Act
     tx.unbounded_send(Sequenced::new(animal_dog()))?; // Emitted by both (not a Person)
 
     // Assert

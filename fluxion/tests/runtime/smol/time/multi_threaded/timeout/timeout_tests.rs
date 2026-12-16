@@ -22,9 +22,9 @@ fn test_timeout_smol_multi_threaded() {
         let mut timed = rx.timeout(Duration::from_millis(100));
         let timer = SmolTimer;
 
+        // Act
         executor
             .spawn(async move {
-                // Act
                 tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
                     .unwrap();
             })

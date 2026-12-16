@@ -23,9 +23,9 @@ fn test_sample_smol_multi_threaded() {
         let mut sampled = rx.sample(Duration::from_millis(50));
         let timer = SmolTimer;
 
+        // Act
         executor
             .spawn(async move {
-                // Act
                 for _ in 0..5 {
                     tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
                         .unwrap();

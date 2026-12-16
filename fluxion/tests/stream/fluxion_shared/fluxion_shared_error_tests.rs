@@ -18,7 +18,7 @@ use fluxion_test_utils::{
 
 #[tokio::test]
 async fn shared_error_from_source_operator_propagates_to_subscribers() -> Result<()> {
-    // Arrange - source with an operator that injects error
+    // Arrange
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
 
     let source = rx.map_ordered(|item| {
@@ -30,12 +30,12 @@ async fn shared_error_from_source_operator_propagates_to_subscribers() -> Result
     let mut sub1 = shared.subscribe().unwrap();
     let mut sub2 = shared.subscribe().unwrap();
 
-    // Act - send error from source
+    // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "upstream error",
     )))?;
 
-    // Assert - both subscribers receive the error
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut sub1, 500).await,
         StreamItem::Error(_)
@@ -45,7 +45,6 @@ async fn shared_error_from_source_operator_propagates_to_subscribers() -> Result
         StreamItem::Error(_)
     ));
 
-    // Assert - both subscribers complete
     assert_stream_ended(&mut sub1, 500).await;
     assert_stream_ended(&mut sub2, 500).await;
 
@@ -61,17 +60,16 @@ async fn shared_multiple_errors_propagate_in_order() -> Result<()> {
     let shared = source.share();
     let mut sub = shared.subscribe().unwrap();
 
-    // Act - send value, error, value (stream continues after error if source allows)
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("first error")))?;
 
-    // Assert - subscriber receives value
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut sub, 500).await,
         StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
     ));
 
-    // Assert - subscriber receives error
     assert!(matches!(
         unwrap_stream(&mut sub, 500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "first error"
@@ -94,13 +92,13 @@ async fn shared_propagates_error_and_closes_all_subscribers() -> Result<()> {
     let mut sub2 = shared.subscribe().unwrap();
     let mut sub3 = shared.subscribe().unwrap();
 
-    // Act - send value then error
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "critical failure",
     )))?;
 
-    // Assert - all subscribers receive the value
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut sub1, 500).await,
         StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
@@ -114,7 +112,6 @@ async fn shared_propagates_error_and_closes_all_subscribers() -> Result<()> {
         StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
     ));
 
-    // Assert - all subscribers receive the error
     assert!(matches!(
         unwrap_stream(&mut sub1, 500).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "critical failure"
@@ -128,7 +125,6 @@ async fn shared_propagates_error_and_closes_all_subscribers() -> Result<()> {
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "critical failure"
     ));
 
-    // Assert - all subscribers complete after error
     assert_stream_ended(&mut sub1, 500).await;
     assert_stream_ended(&mut sub2, 500).await;
     assert_stream_ended(&mut sub3, 500).await;

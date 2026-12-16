@@ -61,7 +61,6 @@ async fn test_combine_latest_filter_predicate_continues_after_error() -> Result<
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(1, 1)))?;
     tx2.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(10, 4)))?;
 
-    // Act
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "Error in middle",
     )))?;
@@ -91,9 +90,11 @@ async fn test_combine_latest_filter_predicate_continues_after_error() -> Result<
         StreamItem::Value(_)
     ));
 
+    // Act
     drop(tx1);
     drop(tx2);
 
+    // Assert
     Ok(())
 }
 

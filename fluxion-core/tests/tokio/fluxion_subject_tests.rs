@@ -122,7 +122,7 @@ async fn is_closed_reflects_subject_state() {
     // Arrange
     let subject = FluxionSubject::<i32>::new();
 
-    // Assert
+    // Act & Assert
     assert!(!subject.is_closed());
 
     // Act

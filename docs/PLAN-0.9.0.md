@@ -315,6 +315,30 @@ and no re-export at either crate's root.
 - The baselines, compared entry by entry: stern4rust 281 to 189, the 87 module-registry entries and the 5 imported
   paths S7a left in `time/mod.rs`; grout4rust and shuck4rust unchanged.
 
+## S7b, the tests' shape, in steps
+
+| step | what |
+|---|---|
+| S7b1 | arrange-act-assert: every test reads Arrange, then Act/Assert pairs, each marker after a blank line (256) |
+| S7b2 | timeless tests: no test sleeps or reads a clock (29) |
+| S7b3 | the public API each test reaches, and the rest: tested-public-api (29), public-or-private (3), test-naming (1) |
+
+## S7b1, as built
+
+- 256 offences in 184 tests: 106 markers without a blank line before them, 73 tests without markers, and the rest
+  with markers out of order -- an Act block carrying its own asserts, an Assert straight after Arrange, an Act with
+  nothing after it.
+- A test with only spacing to fix got its blank lines and nothing else. Every other one had its markers derived from
+  its statements: setup is Arrange, its first send, drop, close, `await` or `next()` begins the Act, an assertion
+  begins an Assert, and each later action begins the next Act. A marker goes above the comment its statement carries.
+  The descriptions some markers carried went with them; the test's name and structure say it.
+- By hand: the five smol multi-threaded tests acted inside the spawned task, and their Act now marks the spawn; the
+  five Embassy harnesses that run a test and read how it panicked are Arrange & Act, then Assert; the compile-only
+  bounds test is Arrange, then Act & Assert.
+- Markers and blank lines only: no statement changed but one, `test_timestamped_trait_bounds_compile`, whose two
+  bindings now sit together in its Arrange.
+- The baselines: shuck4rust 318 to 62, the 256 arrange-act-assert entries; stern4rust and grout4rust unchanged.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

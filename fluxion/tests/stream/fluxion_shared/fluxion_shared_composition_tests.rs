@@ -35,20 +35,23 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Resu
     let mut sub1 = shared.subscribe().unwrap().combine_with_previous();
     let mut sub2 = shared.subscribe().unwrap().combine_with_previous();
 
-    // Act - send two items
+    // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
-    // Assert sub1 - first item has no previous
     let first1 = unwrap_value(Some(unwrap_stream(&mut sub1, 500).await));
+
+    // Assert
     assert!(!first1.has_previous());
     assert!(matches!(
         first1.current.into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
     ));
 
-    // Assert sub1 - second item has Alice as previous
+    // Act
     let second1 = unwrap_value(Some(unwrap_stream(&mut sub1, 500).await));
+
+    // Assert
     assert!(second1.has_previous());
     assert!(matches!(
         second1.current.into_inner(),
@@ -59,11 +62,16 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Resu
         TestData::Person(ref p) if p.name == "Alice"
     ));
 
-    // Assert sub2 sees the same pattern independently
+    // Act
     let first2 = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
+
+    // Assert
     assert!(!first2.has_previous());
 
+    // Act
     let second2 = unwrap_value(Some(unwrap_stream(&mut sub2, 500).await));
+
+    // Assert
     assert!(second2.has_previous());
 
     Ok(())
@@ -81,14 +89,14 @@ async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> Res
     let mut sub1 = shared.subscribe().unwrap().distinct_until_changed();
     let mut sub2 = shared.subscribe().unwrap().distinct_until_changed();
 
-    // Act - send sequence with duplicates: Alice, Alice, Bob, Bob, Alice
+    // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
     tx.unbounded_send(Sequenced::new(person_bob()))?;
     tx.unbounded_send(Sequenced::new(person_alice()))?; // back to Alice - should emit
 
-    // Assert sub1 - receives Alice, Bob, Alice (duplicates filtered)
+    // Assert
     assert!(matches!(
         unwrap_value(Some(unwrap_stream(&mut sub1, 500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
@@ -102,7 +110,6 @@ async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> Res
         TestData::Person(ref p) if p.name == "Alice"
     ));
 
-    // Assert sub2 - receives the same pattern independently
     assert!(matches!(
         unwrap_value(Some(unwrap_stream(&mut sub2, 500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
@@ -138,12 +145,12 @@ async fn shared_with_filter_ordered_each_subscriber_filters_independently() -> R
         .unwrap()
         .filter_ordered(|data| matches!(data, TestData::Person(p) if p.age < 30));
 
-    // Act - send people of various ages
+    // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?; // 25 - young
     tx.unbounded_send(Sequenced::new(person_bob()))?; // 30 - adult
     tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - adult
 
-    // Assert - adults_only sees Bob and Charlie
+    // Assert
     assert!(matches!(
         unwrap_value(Some(unwrap_stream(&mut adults_only, 500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Bob"
@@ -153,7 +160,6 @@ async fn shared_with_filter_ordered_each_subscriber_filters_independently() -> R
         TestData::Person(ref p) if p.name == "Charlie"
     ));
 
-    // Assert - young_only sees Alice
     assert!(matches!(
         unwrap_value(Some(unwrap_stream(&mut young_only, 500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice"
@@ -190,13 +196,12 @@ async fn shared_with_map_ordered_transforms_per_subscriber() -> Result<()> {
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?; // Alice, 25
 
-    // Assert - add_10_years sees Alice at 35
+    // Assert
     assert!(matches!(
         unwrap_value(Some(unwrap_stream(&mut add_10_years, 500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice" && p.age == 35
     ));
 
-    // Assert - double_age sees Alice at 50
     assert!(matches!(
         unwrap_value(Some(unwrap_stream(&mut double_age, 500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice" && p.age == 50
@@ -304,32 +309,51 @@ async fn shared_with_scan_ordered_accumulates_per_subscriber() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?; // age 30
     tx.unbounded_send(Sequenced::new(person_charlie()))?; // age 35
 
-    // Assert sum_ages: 25, 55, 90
     let result = unwrap_stream::<Sequenced<u32>, _>(&mut sum_ages, 500)
         .await
         .unwrap();
+
+    // Assert
     assert_eq!(result.into_inner(), 25);
+
+    // Act
     let result = unwrap_stream::<Sequenced<u32>, _>(&mut sum_ages, 500)
         .await
         .unwrap();
+
+    // Assert
     assert_eq!(result.into_inner(), 55);
+
+    // Act
     let result = unwrap_stream::<Sequenced<u32>, _>(&mut sum_ages, 500)
         .await
         .unwrap();
+
+    // Assert
     assert_eq!(result.into_inner(), 90);
 
-    // Assert count_people: 1, 2, 3
+    // Act
     let result = unwrap_stream::<Sequenced<u32>, _>(&mut count_people, 500)
         .await
         .unwrap();
+
+    // Assert
     assert_eq!(result.into_inner(), 1);
+
+    // Act
     let result = unwrap_stream::<Sequenced<u32>, _>(&mut count_people, 500)
         .await
         .unwrap();
+
+    // Assert
     assert_eq!(result.into_inner(), 2);
+
+    // Act
     let result = unwrap_stream::<Sequenced<u32>, _>(&mut count_people, 500)
         .await
         .unwrap();
+
+    // Assert
     assert_eq!(result.into_inner(), 3);
 
     Ok(())

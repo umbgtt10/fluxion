@@ -134,6 +134,8 @@ async fn test_partition_share_then_combine_latest() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut combined, 500).await))
             .clone()
@@ -142,7 +144,10 @@ async fn test_partition_share_then_combine_latest() -> Result<()> {
         [person_bob(), animal_dog()]
     );
 
+    // Act
     tx.unbounded_send(Sequenced::new(animal_cat()))?;
+
+    // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut combined, 500).await))
             .clone()
@@ -201,6 +206,7 @@ async fn test_partition_then_combine_latest() -> Result<()> {
 
 #[tokio::test]
 async fn test_partition_then_combine_with_previous() -> Result<()> {
+    // Arrange
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
 
@@ -213,17 +219,27 @@ async fn test_partition_then_combine_with_previous() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_bob()))?;
     tx.unbounded_send(Sequenced::new(animal_cat()))?;
 
-    // Assert
     let item1 = unwrap_value(Some(unwrap_stream(&mut persons_with_prev, 500).await));
+
+    // Assert
     assert!(item1.current.value == person_alice() && item1.previous.is_none());
 
+    // Act
     let item2 = unwrap_value(Some(unwrap_stream(&mut animals_with_prev, 500).await));
+
+    // Assert
     assert!(item2.current.value == animal_dog() && item2.previous.is_none());
 
+    // Act
     let item3 = unwrap_value(Some(unwrap_stream(&mut persons_with_prev, 500).await));
+
+    // Assert
     assert!(item3.current.value == person_bob() && item3.previous.unwrap().value == person_alice());
 
+    // Act
     let item4 = unwrap_value(Some(unwrap_stream(&mut animals_with_prev, 500).await));
+
+    // Assert
     assert!(item4.current.value == animal_cat() && item4.previous.unwrap().value == animal_dog());
 
     Ok(())
@@ -512,6 +528,7 @@ async fn test_partition_then_take_items() -> Result<()> {
 
 #[tokio::test]
 async fn test_partition_then_with_latest_from() -> Result<()> {
+    // Arrange
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
 
@@ -535,10 +552,14 @@ async fn test_partition_then_with_latest_from() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(animal_cat()))?;
+
+    // Assert
     assert_no_element_emitted(&mut person_with_animal, 100).await;
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
+    // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut person_with_animal, 500).await))
             .clone()

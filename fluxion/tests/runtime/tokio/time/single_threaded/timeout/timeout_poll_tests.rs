@@ -68,7 +68,6 @@ async fn test_timeout_pending_with_stream_end() -> Result<()> {
         person_alice()
     );
 
-    // Assert
     assert_no_element_emitted(&mut timeout_stream, 0).await;
 
     // Act
@@ -84,6 +83,8 @@ async fn test_timeout_pending_with_stream_end() -> Result<()> {
 async fn test_timeout_pending_without_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+
+    // Act
     let mut timeout_stream = stream.timeout(Duration::from_millis(500));
 
     // Assert
@@ -121,7 +122,6 @@ async fn test_timeout_returns_pending_while_waiting() -> Result<()> {
         person_alice()
     );
 
-    // Assert
     assert_no_element_emitted(&mut timeout_stream, 0).await;
 
     // Act

@@ -42,6 +42,7 @@ async fn test_impl() {
 
 #[test]
 fn test_sample_basic() {
+    // Arrange & Act
     let result = panic::catch_unwind(|| {
         let executor = Box::leak(Box::new(Executor::new()));
         executor.run(|spawner| {
@@ -49,7 +50,7 @@ fn test_sample_basic() {
         });
     });
 
-    // Verify the panic occurred with expected message
+    // Assert
     assert!(result.is_err(), "Expected test to panic to exit executor");
     let Err(err) = result;
     if let Some(msg) = err.downcast_ref::<&str>() {

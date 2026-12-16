@@ -114,6 +114,7 @@ async fn test_merge_with_chaining_filter_ordered() -> Result<()> {
 
 #[tokio::test]
 async fn test_ordered_merge_filter_ordered() -> Result<()> {
+    // Arrange
     let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
     let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
 

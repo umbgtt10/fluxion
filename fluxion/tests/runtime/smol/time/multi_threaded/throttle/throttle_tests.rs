@@ -23,9 +23,9 @@ fn test_throttle_smol_multi_threaded() {
         let mut throttled = rx.throttle(Duration::from_millis(50));
         let timer = SmolTimer;
 
+        // Act
         executor
             .spawn(async move {
-                // Act
                 tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
                     .unwrap();
                 // Wait for throttled result

@@ -66,6 +66,8 @@ fn test_sequenced_display_with_number() {
 fn test_sequenced_equality_same_value_different_sequence() {
     // Arrange
     let item1 = Sequenced::new(42);
+
+    // Act
     let item2 = Sequenced::new(42);
 
     // Assert
@@ -76,6 +78,8 @@ fn test_sequenced_equality_same_value_different_sequence() {
 fn test_sequenced_equality_same_value_same_sequence() {
     // Arrange
     let item1 = Sequenced::new(42);
+
+    // Act
     let item2 = item1.clone();
 
     // Assert
@@ -86,6 +90,8 @@ fn test_sequenced_equality_same_value_same_sequence() {
 fn test_sequenced_inequality() {
     // Arrange
     let item1 = Sequenced::new(100);
+
+    // Act
     let item2 = Sequenced::new(200);
 
     // Assert
@@ -134,6 +140,8 @@ fn test_sequenced_new_assigns_sequence() {
 fn test_sequenced_ord_consistent_with_timestamp() {
     // Arrange
     let early = Sequenced::new(999);
+
+    // Act
     let late = Sequenced::new(1);
 
     // Assert
@@ -146,6 +154,8 @@ fn test_sequenced_ordering() {
     // Arrange
     let first = Sequenced::new("first");
     let second = Sequenced::new("second");
+
+    // Act
     let third = Sequenced::new("third");
 
     // Assert

@@ -81,7 +81,7 @@ async fn test_delay_multiple_errors_with_values_in_flight() -> Result<()> {
     let (tx, stream) = test_channel_with_errors::<TokioTimestamped<TestData>>();
     let mut delayed = stream.delay(Duration::from_secs(1));
 
-    // Act - send value, then error while value is still delayed
+    // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
         person_alice(),
         timer.now(),
@@ -89,12 +89,13 @@ async fn test_delay_multiple_errors_with_values_in_flight() -> Result<()> {
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 1")))?;
 
-    // Assert - error passes through immediately
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut delayed, 100).await,
         StreamItem::Error(_)
     ));
 
+    // Act
     tx.unbounded_send(StreamItem::Value(TokioTimestamped::new(
         person_bob(),
         timer.now(),
@@ -104,12 +105,13 @@ async fn test_delay_multiple_errors_with_values_in_flight() -> Result<()> {
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("error 2")))?;
 
-    // Assert - second error also passes through immediately
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut delayed, 100).await,
         StreamItem::Error(_)
     ));
 
+    // Act
     // Advance remaining time - Alice should still emit (error doesn't cancel in-flight)
     // Note: Alice's delay sleep was created at t=0 when we first polled for error 1
     // So we need to advance to t=1000 for the 1000ms sleep to complete
@@ -129,5 +131,6 @@ async fn test_delay_multiple_errors_with_values_in_flight() -> Result<()> {
         person_bob()
     );
 
+    // Assert
     Ok(())
 }

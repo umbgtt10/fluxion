@@ -34,12 +34,14 @@ async fn drop_closes_subject_and_cancels_task() {
     let shared = source.share();
     let mut sub = shared.subscribe().unwrap();
 
+    // Act
     // Drop the shared (should close subject)
     drop(shared);
 
     // Try to send - should work (sender not connected to shared)
     let _ = tx.unbounded_send(Sequenced::new(person_diane()));
 
+    // Assert
     // Subscriber should complete (subject closed)
     assert_stream_ended(&mut sub, 500).await;
 }
@@ -72,13 +74,12 @@ async fn each_subscriber_can_chain_independently() {
     tx.unbounded_send(Sequenced::new(person_alice())).unwrap(); // Alice(25): filtered out, mapped to 35
     tx.unbounded_send(Sequenced::new(person_charlie())).unwrap(); // Charlie(35): passes filter, mapped to 45
 
-    // Assert - filtered subscriber only sees Charlie (age > 30)
+    // Assert
     assert!(matches!(
         unwrap_value(Some(unwrap_stream(&mut filtered, 500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Charlie" && p.age == 35
     ));
 
-    // Assert - mapped subscriber sees both with +10 years
     assert!(matches!(
         unwrap_value(Some(unwrap_stream(&mut mapped, 500).await)).into_inner(),
         TestData::Person(ref p) if p.name == "Alice" && p.age == 35
@@ -146,18 +147,20 @@ async fn is_closed_reflects_state() {
     let source = rx;
 
     let shared = source.share();
+
+    // Act
     let mut sub = shared.subscribe().unwrap();
 
-    // Assert - initially open
+    // Assert
     assert!(!shared.is_closed());
 
-    // Act - complete the source
+    // Act
     drop(tx);
 
+    // Assert
     // Wait for stream to close by checking subscriber completes
     assert_stream_ended(&mut sub, 500).await;
 
-    // Assert - now closed
     assert!(shared.is_closed());
 }
 
@@ -172,6 +175,7 @@ async fn late_subscriber_does_not_receive_past_items() {
     // Need an initial subscriber to consume items, otherwise they're buffered
     let mut _consumer = shared.subscribe().unwrap();
 
+    // Act
     // Send before late subscriber subscribes
     tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
     tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
@@ -186,7 +190,7 @@ async fn late_subscriber_does_not_receive_past_items() {
     // Send after subscribing
     tx.unbounded_send(Sequenced::new(person_charlie())).unwrap();
 
-    // Assert - late subscriber only sees Charlie
+    // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut late_sub, 500).await)).into_inner(),
         person_charlie()
@@ -248,11 +252,11 @@ async fn share_propagates_errors_to_all_subscribers() {
     let mut sub1 = shared.subscribe().unwrap();
     let mut sub2 = shared.subscribe().unwrap();
 
-    // Act - send an error
+    // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))
         .unwrap();
 
-    // Assert - both subscribers receive the error
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut sub1, 500).await,
         StreamItem::Error(_)
@@ -262,7 +266,6 @@ async fn share_propagates_errors_to_all_subscribers() {
         StreamItem::Error(_)
     ));
 
-    // Assert - subscribers complete after error
     assert_stream_ended(&mut sub1, 500).await;
     assert_stream_ended(&mut sub2, 500).await;
 }
@@ -330,18 +333,26 @@ async fn subscriber_count_tracks_active_subscribers() {
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;
 
+    // Act
     let shared = source.share();
 
-    // Assert - no subscribers initially
+    // Assert
     assert_eq!(shared.subscriber_count(), 0);
 
+    // Act
     // Add subscribers
     let mut sub1 = shared.subscribe().unwrap();
+
+    // Assert
     assert_eq!(shared.subscriber_count(), 1);
 
+    // Act
     let sub2 = shared.subscribe().unwrap();
+
+    // Assert
     assert_eq!(shared.subscriber_count(), 2);
 
+    // Act
     // Drop one subscriber and send to trigger cleanup
     drop(sub2);
     tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
@@ -349,6 +360,7 @@ async fn subscriber_count_tracks_active_subscribers() {
     // Consume to trigger cleanup
     let _ = unwrap_stream(&mut sub1, 500).await;
 
+    // Assert
     // Count decreases after cleanup
     assert_eq!(shared.subscriber_count(), 1);
 }

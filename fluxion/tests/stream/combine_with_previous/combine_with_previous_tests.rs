@@ -294,14 +294,14 @@ async fn test_combine_with_previous_single_value_stream() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     drop(tx);
 
-    // Assert
     let item = unwrap_stream(&mut result, 500).await.unwrap();
+
+    // Assert
     assert_eq!(
         (item.previous.map(|s| s.value), item.current.value),
         (None, person_alice())
     );
 
-    // Assert
     assert_stream_ended(&mut result, 500).await;
 
     Ok(())

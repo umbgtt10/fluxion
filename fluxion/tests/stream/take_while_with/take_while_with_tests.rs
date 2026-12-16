@@ -84,6 +84,7 @@ async fn test_take_while_basic() -> Result<()> {
 
     // Act
     source_tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,

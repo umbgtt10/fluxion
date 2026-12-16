@@ -174,6 +174,7 @@ async fn subject_chain_with_filter_and_map() -> Result<()> {
 
 #[tokio::test]
 async fn subject_combine_latest_then_take_items_limits_output() -> Result<()> {
+    // Arrange
     let primary: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();
 
@@ -183,17 +184,23 @@ async fn subject_combine_latest_then_take_items_limits_output() -> Result<()> {
         .combine_latest(vec![secondary_rx], |_| true)
         .take_items(2);
 
+    // Act
     secondary_tx.unbounded_send(Sequenced::new(plant_fern()))?;
     primary.send(StreamItem::Value(Sequenced::new(person_alice())))?;
     primary.send(StreamItem::Value(Sequenced::new(person_bob())))?;
 
     let first = unwrap_stream(&mut stream, 200).await.unwrap().into_inner();
     let vals = first.values();
+
+    // Assert
     assert!(matches!(vals[0], TestData::Person(ref p) if p.name == "Alice"));
     assert!(matches!(vals[1], TestData::Plant(ref p) if p.species == "Fern"));
 
+    // Act
     let second = unwrap_stream(&mut stream, 200).await.unwrap().into_inner();
     let vals = second.values();
+
+    // Assert
     assert!(matches!(vals[0], TestData::Person(ref p) if p.name == "Bob"));
     assert!(matches!(vals[1], TestData::Plant(ref p) if p.species == "Fern"));
     Ok(())
@@ -211,24 +218,27 @@ async fn subject_combined_with_stream_via_combine_latest() -> Result<()> {
     gate_subject.send(StreamItem::Value(Sequenced::new(plant_sunflower())))?;
     primary_tx.unbounded_send(Sequenced::new(person_alice()))?; // first combined output
 
-    // Assert first emission
     let first = unwrap_stream(&mut combined, 200)
         .await
         .unwrap()
         .into_inner();
     let vals = first.values();
+
+    // Assert
     assert!(
         matches!(vals[0], TestData::Person(ref p) if p.name == "Alice")
             && matches!(vals[1], TestData::Plant(ref plant) if plant.species == "Sunflower")
     );
 
-    // Assert second emission
+    // Act
     primary_tx.unbounded_send(Sequenced::new(person_bob()))?; // second combined output
     let second = unwrap_stream(&mut combined, 200)
         .await
         .unwrap()
         .into_inner();
     let vals = second.values();
+
+    // Assert
     assert!(
         matches!(vals[0], TestData::Person(ref p) if p.name == "Bob")
             && matches!(vals[1], TestData::Plant(ref plant) if plant.species == "Sunflower")
@@ -302,6 +312,7 @@ async fn subject_in_middle_take_latest_when() -> Result<()> {
 
 #[tokio::test]
 async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
+    // Arrange
     // Merge a subject-driven plant stream with a secondary subject to apply a running height bonus.
     let plants: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let bonuses: FluxionSubject<Sequenced<u32>> = FluxionSubject::new();
@@ -324,22 +335,28 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
             |item| !matches!(item, TestData::Plant(ref p) if p.species == "BonusMarker"),
         );
 
+    // Act
     // Use explicit timestamps to enforce merge order: bonus first, then plant
     bonuses.send(StreamItem::Value(Sequenced::with_timestamp(10, 1)))?;
     plants.send(StreamItem::Value(Sequenced::with_timestamp(
         plant_rose(),
         2,
     )))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut merged, 200).await.unwrap().into_inner(),
         TestData::Plant(ref p) if p.species == "Rose" && p.height == 25
     ));
 
+    // Act
     bonuses.send(StreamItem::Value(Sequenced::with_timestamp(5, 3)))?;
     plants.send(StreamItem::Value(Sequenced::with_timestamp(
         plant_sunflower(),
         4,
     )))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut merged, 200).await.unwrap().into_inner(),
         TestData::Plant(ref p) if p.species == "Sunflower" && p.height == 185
@@ -349,6 +366,7 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
 
 #[tokio::test]
 async fn subject_ordered_merge_distinct_by_species() -> Result<()> {
+    // Arrange
     let plants: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let (other_tx, other_rx) = test_channel::<Sequenced<TestData>>();
 
@@ -361,6 +379,7 @@ async fn subject_ordered_merge_distinct_by_species() -> Result<()> {
             _ => false,
         });
 
+    // Act
     plants.send(StreamItem::Value(Sequenced::with_timestamp(
         plant_rose(),
         1,
@@ -371,6 +390,7 @@ async fn subject_ordered_merge_distinct_by_species() -> Result<()> {
         3,
     )))?;
 
+    // Assert
     assert!(
         matches!(unwrap_stream(&mut merged, 200).await.unwrap().into_inner(), TestData::Plant(ref p) if p.species == "Rose")
     );
@@ -383,6 +403,7 @@ async fn subject_ordered_merge_distinct_by_species() -> Result<()> {
 
 #[tokio::test]
 async fn subject_scan_and_distinct_detects_unique_leg_totals() -> Result<()> {
+    // Arrange
     // Combine scan_ordered with distinct_until_changed to emit unique cumulative legs.
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
@@ -399,31 +420,46 @@ async fn subject_scan_and_distinct_detects_unique_leg_totals() -> Result<()> {
         })
         .distinct_until_changed();
 
+    // Act
     subject.send(StreamItem::Value(Sequenced::new(animal_dog())))?;
+
+    // Assert
     assert_eq!(
         unwrap_stream(&mut uniques, 200).await.unwrap().into_inner(),
         4
     );
 
+    // Act
     subject.send(StreamItem::Value(Sequenced::new(animal_ant())))?;
+
+    // Assert
     assert_eq!(
         unwrap_stream(&mut uniques, 200).await.unwrap().into_inner(),
         10
     );
 
+    // Act
     subject.send(StreamItem::Value(Sequenced::new(animal_ant())))?;
+
+    // Assert
     assert_eq!(
         unwrap_stream(&mut uniques, 200).await.unwrap().into_inner(),
         16
     );
 
+    // Act
     subject.send(StreamItem::Value(Sequenced::new(animal_ant())))?;
+
+    // Assert
     assert_eq!(
         unwrap_stream(&mut uniques, 200).await.unwrap().into_inner(),
         22
     );
 
+    // Act
     subject.send(StreamItem::Value(Sequenced::new(animal_spider())))?;
+
+    // Assert
     assert_eq!(
         unwrap_stream(&mut uniques, 200).await.unwrap().into_inner(),
         30
@@ -434,6 +470,7 @@ async fn subject_scan_and_distinct_detects_unique_leg_totals() -> Result<()> {
 
 #[tokio::test]
 async fn subject_skip_items_with_latest_from_ignores_prelude() -> Result<()> {
+    // Arrange
     let primary: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let context: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
@@ -452,6 +489,7 @@ async fn subject_skip_items_with_latest_from_ignores_prelude() -> Result<()> {
             Sequenced::new(age * legs)
         });
 
+    // Act
     context.send(StreamItem::Value(Sequenced::with_timestamp(
         animal_dog(),
         3,
@@ -461,6 +499,7 @@ async fn subject_skip_items_with_latest_from_ignores_prelude() -> Result<()> {
         4,
     )))?;
 
+    // Assert
     assert_eq!(
         unwrap_stream(&mut stream, 200).await.unwrap().into_inner(),
         140
@@ -470,6 +509,7 @@ async fn subject_skip_items_with_latest_from_ignores_prelude() -> Result<()> {
 
 #[tokio::test]
 async fn subject_start_with_take_items_preserves_temporal_merge() -> Result<()> {
+    // Arrange
     let plants: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
 
@@ -483,7 +523,10 @@ async fn subject_start_with_take_items_preserves_temporal_merge() -> Result<()> 
         .ordered_merge(vec![animal_rx])
         .take_items(3);
 
+    // Act
     animal_tx.unbounded_send(Sequenced::with_timestamp(animal_dog(), 3))?;
+
+    // Assert
     assert!(
         matches!(unwrap_stream(&mut merged, 200).await.unwrap().into_inner(), TestData::Plant(ref p) if p.species == "Rose")
     );
@@ -500,6 +543,7 @@ async fn subject_start_with_take_items_preserves_temporal_merge() -> Result<()> 
 
 #[tokio::test]
 async fn subject_take_while_with_stops_on_short_plants() -> Result<()> {
+    // Arrange
     let (src_tx, src_rx) = test_channel::<Sequenced<TestData>>();
     let gate: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
@@ -508,18 +552,23 @@ async fn subject_take_while_with_stops_on_short_plants() -> Result<()> {
         |plant| matches!(plant, TestData::Plant(ref p) if p.height >= 100),
     );
 
+    // Act
     // Initialize gate before first source so emission is allowed
     gate.send(StreamItem::Value(Sequenced::new(plant_sunflower())))?;
     src_tx.unbounded_send(Sequenced::new(person_alice()))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 200).await.unwrap().into_inner(),
         TestData::Person(ref person) if person.name == "Alice"
     ));
 
+    // Act
     // Drop gate below threshold, then send next source to trigger termination
     gate.send(StreamItem::Value(Sequenced::new(plant_rose())))?;
     src_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
+    // Assert
     // After predicate becomes false, stream stays silent; ensure no further output is emitted
     assert_no_element_emitted(&mut stream, 200).await;
     Ok(())
@@ -527,6 +576,7 @@ async fn subject_take_while_with_stops_on_short_plants() -> Result<()> {
 
 #[tokio::test]
 async fn subject_with_previous_computes_age_deltas() -> Result<()> {
+    // Arrange
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
     let mut deltas = subject
@@ -549,11 +599,14 @@ async fn subject_with_previous_computes_age_deltas() -> Result<()> {
             Sequenced::with_timestamp(current_age - prev_age, ts)
         });
 
+    // Act
     subject.send(StreamItem::Value(Sequenced::new(person_alice())))?;
     subject.send(StreamItem::Value(Sequenced::new(person_bob())))?;
     subject.send(StreamItem::Value(Sequenced::new(person_diane())))?;
 
     let _ = unwrap_stream(&mut deltas, 200).await;
+
+    // Assert
     assert_eq!(
         unwrap_stream(&mut deltas, 200).await.unwrap().into_inner(),
         5

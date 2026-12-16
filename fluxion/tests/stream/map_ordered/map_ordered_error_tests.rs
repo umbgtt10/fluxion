@@ -17,6 +17,7 @@ use fluxion_test_utils::{
 
 #[tokio::test]
 async fn test_map_ordered_chain_after_error() -> Result<()> {
+    // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
     // Chain combine_with_previous and map
@@ -26,6 +27,7 @@ async fn test_map_ordered_chain_after_error() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(5, 1)))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -34,6 +36,7 @@ async fn test_map_ordered_chain_after_error() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -42,14 +45,17 @@ async fn test_map_ordered_chain_after_error() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(15, 3)))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
         StreamItem::Value(v) if v.value == 30
     ));
 
+    // Act
     drop(tx);
 
+    // Assert
     Ok(())
 }
 
@@ -64,6 +70,7 @@ async fn test_map_ordered_preserves_error_passthrough() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -72,6 +79,7 @@ async fn test_map_ordered_preserves_error_passthrough() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(2, 2)))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -94,6 +102,7 @@ async fn test_map_ordered_propagates_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(1)))?;
+
     // Assert
     assert!(
         matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value == "Current: 1")
@@ -101,6 +110,7 @@ async fn test_map_ordered_propagates_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -109,6 +119,7 @@ async fn test_map_ordered_propagates_errors() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(2)))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -132,6 +143,7 @@ async fn test_map_ordered_transformation_after_error() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(10, 1)))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -140,6 +152,7 @@ async fn test_map_ordered_transformation_after_error() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(20, 2)))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -148,6 +161,7 @@ async fn test_map_ordered_transformation_after_error() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -156,6 +170,7 @@ async fn test_map_ordered_transformation_after_error() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(40, 4)))?;
+
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,

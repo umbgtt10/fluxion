@@ -43,6 +43,7 @@ async fn test_impl() {
 
 #[test]
 fn test_timeout_basic() {
+    // Arrange & Act
     let result = panic::catch_unwind(|| {
         let executor = Box::leak(Box::new(Executor::new()));
         executor.run(|spawner| {
@@ -50,6 +51,7 @@ fn test_timeout_basic() {
         });
     });
 
+    // Assert
     let Err(e) = result;
     if let Some(msg) = e.downcast_ref::<&str>() {
         assert!(msg.contains("Test passed"), "Unexpected panic: {}", msg);

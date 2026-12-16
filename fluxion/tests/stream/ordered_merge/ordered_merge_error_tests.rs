@@ -120,6 +120,7 @@ async fn test_ordered_merge_error_before_stream_ends() -> Result<()> {
     )))?;
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
 
+    // Assert
     assert!(
         matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == animal_bird())
     );
@@ -187,6 +188,7 @@ async fn test_ordered_merge_multiple_errors_from_different_streams() -> Result<(
         4,
     )))?;
 
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut merged, 100).await,
         StreamItem::Error(_)

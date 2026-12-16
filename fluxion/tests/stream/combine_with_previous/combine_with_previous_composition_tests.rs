@@ -129,14 +129,18 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Act
     stream2_tx.unbounded_send(Sequenced::new(person_dave()))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
         StreamItem::Value(val) if val.current.value == 58 && matches!(&val.previous, Some(prev) if prev.value == 65)
     ));
 
+    // Act
     drop(stream1_tx);
     drop(stream2_tx);
 
+    // Assert
     Ok(())
 }
 

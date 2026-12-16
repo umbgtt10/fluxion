@@ -72,7 +72,6 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
 
-    // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("test error")))?;
 
     // Assert

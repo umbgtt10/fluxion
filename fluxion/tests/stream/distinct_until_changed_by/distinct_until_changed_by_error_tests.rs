@@ -37,11 +37,14 @@ async fn test_distinct_until_changed_by_alternating_errors_and_values() -> Resul
     }
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("E1")))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut distinct, 500).await,
         StreamItem::Error(_)
     ));
 
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
     let person = unwrap_stream(&mut distinct, 500)
         .await
@@ -54,11 +57,14 @@ async fn test_distinct_until_changed_by_alternating_errors_and_values() -> Resul
     }
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("E2")))?;
+
+    // Assert
     assert!(matches!(
         unwrap_stream(&mut distinct, 500).await,
         StreamItem::Error(_)
     ));
 
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_charlie())))?;
     let person = unwrap_stream(&mut distinct, 500)
         .await
@@ -70,6 +76,7 @@ async fn test_distinct_until_changed_by_alternating_errors_and_values() -> Resul
         panic!("Expected Person");
     }
 
+    // Assert
     Ok(())
 }
 

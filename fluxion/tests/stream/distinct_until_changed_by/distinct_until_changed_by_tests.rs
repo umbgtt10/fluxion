@@ -99,6 +99,7 @@ async fn test_distinct_until_changed_by_case_insensitive() -> Result<()> {
         "WORLD".to_string(),
         30,
     ))))?;
+
     // Assert
     assert_no_element_emitted(&mut distinct, 100).await;
 
@@ -107,6 +108,7 @@ async fn test_distinct_until_changed_by_case_insensitive() -> Result<()> {
         "World".to_string(),
         30,
     ))))?;
+
     // Assert
     assert_no_element_emitted(&mut distinct, 100).await;
 
@@ -115,6 +117,7 @@ async fn test_distinct_until_changed_by_case_insensitive() -> Result<()> {
         "rust".to_string(),
         35,
     ))))?;
+
     // Assert
     let person = unwrap_stream(&mut distinct, 500)
         .await
@@ -437,6 +440,7 @@ async fn test_distinct_until_changed_by_threshold() -> Result<()> {
         "Alice".to_string(),
         20,
     ))))?;
+
     // Assert
     let person = unwrap_stream(&mut distinct, 500)
         .await

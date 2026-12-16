@@ -32,6 +32,7 @@ async fn test_filter_then_partition_error_propagation() -> Result<()> {
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "filter chain error",
     )))?;
+
     // Assert
     assert_eq!(
         &unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,

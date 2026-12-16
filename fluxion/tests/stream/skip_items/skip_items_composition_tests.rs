@@ -59,6 +59,7 @@ async fn test_ordered_merge_then_skip_items() -> Result<()> {
     s2_tx.unbounded_send(Sequenced::new(person_bob()))?;
     s1_tx.unbounded_send(Sequenced::new(person_charlie()))?;
     s2_tx.unbounded_send(Sequenced::new(person_dave()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
@@ -67,6 +68,7 @@ async fn test_ordered_merge_then_skip_items() -> Result<()> {
 
     // Act
     s1_tx.unbounded_send(Sequenced::new(person_diane()))?;
+
     // Assert
     assert_eq!(
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,

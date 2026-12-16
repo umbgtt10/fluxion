@@ -121,6 +121,7 @@ async fn test_partition_basic_predicate() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(
         &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
@@ -129,6 +130,7 @@ async fn test_partition_basic_predicate() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
+
     // Assert
     assert_eq!(
         &unwrap_value(Some(unwrap_stream(&mut non_persons, 500).await)).value,
@@ -137,6 +139,7 @@ async fn test_partition_basic_predicate() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     assert_eq!(
         &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
@@ -254,6 +257,7 @@ async fn test_partition_drop_both_streams_gracefully() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let (persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
 
+    // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
     tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
@@ -264,6 +268,7 @@ async fn test_partition_drop_both_streams_gracefully() -> Result<()> {
     // Give the task time to notice cancellation and clean up
     sleep(Duration::from_millis(50)).await;
 
+    // Assert
     // Test passes if no panic occurred - resources are cleaned up properly
     Ok(())
 }

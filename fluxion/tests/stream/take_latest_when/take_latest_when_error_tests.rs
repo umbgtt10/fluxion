@@ -104,6 +104,7 @@ async fn test_take_latest_when_both_streams_have_errors() -> Result<()> {
 
 #[tokio::test]
 async fn test_take_latest_when_error_before_any_trigger() -> Result<()> {
+    // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
 

@@ -115,6 +115,7 @@ async fn test_scan_ordered_collect_names() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     let result = unwrap_value(Some(
         unwrap_stream::<Sequenced<Vec<String>>, _>(&mut names, 500).await,
@@ -123,6 +124,7 @@ async fn test_scan_ordered_collect_names() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     let result = unwrap_stream::<Sequenced<Vec<String>>, _>(&mut names, 500)
         .await
@@ -131,6 +133,7 @@ async fn test_scan_ordered_collect_names() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     let result = unwrap_stream::<Sequenced<Vec<String>>, _>(&mut names, 500)
         .await
@@ -158,6 +161,7 @@ async fn test_scan_ordered_count_people() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
         .await
@@ -166,6 +170,7 @@ async fn test_scan_ordered_count_people() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+
     // Assert
     let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
         .await
@@ -174,6 +179,7 @@ async fn test_scan_ordered_count_people() -> Result<()> {
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     let result = unwrap_stream::<Sequenced<i32>, _>(&mut counts, 500)
         .await

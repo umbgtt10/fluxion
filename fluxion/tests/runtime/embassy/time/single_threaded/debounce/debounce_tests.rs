@@ -36,6 +36,7 @@ async fn run_test() {
 
 #[test]
 fn test_debounce_basic() {
+    // Arrange & Act
     let result = panic::catch_unwind(|| {
         let executor = Box::leak(Box::new(Executor::new()));
         executor.run(|spawner| {
@@ -43,6 +44,7 @@ fn test_debounce_basic() {
         });
     });
 
+    // Assert
     assert!(result.is_err(), "Expected test to panic to exit executor");
     let Err(e) = result;
     if let Some(msg) = e.downcast_ref::<&str>() {

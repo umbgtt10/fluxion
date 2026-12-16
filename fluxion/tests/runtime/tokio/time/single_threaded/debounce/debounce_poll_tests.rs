@@ -80,7 +80,6 @@ async fn test_debounce_pending_with_stream_end() -> Result<()> {
         person_alice()
     );
 
-    // Assert
     assert!(debounced.next().await.is_none());
 
     Ok(())
@@ -93,6 +92,8 @@ async fn test_debounce_pending_without_timer() -> Result<()> {
     pause();
 
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+
+    // Act
     let mut debounced = stream.debounce(Duration::from_millis(500));
 
     // Assert

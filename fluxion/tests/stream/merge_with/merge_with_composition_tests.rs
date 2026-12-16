@@ -113,19 +113,21 @@ async fn test_merge_with_chaining_multiple_operators_map_ordered() -> Result<()>
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+
     // Assert
     assert_eq!(unwrap_stream(&mut result, 500).await.into_inner().age, 15);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
-    // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
+
     // Assert
     assert_eq!(unwrap_stream(&mut result, 500).await.into_inner().age, 32);
 
     // Act
     tx.unbounded_send(Sequenced::new(person_dave()))?;
+
     // Assert
     assert_eq!(unwrap_stream(&mut result, 500).await.into_inner().age, 46);
 

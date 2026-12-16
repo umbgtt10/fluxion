@@ -55,23 +55,27 @@ async fn test_filter_ordered_with_latest_from() -> Result<()> {
     primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
     primary_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
-    // Assert
     let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
     let combined_name = result.clone().into_inner();
+
+    // Assert
     assert_eq!(combined_name, "Alice with animal Dog (4 legs)");
 
     // Act
     secondary_tx.unbounded_send(Sequenced::new(person_bob()))?;
     primary_tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
-    // Assert
     let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
     let combined_name = result.clone().into_inner();
+
+    // Assert
     assert_eq!(combined_name, "Charlie with person Bob (age 30)");
 
     // Act
     primary_tx.unbounded_send(Sequenced::new(animal_dog()))?;
     primary_tx.unbounded_send(Sequenced::new(plant_rose()))?;
+
+    // Assert
     assert_no_element_emitted(&mut stream, 100).await;
 
     Ok(())
@@ -192,6 +196,7 @@ async fn test_take_latest_when_with_latest_from_custom_selector() -> Result<()> 
 
 #[tokio::test]
 async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
+    // Arrange
     let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
     let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();
 

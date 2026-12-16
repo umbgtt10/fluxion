@@ -140,6 +140,7 @@ async fn test_map_ordered_then_window_by_count_propagates_error() -> Result<()> 
         StreamItem::Error(_)
     ));
 
+    // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_dog())))?;
     tx.unbounded_send(StreamItem::Value(Sequenced::new(animal_cat())))?;
 

@@ -93,59 +93,62 @@ async fn test_ordered_merge_combine_with_previous_emit_when() -> Result<()> {
         .combine_with_previous()
         .emit_when(threshold_mapped, filter_fn);
 
-    // Act: Set threshold to Bob (age 30)
+    // Act
     threshold_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
-    // Act: Send Alice (25) from stream 1 - below threshold
     person1_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
-    // Assert: Should not emit (25 < 30)
+    // Assert
     assert_no_element_emitted(&mut output_stream, 100).await;
 
-    // Act: Send Charlie (35) from stream 2 - above threshold
+    // Act
     person2_tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
-    // Assert: Should emit (35 >= 30)
     let emitted = unwrap_value(Some(unwrap_stream(&mut output_stream, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted.current.value,
         &person_charlie(),
         "Expected Charlie (35) to be emitted when >= threshold (30)"
     );
 
-    // Act: Send Dave (28) from stream 1 - below threshold
+    // Act
     person1_tx.unbounded_send(Sequenced::new(person_dave()))?;
 
-    // Assert: Should not emit (28 < 30)
+    // Assert
     assert_no_element_emitted(&mut output_stream, 100).await;
 
-    // Act: Send Diane (40) from stream 2 - above threshold
+    // Act
     person2_tx.unbounded_send(Sequenced::new(person_diane()))?;
 
-    // Assert: Should emit (40 >= 30)
     let emitted = unwrap_value(Some(unwrap_stream(&mut output_stream, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted.current.value,
         &person_diane(),
         "Expected Diane (40) to be emitted when >= threshold (30)"
     );
 
-    // Act: Lower threshold to Alice (25)
+    // Act
     threshold_tx.unbounded_send(Sequenced::new(person_alice()))?;
 
-    // Assert: Should re-emit Diane since she still meets the new threshold
     let emitted = unwrap_value(Some(unwrap_stream(&mut output_stream, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted.current.value,
         &person_diane(),
         "Expected Diane (40) to be re-emitted when threshold changes to 25"
     );
 
-    // Act: Send Bob (30) from stream 1 - meets new threshold
+    // Act
     person1_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
-    // Assert: Should emit (30 >= 25)
     let emitted = unwrap_value(Some(unwrap_stream(&mut output_stream, 500).await));
+
+    // Assert
     assert_eq!(
         &emitted.current.value,
         &person_bob(),

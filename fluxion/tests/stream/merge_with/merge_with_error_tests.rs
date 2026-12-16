@@ -43,12 +43,14 @@ async fn test_merge_with_empty_stream_with_only_errors() -> Result<()> {
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 2")))?;
+
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
     drop(tx);
+
     // Assert
     assert_stream_ended(&mut merged, 100).await;
 
@@ -70,6 +72,7 @@ async fn test_merge_with_error_at_start_filtered() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Early error")))?;
+
     // Assert
     assert!(
         matches!(merged.next().await.unwrap(), StreamItem::Error(ref e) if e.to_string() == "Stream processing error: Early error")
@@ -97,15 +100,16 @@ async fn test_merge_with_error_before_stream_ends() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
-    // Assert
     assert_no_element_emitted(&mut merged, 100).await;
 
     Ok(())
@@ -133,21 +137,25 @@ async fn test_merge_with_errors_interleaved_with_values() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
     // Act
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
+
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 55);
 
     // Act
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 2")))?;
+
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
@@ -175,22 +183,26 @@ async fn test_merge_with_into_fluxion_stream_error_handling() -> Result<()> {
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Filtered")))?;
+
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 55);
 
     // Act
     drop(tx);
 
+    // Assert
     Ok(())
 }
 
@@ -217,6 +229,7 @@ async fn test_merge_with_multiple_streams_error_filtering() -> Result<()> {
     // Act
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 2")))?;
+
     // Assert
     assert!(
         matches!(merged.next().await.unwrap(), StreamItem::Error(ref e) if e.to_string().contains("Error"))
@@ -227,6 +240,7 @@ async fn test_merge_with_multiple_streams_error_filtering() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
@@ -295,11 +309,13 @@ async fn test_merge_with_propagates_errors_from_first_stream() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
     // Act
     tx1.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
     // Assert
     assert!(
         matches!(merged.next().await.unwrap(), StreamItem::Error(ref e) if e.to_string() == "Stream processing error: Error")
@@ -307,6 +323,7 @@ async fn test_merge_with_propagates_errors_from_first_stream() -> Result<()> {
 
     // Act
     tx2.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 50);
 
@@ -328,21 +345,25 @@ async fn test_merge_with_state_preserved_despite_filtered_errors() -> Result<()>
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 55);
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(person_diane())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 95);
 
@@ -378,21 +399,25 @@ async fn test_merge_with_three_streams_with_filtered_errors() -> Result<()> {
 
     // Act
     tx1.unbounded_send(StreamItem::Value(Sequenced::new(person_alice())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 25);
 
     // Act
     tx2.unbounded_send(StreamItem::Value(Sequenced::new(person_bob())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 85);
 
     // Act
     tx2.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
+
     // Assert
     assert!(matches!(merged.next().await.unwrap(), StreamItem::Error(_)));
 
     // Act
     tx3.unbounded_send(StreamItem::Value(Sequenced::new(person_diane())))?;
+
     // Assert
     assert_eq!(unwrap_value(merged.next().await).into_inner().age, 205);
 
