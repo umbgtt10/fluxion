@@ -37,6 +37,21 @@ pub trait TestStreamExt: Stream + Unpin {
     /// # Panics
     ///
     /// Panics if the stream yields an item, or does not end within the timeout.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use fluxion_test_utils::helpers::test_channel;
+    /// use fluxion_test_utils::test_stream_ext::TestStreamExt;
+    ///
+    /// # async fn example() {
+    /// let (tx, mut stream) = test_channel::<i32>();
+    /// drop(tx); // Close the stream
+    ///
+    /// // This will pass because the stream has ended
+    /// stream.assert_ended(500).await;
+    /// # }
+    /// ```
     fn assert_ended(&mut self, timeout_ms: u64) -> impl Future<Output = ()>;
 
     /// Asserts that the stream yields nothing within the timeout.
@@ -49,6 +64,25 @@ pub trait TestStreamExt: Stream + Unpin {
         Self::Item: Debug;
 
     /// Collects the values the stream yields until it ends or stays silent for the timeout, skipping its errors.
+    ///
+    /// # Example
+    ///
+    /// ```rust
+    /// use fluxion_test_utils::helpers::test_channel;
+    /// use fluxion_test_utils::sequenced::Sequenced;
+    /// use fluxion_test_utils::test_data::{person_alice, person_bob};
+    /// use fluxion_test_utils::test_stream_ext::TestStreamExt;
+    ///
+    /// # async fn example() {
+    /// let (tx, mut stream) = test_channel();
+    /// tx.unbounded_send(Sequenced::new(person_alice())).unwrap();
+    /// tx.unbounded_send(Sequenced::new(person_bob())).unwrap();
+    /// drop(tx);
+    ///
+    /// let results = stream.unwrap_all(100).await;
+    /// assert_eq!(results.len(), 2);
+    /// # }
+    /// ```
     fn unwrap_all<T>(&mut self, timeout_ms: u64) -> impl Future<Output = Vec<T>>
     where
         Self: Stream<Item = StreamItem<T>>;
