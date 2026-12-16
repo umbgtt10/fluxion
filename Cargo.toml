@@ -60,3 +60,7 @@ wasm-bindgen-futures = "0.4"
 # Internal workspace dependencies
 fluxion-core = { version = "0.8.0", path = "fluxion-core", default-features = false }
 fluxion-test-utils = { version = "0.8.0", path = "fluxion-test-utils" }
+
+[workspace.metadata.ripe4rust]
+gates = ["just stage1", "just stage2"]
+published = ["fluxion-core", "fluxion-rx", "fluxion-test-utils"]

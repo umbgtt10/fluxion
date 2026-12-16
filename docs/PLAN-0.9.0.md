@@ -595,6 +595,22 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
   its `Timestamped` bound as an injected dependency; `with_latest_from`'s `IntermediateState`, built alike without
   the bound, is not flagged. They stay in the baseline, to be reported to grout4rust.
 
+## S8, the dependencies, in rounds
+
+`cargo ripe4rust plan` on 2026-12-16 (S7e6's tree): Rust 1.91.1 to 1.100.1, criterion 0.7 to 0.8 and spin 0.10 to
+0.12 asked; embassy-executor 0.10 and gloo-timers 0.4 ripening. The toolchain was asked only because no gates were
+declared.
+
+| step | what |
+|---|---|
+| S8a | the gates and the published crates declared to ripe4rust |
+| S8b | Rust 1.100.1 (ripe once the gates are declared) |
+| S8c | criterion 0.8 (asked: 163 lines in 33 files name it) |
+| S8d | spin 0.12 (asked: young, in two crates' public API) |
+
+embassy-executor 0.10 waits until it is no longer young. gloo-timers 0.4 waits for async-std, kept for 0.9.0, which
+requires 0.3: moving it would build both.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
