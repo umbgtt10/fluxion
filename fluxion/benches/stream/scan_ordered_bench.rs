@@ -5,7 +5,7 @@
 
 use criterion::{BenchmarkId, Criterion, Throughput};
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::ScanOrderedExt;
+use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{
     stream::{self, StreamExt},

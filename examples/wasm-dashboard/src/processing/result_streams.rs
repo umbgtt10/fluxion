@@ -6,11 +6,11 @@
 use crate::processing::CombinedStream;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::time::DebounceExt;
-use fluxion_rx::time::DelayExt;
-use fluxion_rx::time::SampleExt;
-use fluxion_rx::time::ThrottleExt;
-use fluxion_rx::time::TimeoutExt;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::delay::delay_ext::DelayExt;
+use fluxion_rx::time::sample::sample_ext::SampleExt;
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
+use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
 use futures::stream::Stream;
 use futures::StreamExt;
 use std::pin::Pin;

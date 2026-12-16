@@ -7,8 +7,11 @@ use anyhow::Result;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::MergedStream;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
+use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, test_channel, unwrap_stream},
     sequenced::Sequenced,

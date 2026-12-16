@@ -5,7 +5,7 @@
 
 //! Shared stream subscription factory for Fluxion streams.
 //!
-//! A [`FluxionShared`] converts a cold stream into a hot, multi-subscriber source.
+//! A [`FluxionShared`](crate::stream::share::fluxion_shared::FluxionShared) converts a cold stream into a hot, multi-subscriber source.
 //! It consumes the original stream and broadcasts each item to all active subscribers.
 //!
 //! # Runtime Requirements
@@ -32,7 +32,10 @@
 //! ## Example
 //!
 //! ```rust
-//! use fluxion_rx::stream::{IntoFluxionStream, ShareExt, MapOrderedExt, FilterOrderedExt};
+//! use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+//! use fluxion_rx::stream::share::share_ext::ShareExt;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //!
 //! # async fn example() {
@@ -59,12 +62,9 @@
 //! | Type | Source | Push API |
 //! |------|--------|----------|
 //! | [`fluxion_core::fluxion_subject::FluxionSubject`] | External (you call `next()`) | Yes |
-//! | [`FluxionShared`] | Existing stream | No |
+//! | [`FluxionShared`](crate::stream::share::fluxion_shared::FluxionShared) | Existing stream | No |
 //!
 //! Both are subscription factories with the same `subscribe()` pattern.
 
 pub mod fluxion_shared;
 pub mod share_ext;
-
-pub use fluxion_shared::{FluxionShared, SharedBoxStream};
-pub use share_ext::ShareExt;

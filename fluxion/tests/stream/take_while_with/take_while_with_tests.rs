@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use fluxion_rx::stream::take_while_with::TakeWhileExt;
+use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_stream, unwrap_value,
 };

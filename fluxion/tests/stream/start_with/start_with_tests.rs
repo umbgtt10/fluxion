@@ -5,7 +5,7 @@
 
 use anyhow::Result;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::StartWithExt;
+use fluxion_rx::stream::start_with::start_with_ext::StartWithExt;
 use fluxion_test_utils::{
     helpers::{assert_stream_ended, test_channel, unwrap_stream},
     sequenced::Sequenced,

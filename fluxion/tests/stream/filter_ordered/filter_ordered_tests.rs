@@ -5,7 +5,7 @@
 
 use anyhow::Result;
 use fluxion_core::has_timestamp::HasTimestamp;
-use fluxion_rx::stream::FilterOrderedExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{

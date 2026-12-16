@@ -6,8 +6,9 @@
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_core::subject_error::SubjectError;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::ShareExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::share::share_ext::ShareExt;
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::test_data::{
     person_alice, person_bob, person_charlie, person_diane, TestData,

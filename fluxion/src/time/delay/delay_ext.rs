@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::runtime::runtime::Runtime;
+use crate::time::default_runtime::DefaultRuntime;
 use crate::time::delay::delay_stream::DelayStream;
-use crate::time::DefaultRuntime;
 use core::fmt::Debug;
 use core::time::Duration;
 use fluxion_core::fluxion::Fluxion;

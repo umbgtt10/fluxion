@@ -7,7 +7,7 @@ use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::tokio::{TokioRuntime, TokioTimer};
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::delay::delay_future::DelayFuture;
-use fluxion_rx::time::TokioTimestamped;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::test_data::person_alice;
 use std::time::Duration;
 use tokio::time::pause;

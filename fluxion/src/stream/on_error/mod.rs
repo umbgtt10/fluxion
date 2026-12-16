@@ -8,7 +8,7 @@
 /// This trait allows any stream of `StreamItem<T>` to handle errors
 /// with a custom handler function.
 ///
-/// Use [`OnErrorExt::on_error`] to use this operator.
+/// Use [`OnErrorExt::on_error`](crate::stream::on_error::on_error_ext::OnErrorExt::on_error) to use this operator.
 ///
 /// # Behavior
 ///
@@ -23,9 +23,8 @@
 /// ## Basic Error Consumption
 ///
 /// ```rust
-/// use fluxion_rx::stream::{OnErrorExt, IntoFluxionStream};
-/// use fluxion_core::fluxion_error::FluxionError;
-/// use fluxion_core::stream_item::StreamItem;
+/// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+/// use fluxion_rx::stream::on_error::on_error_ext::OnErrorExt;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use futures::StreamExt;
 ///
@@ -46,7 +45,5 @@
 ///
 /// # See Also
 ///
-/// - [`OnErrorExt::on_error`]
+/// - [`OnErrorExt::on_error`](crate::stream::on_error::on_error_ext::OnErrorExt::on_error)
 pub mod on_error_ext;
-
-pub use on_error_ext::OnErrorExt;

@@ -6,7 +6,7 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::MergedStream;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use fluxion_test_utils::{
     helpers::{test_channel_with_errors, unwrap_stream},
     person::Person,

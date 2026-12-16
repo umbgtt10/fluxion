@@ -8,7 +8,8 @@ use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{ThrottleExt, TokioTimestamped};
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::{
     helpers::{assert_no_recv, recv_timeout, test_channel_with_errors},
     test_data::{person_alice, person_bob, TestData},

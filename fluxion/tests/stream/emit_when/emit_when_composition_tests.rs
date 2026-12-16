@@ -5,8 +5,11 @@
 
 use anyhow::Result;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::{CombinedState, WithPrevious};
+use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
+use fluxion_rx::stream::types::{CombinedState, WithPrevious};
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, test_channel, unwrap_stream, unwrap_value},
     sequenced::Sequenced,

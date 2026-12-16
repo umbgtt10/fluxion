@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pub mod async_std;
-mod common;
+pub mod common;
 pub mod embassy;
 pub mod smol;
 

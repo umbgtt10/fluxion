@@ -5,7 +5,7 @@
 
 use criterion::{BenchmarkId, Criterion, Throughput};
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::MapOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{
     stream::{self, StreamExt},

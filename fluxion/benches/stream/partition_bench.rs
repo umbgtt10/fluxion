@@ -5,7 +5,8 @@
 
 use async_channel::unbounded;
 use criterion::{BenchmarkId, Criterion, Throughput};
-use fluxion_rx::stream::{IntoFluxionStream, PartitionExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::partition::partition_ext::PartitionExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{future::join, StreamExt};
 use std::hint::black_box;

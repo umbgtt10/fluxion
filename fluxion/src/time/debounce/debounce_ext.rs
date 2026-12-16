@@ -5,7 +5,7 @@
 
 use crate::runtime::runtime::Runtime;
 use crate::time::debounce::debounce_stream::DebounceStream;
-use crate::time::DefaultRuntime;
+use crate::time::default_runtime::DefaultRuntime;
 #[cfg(not(feature = "std"))]
 #[allow(unused_imports)]
 use alloc::boxed::Box;

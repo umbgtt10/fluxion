@@ -8,7 +8,9 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, SampleRatioExt};
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
 use fluxion_test_utils::helpers::{test_channel_with_errors, unwrap_stream, unwrap_value};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;

@@ -8,7 +8,7 @@
 /// This trait allows any stream of `StreamItem<T>` to filter items while
 /// preserving temporal ordering semantics.
 ///
-/// Use [`FilterOrderedExt::filter_ordered`] to use this operator.
+/// Use [`FilterOrderedExt::filter_ordered`](crate::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt::filter_ordered) to use this operator.
 ///
 /// # Behavior
 ///
@@ -28,7 +28,8 @@
 /// # Examples
 ///
 /// ```rust
-/// use fluxion_rx::stream::{FilterOrderedExt, IntoFluxionStream};
+/// use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+/// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use futures::StreamExt;
 ///
@@ -63,9 +64,7 @@
 ///
 /// # See Also
 ///
-/// - [`MapOrderedExt::map_ordered`](crate::stream::MapOrderedExt::map_ordered) - Transform items
-/// - [`EmitWhenExt::emit_when`](crate::stream::EmitWhenExt::emit_when) - Filter based on secondary stream
-/// - [`TakeWhileExt::take_while_with`](crate::stream::TakeWhileExt::take_while_with) - Filter until condition fails
+/// - [`MapOrderedExt::map_ordered`](crate::stream::map_ordered::map_ordered_ext::MapOrderedExt::map_ordered) - Transform items
+/// - [`EmitWhenExt::emit_when`](crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when) - Filter based on secondary stream
+/// - [`TakeWhileExt::take_while_with`](crate::stream::take_while_with::take_while_ext::TakeWhileExt::take_while_with) - Filter until condition fails
 pub mod filter_ordered_ext;
-
-pub use filter_ordered_ext::FilterOrderedExt;

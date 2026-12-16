@@ -7,7 +7,8 @@ use crate::runtime::async_std::time::helpers::{person_alice, test_channel, Perso
 use async_std::task::spawn;
 use fluxion_rx::runtime::impls::async_std::AsyncStdTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{AsyncStdTimestamped, ThrottleExt};
+use fluxion_rx::time::async_std_timestamped::AsyncStdTimestamped;
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 use std::time::Duration;
 
 #[async_std::test]

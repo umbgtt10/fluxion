@@ -6,7 +6,7 @@
 use core::pin::Pin;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::ordered_merge::ordered_merge::OrderedMergeExt;
-use fluxion_rx::stream::OrderedStreamExt;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie, plant_fern,

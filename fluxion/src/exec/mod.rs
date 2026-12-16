@@ -67,7 +67,7 @@
 //! Both utilities are provided as extension traits on `Stream`:
 //!
 //! ```text
-//! use fluxion_rx::exec::SubscribeExt;
+//! use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 //! use futures::StreamExt;
 //!
 //! # async fn example() {
@@ -157,7 +157,7 @@
 //! Every item must be persisted:
 //!
 //! ```text
-//! use fluxion_rx::exec::SubscribeExt;
+//! use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 //! use futures::StreamExt;
 //!
 //! # async fn example() {
@@ -176,7 +176,7 @@
 //! Only latest state matters:
 //!
 //! ```text
-//! use fluxion_rx::exec::SubscribeLatestExt;
+//! use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
 //! use futures::StreamExt;
 //!
 //! # async fn example() {
@@ -195,7 +195,7 @@
 //! Combine with `chunks` for batch operations:
 //!
 //! ```text
-//! use fluxion_rx::exec::SubscribeExt;
+//! use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 //! use futures::StreamExt;
 //!
 //! # async fn example() {
@@ -217,7 +217,7 @@
 //! Handle errors without stopping the stream:
 //!
 //! ```text
-//! use fluxion_rx::exec::SubscribeExt;
+//! use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 //! use futures::StreamExt;
 //!
 //! # async fn example() {
@@ -322,10 +322,10 @@
 //! ```
 //!
 //! See individual trait documentation for detailed examples:
-//! - [`SubscribeExt`] for sequential processing
+//! - [`SubscribeExt`](crate::exec::subscribe::subscribe_ext::SubscribeExt) for sequential processing
 //! - `SubscribeLatestExt` for latest-value processing, under the runtimes that spawn tasks
 //!
-//! [`subscribe`]: SubscribeExt::subscribe
+//! [`subscribe`]: crate::exec::subscribe::subscribe_ext::SubscribeExt::subscribe
 
 pub mod subscribe;
 #[cfg(any(
@@ -335,12 +335,3 @@ pub mod subscribe;
     target_arch = "wasm32"
 ))]
 pub mod subscribe_latest;
-
-pub use subscribe::SubscribeExt;
-#[cfg(any(
-    feature = "runtime-tokio",
-    feature = "runtime-smol",
-    feature = "runtime-async-std",
-    target_arch = "wasm32"
-))]
-pub use subscribe_latest::SubscribeLatestExt;

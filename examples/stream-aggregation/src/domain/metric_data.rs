@@ -3,7 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_rx::prelude::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct MetricData {

@@ -5,7 +5,7 @@
 
 use criterion::{BenchmarkId, Criterion, Throughput};
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::WindowByCountExt;
+use fluxion_rx::stream::window_by_count::window_by_count_ext::WindowByCountExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{
     stream::{self, StreamExt},

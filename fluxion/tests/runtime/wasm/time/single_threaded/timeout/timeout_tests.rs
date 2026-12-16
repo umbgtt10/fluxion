@@ -6,7 +6,8 @@
 use crate::runtime::wasm::time::helpers::{person_alice, test_channel, unwrap_stream, Person};
 use fluxion_rx::runtime::impls::wasm::WasmTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{TimeoutExt, WasmTimestamped};
+use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
+use fluxion_rx::time::wasm_timestamped::WasmTimestamped;
 use gloo_timers::future::sleep;
 use std::time::Duration;
 use wasm_bindgen_test::*;

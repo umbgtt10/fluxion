@@ -5,8 +5,8 @@
 
 use crate::processing::WasmStream;
 use crate::source::SensorValue;
-use fluxion_rx::stream::share::SharedBoxStream;
-use fluxion_rx::time::WasmTimestamped;
+use fluxion_rx::stream::share::fluxion_shared::SharedBoxStream;
+use fluxion_rx::time::wasm_timestamped::WasmTimestamped;
 
 pub trait StreamProvider {
     fn sensor1_stream(&self) -> SharedBoxStream<SensorValue>;

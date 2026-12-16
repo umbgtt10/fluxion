@@ -5,7 +5,8 @@
 
 //! Unified data event enum
 
-use fluxion_rx::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 
 use super::{MetricData, SensorReading, SystemEvent};
 

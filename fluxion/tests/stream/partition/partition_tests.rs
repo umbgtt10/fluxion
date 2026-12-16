@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use fluxion_rx::stream::PartitionExt;
+use fluxion_rx::stream::partition::partition_ext::PartitionExt;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{

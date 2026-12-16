@@ -19,12 +19,11 @@
 //! # Example
 //!
 //! ```rust
-//! use fluxion_rx::stream::TakeWhileExt;
+//! use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // Create channels
@@ -53,5 +52,3 @@
 //! - Conditional data forwarding with external control
 
 pub mod take_while_ext;
-
-pub use take_while_ext::TakeWhileExt;

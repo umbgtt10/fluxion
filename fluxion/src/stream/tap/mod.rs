@@ -5,7 +5,7 @@
 
 //! Side-effect operator for debugging and troubleshooting streams.
 //!
-//! This module provides the [`tap`](TapExt::tap) operator that allows observing
+//! This module provides the [`tap`](crate::stream::tap::tap_ext::TapExt::tap) operator that allows observing
 //! stream items without modifying them, useful for debugging complex pipelines.
 //!
 //! # Overview
@@ -17,7 +17,8 @@
 //! # Basic Usage
 //!
 //! ```
-//! use fluxion_rx::stream::prelude::*;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_rx::stream::tap::tap_ext::TapExt;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!
@@ -43,7 +44,10 @@
 //! Insert `tap` at any point in a pipeline to observe intermediate values:
 //!
 //! ```
-//! use fluxion_rx::stream::prelude::*;
+//! use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+//! use fluxion_rx::stream::tap::tap_ext::TapExt;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!
@@ -74,10 +78,8 @@
 //!
 //! # See Also
 //!
-//! - [`MapOrderedExt::map_ordered`](crate::stream::MapOrderedExt::map_ordered) - Transform values
-//! - [`FilterOrderedExt::filter_ordered`](crate::stream::FilterOrderedExt::filter_ordered) - Filter values
-//! - [`OnErrorExt::on_error`](crate::stream::OnErrorExt::on_error) - Handle errors with side effects
+//! - [`MapOrderedExt::map_ordered`](crate::stream::map_ordered::map_ordered_ext::MapOrderedExt::map_ordered) - Transform values
+//! - [`FilterOrderedExt::filter_ordered`](crate::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt::filter_ordered) - Filter values
+//! - [`OnErrorExt::on_error`](crate::stream::on_error::on_error_ext::OnErrorExt::on_error) - Handle errors with side effects
 
 pub mod tap_ext;
-
-pub use tap_ext::TapExt;

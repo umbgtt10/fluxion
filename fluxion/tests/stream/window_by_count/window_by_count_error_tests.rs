@@ -8,7 +8,7 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::WindowByCountExt;
+use fluxion_rx::stream::window_by_count::window_by_count_ext::WindowByCountExt;
 use fluxion_test_utils::{
     helpers::{
         assert_no_element_emitted, assert_stream_ended, test_channel_with_errors, unwrap_stream,

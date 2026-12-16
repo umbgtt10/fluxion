@@ -42,7 +42,8 @@ This solves a fundamental conflict:
 ### Basic Usage
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use futures::channel::mpsc;
 use fluxion_test_utils::sequenced::Sequenced;
 
@@ -65,7 +66,8 @@ async fn main() {
 Or use `into_fluxion_stream` to transform the channel type:
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 use futures::channel::mpsc;
 use fluxion_test_utils::sequenced::Sequenced;
 
@@ -88,7 +90,9 @@ async fn main() {
 When combining multiple channel types, use `into_fluxion_stream` to map them to a common type:
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use futures::channel::mpsc;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -152,7 +156,10 @@ For async processing patterns like `subscribe` and `subscribe_latest`, see [the 
 ## Complete Example
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 use futures::StreamExt;
 use futures::channel::mpsc;
 

@@ -13,7 +13,7 @@ use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::OnErrorExt;
+use fluxion_rx::stream::on_error::on_error_ext::OnErrorExt;
 use fluxion_test_utils::{
     helpers::{
         assert_no_element_emitted, assert_stream_ended, test_channel_with_errors, unwrap_stream,

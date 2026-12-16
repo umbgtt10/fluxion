@@ -5,7 +5,9 @@
 
 use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
-use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, TapExt};
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::tap::tap_ext::TapExt;
 use fluxion_test_utils::helpers::{assert_no_element_emitted, test_channel};
 use fluxion_test_utils::helpers::{unwrap_stream, unwrap_value};
 use fluxion_test_utils::person::Person;

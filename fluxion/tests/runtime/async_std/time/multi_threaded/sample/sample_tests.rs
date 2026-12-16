@@ -8,7 +8,8 @@ use async_io::Timer as AsyncIoTimer;
 use async_std::task::spawn;
 use fluxion_rx::runtime::impls::async_std::AsyncStdTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{AsyncStdTimestamped, SampleExt};
+use fluxion_rx::time::async_std_timestamped::AsyncStdTimestamped;
+use fluxion_rx::time::sample::sample_ext::SampleExt;
 use std::time::Duration;
 
 #[async_std::test]

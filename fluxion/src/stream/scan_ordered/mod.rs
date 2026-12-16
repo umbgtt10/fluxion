@@ -28,7 +28,7 @@
 //! ## Running Sum
 //!
 //! ```rust
-//! use fluxion_rx::stream::ScanOrderedExt;
+//! use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
@@ -57,7 +57,7 @@
 //! ## Type Transformation: Count to String
 //!
 //! ```rust
-//! use fluxion_rx::stream::ScanOrderedExt;
+//! use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
@@ -84,7 +84,7 @@
 //! ## Complex State: Building a List
 //!
 //! ```rust
-//! use fluxion_rx::stream::ScanOrderedExt;
+//! use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
@@ -121,7 +121,7 @@
 //! # Advanced Example: State Machine
 //!
 //! ```rust
-//! use fluxion_rx::stream::ScanOrderedExt;
+//! use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream}
@@ -179,5 +179,3 @@
 //! - Minimal overhead - just function calls and locking
 
 pub mod scan_ordered_ext;
-
-pub use scan_ordered_ext::ScanOrderedExt;

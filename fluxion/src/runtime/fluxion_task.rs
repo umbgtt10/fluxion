@@ -52,7 +52,6 @@ use wasm_bindgen_futures::spawn_local;
 ///
 /// ```rust
 /// use fluxion_rx::runtime::fluxion_task::FluxionTask;
-/// use futures::FutureExt;
 ///
 /// # #[tokio::main]
 /// # async fn main() {

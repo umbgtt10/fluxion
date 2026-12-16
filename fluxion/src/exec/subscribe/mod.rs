@@ -4,5 +4,3 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pub mod subscribe_ext;
-
-pub use subscribe_ext::SubscribeExt;

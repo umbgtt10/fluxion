@@ -7,8 +7,10 @@ use anyhow::Result;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::time::{ThrottleExt, TokioTimestamped};
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::{
     helpers::{assert_no_recv, recv_timeout, test_channel},
     person::Person,

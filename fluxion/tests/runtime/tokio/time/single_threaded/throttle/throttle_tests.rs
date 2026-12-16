@@ -6,7 +6,8 @@
 use anyhow::Result;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{ThrottleExt, TokioTimestamped};
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::helpers::{assert_no_element_emitted, test_channel, unwrap_stream};
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::{

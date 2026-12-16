@@ -11,12 +11,11 @@
 //! # Example
 //!
 //! ```rust
-//! use fluxion_rx::stream::MergedStream;
+//! use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use futures::StreamExt;
 //!
 //! # async fn example() {
 //! // Initial state is 0
@@ -42,5 +41,3 @@
 //! ```
 
 pub mod merged_stream;
-
-pub use merged_stream::MergedStream;

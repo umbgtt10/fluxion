@@ -6,7 +6,8 @@
 use crate::runtime::smol::time::helpers::{person_alice, test_channel};
 use fluxion_rx::runtime::impls::smol::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{DelayExt, SmolTimestamped};
+use fluxion_rx::time::delay::delay_ext::DelayExt;
+use fluxion_rx::time::smol_timestamped::SmolTimestamped;
 use futures::executor::block_on;
 use futures::StreamExt;
 use smol::Executor;

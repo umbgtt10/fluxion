@@ -6,8 +6,11 @@
 use anyhow::Result;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::CombinedState;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
+use fluxion_rx::stream::types::CombinedState;
+use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 use fluxion_test_utils::helpers::{test_channel, unwrap_stream, unwrap_value};
 use fluxion_test_utils::{
     helpers::assert_no_element_emitted,

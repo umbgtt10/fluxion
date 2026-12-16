@@ -5,7 +5,7 @@
 
 //! Window-by-count operator that batches stream items into fixed-size chunks.
 //!
-//! This module provides the [`window_by_count`](WindowByCountExt::window_by_count) operator
+//! This module provides the [`window_by_count`](crate::stream::window_by_count::window_by_count_ext::WindowByCountExt::window_by_count) operator
 //! that groups consecutive stream items into vectors of a specified size.
 //!
 //! # Overview
@@ -17,7 +17,8 @@
 //! # Basic Usage
 //!
 //! ```
-//! use fluxion_rx::stream::prelude::*;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_rx::stream::window_by_count::window_by_count_ext::WindowByCountExt;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!
@@ -59,5 +60,3 @@
 //! emitting potentially incomplete data.
 
 pub mod window_by_count_ext;
-
-pub use window_by_count_ext::WindowByCountExt;

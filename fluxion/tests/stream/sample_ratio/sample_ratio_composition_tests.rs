@@ -6,7 +6,9 @@
 //! Composition tests for `sample_ratio` operator.
 
 use anyhow::Result;
-use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, SampleRatioExt};
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, test_channel, unwrap_all, unwrap_stream, unwrap_value,
 };

@@ -11,7 +11,8 @@ use embassy_time::Duration as EmbassyDuration;
 use embassy_time::Timer as TimerFuture;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{EmbassyTimestamped, ThrottleExt};
+use fluxion_rx::time::embassy_timestamped::EmbassyTimestamped;
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 use std::panic;
 use std::time::Duration;
 

@@ -134,7 +134,7 @@ pub trait SubscribeLatestExt<T>: Stream<Item = T> + Sized {
     ///
     /// # See Also
     ///
-    /// - [`subscribe`](crate::exec::SubscribeExt::subscribe) - Sequential processing of all items
+    /// - [`subscribe`](crate::exec::subscribe::subscribe_ext::SubscribeExt::subscribe) - Sequential processing of all items
     async fn subscribe_latest<F, Fut, E, OnError>(
         self,
         on_next_func: F,

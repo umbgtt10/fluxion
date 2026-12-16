@@ -6,7 +6,7 @@
 use anyhow::Result;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::OrderedStreamExt;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{

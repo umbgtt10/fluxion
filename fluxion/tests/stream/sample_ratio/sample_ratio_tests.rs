@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use fluxion_rx::stream::SampleRatioExt;
+use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_all, unwrap_stream,
     unwrap_value,

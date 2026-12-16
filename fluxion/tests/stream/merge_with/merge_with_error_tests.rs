@@ -12,7 +12,7 @@ use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::MergedStream;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use fluxion_test_utils::{
     helpers::{
         assert_no_element_emitted, assert_stream_ended, test_channel_with_errors, unwrap_stream,

@@ -5,7 +5,7 @@
 
 use anyhow::Result;
 use fluxion_core::has_timestamp::HasTimestamp;
-use fluxion_rx::stream::WindowByCountExt;
+use fluxion_rx::stream::window_by_count::window_by_count_ext::WindowByCountExt;
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_stream, unwrap_value,
 };

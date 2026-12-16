@@ -95,7 +95,8 @@ fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime
 use anyhow::Result;
 use async_channel::unbounded;
 use fluxion_core::has_timestamp::HasTimestamp;
-use fluxion_rx::stream::prelude::*;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -167,7 +168,9 @@ anyhow = "1.0.100"
 use anyhow::Result;
 use async_channel::unbounded;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::prelude::*;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -236,7 +239,7 @@ anyhow = "1.0.100"
 
 ```rust
 use anyhow::Result;
-use fluxion_rx::stream::MergedStream;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream},
     sequenced::Sequenced,
@@ -394,7 +397,7 @@ tokio-stream = "0.1.18"
 ```rust
 use anyhow::Result;
 use fluxion_core::cancellation_token::CancellationToken;
-use fluxion_rx::exec::subscribe::SubscribeExt;
+use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::Arc;
@@ -498,7 +501,7 @@ tokio-stream = "0.1.18"
 ```rust
 use anyhow::Result;
 use fluxion_core::cancellation_token::CancellationToken;
-use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
+use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::Arc;

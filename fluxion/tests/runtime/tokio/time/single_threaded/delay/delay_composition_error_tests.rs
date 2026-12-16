@@ -8,8 +8,9 @@ use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::time::{DelayExt, TokioTimestamped};
+use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
+use fluxion_rx::time::delay::delay_ext::DelayExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, test_channel_with_errors, unwrap_stream},
     test_data::{person_alice, person_bob, TestData},

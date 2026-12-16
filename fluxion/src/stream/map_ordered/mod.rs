@@ -5,7 +5,7 @@
 
 //! Map ordered operator - transforms stream items while preserving temporal ordering.
 //!
-//! The [`map_ordered`](MapOrderedExt::map_ordered) operator applies a transformation function
+//! The [`map_ordered`](crate::stream::map_ordered::map_ordered_ext::MapOrderedExt::map_ordered) operator applies a transformation function
 //! to each item in the stream while maintaining the original temporal ordering.
 //!
 //! ## Characteristics
@@ -19,7 +19,8 @@
 //! ## Example
 //!
 //! ```rust
-//! use fluxion_rx::stream::{IntoFluxionStream, MapOrderedExt};
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!
@@ -49,5 +50,3 @@
 //! - **Enrichment**: Add computed properties to data
 
 pub mod map_ordered_ext;
-
-pub use map_ordered_ext::MapOrderedExt;

@@ -19,12 +19,3 @@ pub mod timeout_ext;
     feature = "runtime-wasm"
 ))]
 pub mod timeout_stream;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std",
-    feature = "runtime-embassy",
-    feature = "runtime-wasm"
-))]
-pub use timeout_ext::TimeoutExt;

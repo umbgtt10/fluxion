@@ -5,7 +5,7 @@
 
 //! Pairing operator that combines each item with its predecessor.
 //!
-//! The [`combine_with_previous`](CombineWithPreviousExt::combine_with_previous) operator
+//! The [`combine_with_previous`](crate::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt::combine_with_previous) operator
 //! emits `WithPrevious` items, containing the current value and the previous value (if any).
 //!
 //! # Behavior
@@ -33,18 +33,17 @@
 //!
 //! # See Also
 //!
-//! - [`combine_latest`](crate::stream::CombineLatestExt::combine_latest) - Combines multiple streams
+//! - [`combine_latest`](crate::stream::combine_latest::combine_latest_ext::CombineLatestExt::combine_latest) - Combines multiple streams
 //! - Useful for change detection and delta calculations
 //!
 //! # Examples
 //!
 //! ```rust
-//! use fluxion_rx::stream::CombineWithPreviousExt;
+//! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // Create channel
@@ -77,5 +76,3 @@
 //! - Duplicate filtering (skip if same as previous)
 
 pub mod combine_with_previous_ext;
-
-pub use combine_with_previous_ext::CombineWithPreviousExt;

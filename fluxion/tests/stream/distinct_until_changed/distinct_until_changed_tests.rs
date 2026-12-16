@@ -5,8 +5,8 @@
 
 use anyhow::Result;
 use fluxion_core::has_timestamp::HasTimestamp;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::DistinctUntilChangedExt;
+use fluxion_rx::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
 use fluxion_test_utils::test_data::animal_dog;
 use fluxion_test_utils::test_data::plant_rose;
 use fluxion_test_utils::{

@@ -9,7 +9,8 @@ use embassy_time::Duration as EmbassyDuration;
 use embassy_time::Timer as TimerFuture;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{DebounceExt, EmbassyTimestamped};
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::embassy_timestamped::EmbassyTimestamped;
 use std::panic;
 use std::time::Duration;
 

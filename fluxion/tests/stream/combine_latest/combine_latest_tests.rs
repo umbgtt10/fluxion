@@ -6,8 +6,8 @@
 use anyhow::Result;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::combine_latest::CombineLatestExt;
-use fluxion_rx::stream::CombinedState;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::types::CombinedState;
 use fluxion_test_utils::{
     helpers::{
         assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_stream, unwrap_value,

@@ -5,8 +5,9 @@
 
 use anyhow::Result;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::MergedStream;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream},
     person::Person,

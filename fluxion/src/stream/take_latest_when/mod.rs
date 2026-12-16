@@ -5,7 +5,7 @@
 
 //! Sampling operator that triggers on external events.
 //!
-//! The [`take_latest_when`](TakeLatestWhenExt::take_latest_when) operator samples the latest value
+//! The [`take_latest_when`](crate::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt::take_latest_when) operator samples the latest value
 //! from a source stream whenever a filter stream emits a value that passes a predicate.
 //!
 //! # Behavior
@@ -31,12 +31,11 @@
 //! # Examples
 //!
 //! ```rust
-//! use fluxion_rx::stream::TakeLatestWhenExt;
+//! use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // Create channels
@@ -89,10 +88,8 @@
 //!
 //! # See Also
 //!
-//! - [`emit_when`](crate::stream::EmitWhenExt::emit_when) - Gates source emissions rather than sampling
-//! - [`with_latest_from`](crate::stream::WithLatestFromExt::with_latest_from) - Emits on primary, samples secondary
-//! - [`take_while_with`](crate::stream::TakeWhileExt::take_while_with) - Terminates when condition becomes false
+//! - [`emit_when`](crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when) - Gates source emissions rather than sampling
+//! - [`with_latest_from`](crate::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt::with_latest_from) - Emits on primary, samples secondary
+//! - [`take_while_with`](crate::stream::take_while_with::take_while_ext::TakeWhileExt::take_while_with) - Terminates when condition becomes false
 
 pub mod take_latest_when_ext;
-
-pub use take_latest_when_ext::TakeLatestWhenExt;

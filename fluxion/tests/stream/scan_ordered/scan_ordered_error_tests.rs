@@ -8,7 +8,7 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::ScanOrderedExt;
+use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_test_utils::{
     helpers::{test_channel_with_errors, unwrap_stream},
     sequenced::Sequenced,

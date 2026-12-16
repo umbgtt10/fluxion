@@ -5,8 +5,8 @@
 
 use anyhow::Result;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::CombinedState;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::types::CombinedState;
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream, unwrap_value},
     sequenced::Sequenced,

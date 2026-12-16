@@ -6,7 +6,9 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, ScanOrderedExt};
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, test_channel_with_errors, unwrap_stream},

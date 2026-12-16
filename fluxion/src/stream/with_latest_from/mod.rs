@@ -18,12 +18,11 @@
 //! # Examples
 //!
 //! ```rust
-//! use fluxion_rx::stream::WithLatestFromExt;
+//! use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // Create channels
@@ -48,5 +47,3 @@
 //! ```
 
 pub mod with_latest_from_ext;
-
-pub use with_latest_from_ext::WithLatestFromExt;

@@ -14,7 +14,7 @@ use fluxion_core::timestamped::Timestamped;
 
 /// Represents a value paired with its previous value in the stream.
 ///
-/// Used by [`CombineWithPreviousExt`](crate::stream::CombineWithPreviousExt) to provide
+/// Used by [`CombineWithPreviousExt`](crate::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt) to provide
 /// both current and previous values.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct WithPrevious<T> {
@@ -66,9 +66,9 @@ impl<T: Timestamped> Timestamped for WithPrevious<T> {
 
 /// State container holding the latest values from multiple combined streams.
 ///
-/// Used by operators that combine multiple streams such as [`combine_latest`](crate::stream::CombineLatestExt::combine_latest),
-/// [`with_latest_from`](crate::stream::WithLatestFromExt::with_latest_from), and
-/// [`emit_when`](crate::stream::EmitWhenExt::emit_when).
+/// Used by operators that combine multiple streams such as [`combine_latest`](crate::stream::combine_latest::combine_latest_ext::CombineLatestExt::combine_latest),
+/// [`with_latest_from`](crate::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt::with_latest_from), and
+/// [`emit_when`](crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when).
 ///
 /// Each value is paired with its original timestamp, enabling detection of
 /// transient states when combining multiple subscribers from the same shared source.
@@ -76,7 +76,7 @@ impl<T: Timestamped> Timestamped for WithPrevious<T> {
 /// # Examples
 ///
 /// ```
-/// use fluxion_rx::stream::CombinedState;
+/// use fluxion_rx::stream::types::CombinedState;
 ///
 /// let state = CombinedState::new(vec![(1, 100u64), (2, 100u64), (3, 100u64)], 100u64);
 /// assert_eq!(state.values().len(), 3);

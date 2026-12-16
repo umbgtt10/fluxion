@@ -5,7 +5,8 @@
 
 //! Aggregated event domain type
 
-use fluxion_rx::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct AggregatedEvent {

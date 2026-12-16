@@ -6,7 +6,8 @@
 use crate::runtime::async_std::time::helpers::{person_alice, test_channel, unwrap_stream, Person};
 use fluxion_rx::runtime::impls::async_std::AsyncStdTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{AsyncStdTimestamped, DelayExt};
+use fluxion_rx::time::async_std_timestamped::AsyncStdTimestamped;
+use fluxion_rx::time::delay::delay_ext::DelayExt;
 use std::time::Duration;
 
 #[async_std::test]

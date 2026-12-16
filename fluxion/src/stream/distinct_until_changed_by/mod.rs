@@ -9,7 +9,7 @@
 /// function, emitting only when the value changes from the previous emission according
 /// to the provided comparer.
 ///
-/// Use [`DistinctUntilChangedByExt::distinct_until_changed_by`] to use this operator.
+/// Use [`DistinctUntilChangedByExt::distinct_until_changed_by`](crate::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt::distinct_until_changed_by) to use this operator.
 ///
 /// # Behavior
 ///
@@ -35,7 +35,8 @@
 /// ## Custom Equality by Field
 ///
 /// ```rust
-/// use fluxion_rx::stream::{DistinctUntilChangedByExt, IntoFluxionStream};
+/// use fluxion_rx::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt;
+/// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use futures::StreamExt;
 ///
@@ -67,7 +68,8 @@
 /// ## Case-Insensitive String Comparison
 ///
 /// ```rust
-/// use fluxion_rx::stream::{DistinctUntilChangedByExt, IntoFluxionStream};
+/// use fluxion_rx::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt;
+/// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use futures::StreamExt;
 ///
@@ -93,7 +95,8 @@
 /// ## Approximate Numerical Comparison
 ///
 /// ```rust
-/// use fluxion_rx::stream::{DistinctUntilChangedByExt, IntoFluxionStream};
+/// use fluxion_rx::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt;
+/// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use futures::StreamExt;
 /// use std::cmp::Ordering;
@@ -147,8 +150,6 @@
 ///
 /// # See Also
 ///
-/// - [`distinct_until_changed`](crate::stream::DistinctUntilChangedExt::distinct_until_changed) - Uses `PartialEq` for comparison
-/// - [`filter_ordered`](crate::stream::FilterOrderedExt::filter_ordered) - General filtering
+/// - [`distinct_until_changed`](crate::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt::distinct_until_changed) - Uses `PartialEq` for comparison
+/// - [`filter_ordered`](crate::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt::filter_ordered) - General filtering
 pub mod distinct_until_changed_by_ext;
-
-pub use distinct_until_changed_by_ext::DistinctUntilChangedByExt;

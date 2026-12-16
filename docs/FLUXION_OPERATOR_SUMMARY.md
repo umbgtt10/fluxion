@@ -101,13 +101,13 @@ A comprehensive guide to all stream operators available in `fluxion_rx::stream`.
 - [`subscribe_latest`](#subscribe_latest) - Latest-value processing with cancellation
 
 ### ⏱️ Time-Based Operators (`fluxion_rx::time`)
-- `debounce` - Emit only after silence period (use `.debounce(duration)` convenience method or `.debounce_with_timer(duration, timer)` for explicit control)
-- `throttle` - Emit at most once per time window (use `.throttle(duration)` convenience method or `.throttle_with_timer(duration, timer)` for explicit control)
-- `delay` - Delay all emissions by duration (use `.delay(duration)` convenience method or `.delay_with_timer(duration, timer)` for explicit control)
-- `sample` - Sample at regular intervals (use `.sample(duration)` convenience method or `.sample_with_timer(duration, timer)` for explicit control)
-- `timeout` - Emit error if no items within duration (use `.timeout(duration)` convenience method or `.timeout_with_timer(duration, timer)` for explicit control)
+- `debounce` - Emit only after a silence period: `.debounce(duration)`
+- `throttle` - Emit at most once per time window: `.throttle(duration)`
+- `delay` - Delay all emissions by a duration: `.delay(duration)`
+- `sample` - Sample at regular intervals: `.sample(duration)`
+- `timeout` - Emit an error if no item arrives within a duration: `.timeout(duration)`
 
-**Note:** All time operators now provide ergonomic convenience methods (no timer parameter) when using `fluxion_rx::time::prelude::*`. Explicit `*_with_timer` methods remain available for advanced use cases.
+**Note:** Each time operator runs on the runtime the features pick (`DefaultRuntime`). For another runtime, build its stream directly, e.g. `DebounceStream::<_, _, SmolRuntime>::new(stream, duration)`.
 
 **See [the time module's guide](modules/time.md) for details**
 
@@ -413,7 +413,7 @@ fn sample_ratio(self, ratio: f64, seed: u64) -> impl Stream<Item = StreamItem<T>
 
 **Basic Usage:**
 ```rust
-use fluxion_rx::stream::prelude::*;
+use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
 use fluxion_test_utils::{helpers::test_channel, sequenced::Sequenced};
 use futures::StreamExt;
 
@@ -668,7 +668,8 @@ where
 
 **Basic Usage:**
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, TapExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::tap::tap_ext::TapExt;
 use fluxion_test_utils::sequenced::Sequenced;
 
 let stream = rx.into_fluxion_stream()
@@ -677,7 +678,10 @@ let stream = rx.into_fluxion_stream()
 
 **Debugging Complex Pipelines:**
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, TapExt, MapOrderedExt, FilterOrderedExt};
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::tap::tap_ext::TapExt;
 use fluxion_test_utils::sequenced::Sequenced;
 
 let pipeline = rx.into_fluxion_stream()
@@ -743,7 +747,7 @@ where
 
 **Basic Usage:**
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::on_error::on_error_ext::OnErrorExt;
 
 stream
     .on_error(|err| {
@@ -888,7 +892,8 @@ where
 
 **Basic Usage:**
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, PartitionExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::partition::partition_ext::PartitionExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
@@ -985,7 +990,9 @@ where
 
 **Basic Usage:**
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, ShareExt, MapOrderedExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::share::share_ext::ShareExt;
 use fluxion_test_utils::sequenced::Sequenced;
 
 let (tx, rx) = futures::channel::mpsc::unbounded();
@@ -1056,7 +1063,7 @@ These operators are available in `fluxion_rx::exec` and provide control over asy
 **Sequential processing where every item is processed to completion**
 
 ```rust
-use fluxion_rx::exec::subscribe::SubscribeExt;
+use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 
 stream.subscribe(
     |item, _| async move {
@@ -1081,7 +1088,7 @@ stream.subscribe(
 - ❌ Embassy - Incompatible (requires dynamic task spawning with captured state)
 
 ```rust
-use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
+use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
 
 stream.subscribe_latest(
     |item, token| async move {

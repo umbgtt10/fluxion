@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::runtime::runtime::Runtime;
+use crate::time::default_runtime::DefaultRuntime;
 use crate::time::sample::sample_stream::SampleStream;
-use crate::time::DefaultRuntime;
 #[cfg(not(feature = "std"))]
 #[allow(unused_imports)]
 use alloc::boxed::Box;

@@ -6,7 +6,7 @@
 use fluxion_rx::runtime::impls::tokio::{TokioRuntime, TokioTimer};
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::throttle::throttle_stream::ThrottleStream;
-use fluxion_rx::time::TokioTimestamped;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::helpers::{assert_no_element_emitted, test_channel, unwrap_stream};
 use fluxion_test_utils::test_data::{person_alice, person_bob, TestData};
 use std::time::Duration;

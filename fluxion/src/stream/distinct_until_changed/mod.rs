@@ -8,7 +8,7 @@
 /// This operator filters out consecutive duplicate values, emitting only when
 /// the value changes from the previous emission.
 ///
-/// Use [`DistinctUntilChangedExt::distinct_until_changed`] to use this operator.
+/// Use [`DistinctUntilChangedExt::distinct_until_changed`](crate::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt::distinct_until_changed) to use this operator.
 ///
 /// # Behavior
 ///
@@ -23,7 +23,8 @@
 /// ## Basic Deduplication
 ///
 /// ```rust
-/// use fluxion_rx::stream::{DistinctUntilChangedExt, IntoFluxionStream};
+/// use fluxion_rx::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt;
+/// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use futures::StreamExt;
 ///
@@ -55,7 +56,8 @@
 /// Detect when a boolean state changes:
 ///
 /// ```rust
-/// use fluxion_rx::stream::{DistinctUntilChangedExt, IntoFluxionStream};
+/// use fluxion_rx::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt;
+/// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use futures::StreamExt;
 ///
@@ -84,7 +86,8 @@
 /// Timestamps are preserved from the original incoming values:
 ///
 /// ```rust
-/// use fluxion_rx::stream::{DistinctUntilChangedExt, IntoFluxionStream};
+/// use fluxion_rx::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt;
+/// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use fluxion_core::has_timestamp::HasTimestamp;
 /// use futures::StreamExt;
@@ -126,8 +129,6 @@
 ///
 /// # See Also
 ///
-/// - [`filter_ordered`](crate::stream::FilterOrderedExt::filter_ordered) - General filtering
-/// - [`take_while_with`](crate::stream::TakeWhileExt::take_while_with) - Conditional stream termination
+/// - [`filter_ordered`](crate::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt::filter_ordered) - General filtering
+/// - [`take_while_with`](crate::stream::take_while_with::take_while_ext::TakeWhileExt::take_while_with) - Conditional stream termination
 pub mod distinct_until_changed_ext;
-
-pub use distinct_until_changed_ext::DistinctUntilChangedExt;

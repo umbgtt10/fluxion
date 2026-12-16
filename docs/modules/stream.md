@@ -150,7 +150,7 @@ Combines multiple streams, emitting when any stream emits (after all have emitte
 **Use case:** Dashboard combining data from multiple sources
 
 ```rust
-use fluxion_rx::stream::CombineLatestExt;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
 
 let combined = stream1.combine_latest(
     vec![stream2, stream3],
@@ -172,7 +172,7 @@ Samples secondary streams only when primary stream emits.
 **Use case:** User actions enriched with latest configuration/state
 
 ```rust
-use fluxion_rx::stream::WithLatestFromExt;
+use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 
 let enriched = user_clicks.with_latest_from(
     vec![config_stream, state_stream],
@@ -195,7 +195,7 @@ Merges multiple streams preserving temporal order.
 **Use case:** Event log from multiple services
 
 ```rust
-use fluxion_rx::stream::OrderedStreamExt;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 
 let merged = stream1.ordered_merge(vec![stream2, stream3]);
 ```
@@ -214,7 +214,7 @@ Stateful merging of multiple streams with shared state.
 **Use case:** Repository pattern, event sourcing, aggregating events into domain state
 
 ```rust
-use fluxion_rx::stream::MergedStream;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use fluxion_test_utils::sequenced::Sequenced;
 
 struct Repository {
@@ -255,7 +255,8 @@ Prepend initial values to a stream.
 **Use case:** Provide default/placeholder values, seed initial state
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, StartWithExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::start_with::start_with_ext::StartWithExt;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_test_utils::sequenced::Sequenced;
 
@@ -289,7 +290,7 @@ Gates source emissions based on filter stream conditions.
 **Use case:** Only emit sensor data when system is active
 
 ```rust
-use fluxion_rx::stream::EmitWhenExt;
+use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
 
 let gated = source.emit_when(
     filter_stream,
@@ -311,7 +312,7 @@ Samples source when filter condition is met.
 **Use case:** Capture latest sensor reading on user request
 
 ```rust
-use fluxion_rx::stream::TakeLatestWhenExt;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 
 let sampled = source.take_latest_when(
     trigger_stream,
@@ -333,7 +334,7 @@ Probabilistic downsampling with configurable ratio.
 **Use case:** Load reduction, logging sampling, monitoring downsampling
 
 ```rust
-use fluxion_rx::stream::SampleRatioExt;
+use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
 
 // Sample approximately 10% of items
 let sampled = stream.sample_ratio(0.1, fastrand::u64(..));
@@ -357,7 +358,7 @@ Emits while condition holds, terminates when false.
 **Use case:** Process events until shutdown signal
 
 ```rust
-use fluxion_rx::stream::TakeWhileExt;
+use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 
 let bounded = source.take_while_with(
     condition_stream,
@@ -381,7 +382,7 @@ Accumulates state across stream items, emitting intermediate results.
 **Use case:** Running totals, moving averages, state machines, building collections over time
 
 ```rust
-use fluxion_rx::stream::ScanOrderedExt;
+use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_test_utils::sequenced::Sequenced;
 
 let sums = stream.scan_ordered::<Sequenced<i32>, _, _>(0, |acc, val| {
@@ -411,7 +412,7 @@ Pairs each value with the previous value.
 **Use case:** Detect value changes or calculate deltas
 
 ```rust
-use fluxion_rx::stream::CombineWithPreviousExt;
+use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 
 let pairs = stream.combine_with_previous();
 
@@ -432,7 +433,7 @@ Batches stream items into fixed-size windows.
 **Use case:** Batch processing, aggregating metrics, reducing API calls
 
 ```rust
-use fluxion_rx::stream::WindowByCountExt;
+use fluxion_rx::stream::window_by_count::window_by_count_ext::WindowByCountExt;
 
 let windowed = stream.window_by_count(3);
 
@@ -474,7 +475,8 @@ Emit only the first N items then complete.
 **Use case:** Pagination, limiting results, testing
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, TakeItemsExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
 
 let limited = stream.take_items(10);
 // Emits first 10 items, then completes
@@ -495,7 +497,8 @@ Skip the first N items, emit all remaining.
 **Use case:** Pagination (skip offset), ignoring warmup data
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, SkipItemsExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::skip_items::skip_items_ext::SkipItemsExt;
 
 let after_skip = stream.skip_items(5);
 // Discards first 5 items, emits all subsequent items
@@ -534,7 +537,8 @@ Perform side-effects without transforming items.
 **Use case:** Debugging, logging, metrics collection, tracing
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, TapExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::tap::tap_ext::TapExt;
 
 let pipeline = rx.into_fluxion_stream()
     .tap(|x| println!("Input: {:?}", x))
@@ -558,7 +562,7 @@ Selectively consume or propagate errors using the Chain of Responsibility patter
 **Use case:** Logging errors, metrics collection, conditional error recovery
 
 ```rust
-use fluxion_rx::stream::OnErrorExt;
+use fluxion_rx::stream::on_error::on_error_ext::OnErrorExt;
 
 let handled = stream
     .on_error(|err| {
@@ -592,7 +596,8 @@ Splits a stream into two based on a predicate.
 **Use case:** Error routing, priority queues, type routing, threshold filtering
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, PartitionExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::partition::partition_ext::PartitionExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
@@ -630,7 +635,10 @@ Convert a cold stream into a hot, multi-subscriber broadcast source.
 **Use case:** Share expensive computations across multiple consumers
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, ShareExt, FilterOrderedExt, MapOrderedExt};
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::share::share_ext::ShareExt;
 use fluxion_test_utils::sequenced::Sequenced;
 
 let (tx, rx) = futures::channel::mpsc::unbounded::<Sequenced<i32>>();
@@ -730,7 +738,8 @@ futures = "0.3"
 Basic usage:
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, OrderedStreamExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
@@ -762,7 +771,8 @@ async fn main() {
 ### Combine Latest for Dashboard
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, CombineLatestExt};
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
@@ -797,7 +807,8 @@ async fn main() -> anyhow::Result<()> {
 ### Filter with emit_when
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, EmitWhenExt};
+use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
@@ -830,7 +841,8 @@ async fn main() -> anyhow::Result<()> {
 ### Running Total with scan_ordered
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, ScanOrderedExt};
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 
@@ -868,7 +880,8 @@ async fn main() -> anyhow::Result<()> {
 ### Change Detection with combine_with_previous
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, CombineWithPreviousExt};
+use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::StreamExt;
 

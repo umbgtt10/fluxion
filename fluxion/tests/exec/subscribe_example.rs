@@ -5,7 +5,7 @@
 
 use anyhow::Result;
 use fluxion_core::cancellation_token::CancellationToken;
-use fluxion_rx::exec::subscribe::SubscribeExt;
+use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
 use std::sync::Arc;

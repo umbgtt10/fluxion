@@ -5,8 +5,10 @@
 
 use anyhow::Result;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::WithPrevious;
+use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
+use fluxion_rx::stream::start_with::start_with_ext::StartWithExt;
+use fluxion_rx::stream::types::WithPrevious;
 use fluxion_test_utils::helpers::test_channel;
 use fluxion_test_utils::helpers::unwrap_stream;
 use fluxion_test_utils::helpers::unwrap_value;

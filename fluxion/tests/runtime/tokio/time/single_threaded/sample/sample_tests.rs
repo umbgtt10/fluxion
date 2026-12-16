@@ -6,7 +6,8 @@
 use anyhow::Result;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{SampleExt, TokioTimestamped};
+use fluxion_rx::time::sample::sample_ext::SampleExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::{
     helpers::{assert_no_recv, recv_timeout, test_channel},
     test_data::{person_alice, person_bob, person_charlie, TestData},

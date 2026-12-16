@@ -27,7 +27,8 @@
 //! # Examples
 //!
 //! ```rust
-//! use fluxion_rx::stream::{SkipItemsExt, IntoFluxionStream};
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_rx::stream::skip_items::skip_items_ext::SkipItemsExt;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!
@@ -48,9 +49,7 @@
 //!
 //! # See Also
 //!
-//! - [`TakeItemsExt::take_items`](crate::stream::TakeItemsExt::take_items) - Take first n items
-//! - [`StartWithExt::start_with`](crate::stream::StartWithExt::start_with) - Prepend items
+//! - [`TakeItemsExt::take_items`](crate::stream::take_items::take_items_ext::TakeItemsExt::take_items) - Take first n items
+//! - [`StartWithExt::start_with`](crate::stream::start_with::start_with_ext::StartWithExt::start_with) - Prepend items
 
 pub mod skip_items_ext;
-
-pub use skip_items_ext::SkipItemsExt;

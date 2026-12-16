@@ -19,12 +19,3 @@ pub mod debounce_ext;
     feature = "runtime-wasm"
 ))]
 pub mod debounce_stream;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std",
-    feature = "runtime-embassy",
-    feature = "runtime-wasm"
-))]
-pub use debounce_ext::DebounceExt;

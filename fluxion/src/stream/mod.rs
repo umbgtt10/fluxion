@@ -16,30 +16,31 @@
 //! - **Extension traits**: Each operator is provided via an extension trait for composability
 //! - **[`Timestamped`](fluxion_core::timestamped::Timestamped) trait**: Types must have intrinsic timestamps for temporal ordering
 //! - **Temporal correctness**: All operators respect the timestamp ordering of items across streams
-//! - **[`prelude`] module**: Import all traits at once with `use fluxion_rx::stream::prelude::*;`
+//! - **One import per trait**: each operator's trait is imported from the file that defines it, e.g.
+//!   `use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;`
 //!
 //! ## Operator Categories
 //!
 //! ### Combination Operators
 //!
-//! - **[`combine_latest`](CombineLatestExt::combine_latest)**: Emits when any stream emits, combining latest values from all streams
-//! - **[`with_latest_from`](WithLatestFromExt::with_latest_from)**: Samples secondary streams only when primary emits
-//! - **[`ordered_merge`](OrderedStreamExt::ordered_merge)**: Merges multiple streams preserving temporal order
+//! - **[`combine_latest`](crate::stream::combine_latest::combine_latest_ext::CombineLatestExt::combine_latest)**: Emits when any stream emits, combining latest values from all streams
+//! - **[`with_latest_from`](crate::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt::with_latest_from)**: Samples secondary streams only when primary emits
+//! - **[`ordered_merge`](crate::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt::ordered_merge)**: Merges multiple streams preserving temporal order
 //!
 //! ### Filtering Operators
 //!
-//! - **[`emit_when`](EmitWhenExt::emit_when)**: Gates source emissions based on filter stream conditions
-//! - **[`take_latest_when`](TakeLatestWhenExt::take_latest_when)**: Samples source when filter condition is met
-//! - **[`take_while_with`](TakeWhileExt::take_while_with)**: Emits while condition holds, terminates when false
-//! - **[`filter_ordered`](FilterOrderedExt::filter_ordered)**: Filters items based on predicate
-//! - **[`distinct_until_changed`](DistinctUntilChangedExt::distinct_until_changed)**: Filters consecutive duplicates
+//! - **[`emit_when`](crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when)**: Gates source emissions based on filter stream conditions
+//! - **[`take_latest_when`](crate::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt::take_latest_when)**: Samples source when filter condition is met
+//! - **[`take_while_with`](crate::stream::take_while_with::take_while_ext::TakeWhileExt::take_while_with)**: Emits while condition holds, terminates when false
+//! - **[`filter_ordered`](crate::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt::filter_ordered)**: Filters items based on predicate
+//! - **[`distinct_until_changed`](crate::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt::distinct_until_changed)**: Filters consecutive duplicates
 //!
 //! ### Transformation Operators
 //!
-//! - **[`scan_ordered`](ScanOrderedExt::scan_ordered)**: Accumulates state across stream items, emitting intermediate results
-//! - **[`combine_with_previous`](CombineWithPreviousExt::combine_with_previous)**: Pairs each value with previous value
-//! - **[`map_ordered`](MapOrderedExt::map_ordered)**: Transforms each item
-//! - **[`start_with`](StartWithExt::start_with)**: Prepends initial values
+//! - **[`scan_ordered`](crate::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt::scan_ordered)**: Accumulates state across stream items, emitting intermediate results
+//! - **[`combine_with_previous`](crate::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt::combine_with_previous)**: Pairs each value with previous value
+//! - **[`map_ordered`](crate::stream::map_ordered::map_ordered_ext::MapOrderedExt::map_ordered)**: Transforms each item
+//! - **[`start_with`](crate::stream::start_with::start_with_ext::StartWithExt::start_with)**: Prepends initial values
 //!
 //! # Temporal Ordering Explained
 //!
@@ -51,14 +52,14 @@
 //! When multiple streams are combined:
 //!
 //! 1. Each stream item must implement [`Timestamped`](fluxion_core::timestamped::Timestamped), providing a comparable timestamp
-//! 2. Operators use [`ordered_merge`](OrderedStreamExt::ordered_merge) internally to sequence items
+//! 2. Operators use [`ordered_merge`](crate::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt::ordered_merge) internally to sequence items
 //! 3. Items are buffered and emitted in order of their timestamp
 //! 4. Late-arriving items with earlier timestamps are placed correctly in the sequence
 //!
 //! ## Example: Out-of-Order Delivery
 //!
 //! ```
-//! use fluxion_rx::stream::OrderedStreamExt;
+//! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, test_channel}
@@ -140,9 +141,9 @@
 //! **When used:** Lightweight operators with simple transformations
 //!
 //! **Examples:**
-//! - [`ordered_merge`](OrderedStreamExt::ordered_merge)
-//! - [`map_ordered`](MapOrderedExt::map_ordered)
-//! - [`filter_ordered`](FilterOrderedExt::filter_ordered)
+//! - [`ordered_merge`](crate::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt::ordered_merge)
+//! - [`map_ordered`](crate::stream::map_ordered::map_ordered_ext::MapOrderedExt::map_ordered)
+//! - [`filter_ordered`](crate::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt::filter_ordered)
 //!
 //! **Benefits:**
 //! - Zero-cost abstraction (no boxing)
@@ -158,11 +159,11 @@
 //! **When used:** Operators with dynamic dispatch requirements or complex internal state
 //!
 //! **Examples:**
-//! - [`emit_when`](EmitWhenExt::emit_when)
-//! - [`take_latest_when`](TakeLatestWhenExt::take_latest_when)
-//! - [`take_while_with`](TakeWhileExt::take_while_with)
-//! - [`combine_latest`](CombineLatestExt::combine_latest)
-//! - [`combine_with_previous`](CombineWithPreviousExt::combine_with_previous)
+//! - [`emit_when`](crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when)
+//! - [`take_latest_when`](crate::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt::take_latest_when)
+//! - [`take_while_with`](crate::stream::take_while_with::take_while_ext::TakeWhileExt::take_while_with)
+//! - [`combine_latest`](crate::stream::combine_latest::combine_latest_ext::CombineLatestExt::combine_latest)
+//! - [`combine_with_previous`](crate::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt::combine_with_previous)
 //!
 //! **Benefits:**
 //! - Type erasure simplifies signatures
@@ -193,16 +194,15 @@
 //!
 //! ## Pattern: Enriching Events with Context
 //!
-//! Uses [`with_latest_from`](WithLatestFromExt::with_latest_from) to combine a primary stream
+//! Uses [`with_latest_from`](crate::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt::with_latest_from) to combine a primary stream
 //! with context from a secondary stream.
 //!
 //! ```rust
-//! use fluxion_rx::stream::WithLatestFromExt;
+//! use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // User clicks enriched with latest configuration
@@ -225,11 +225,11 @@
 //!
 //! ## Pattern: Merging Multiple Event Sources
 //!
-//! Uses [`ordered_merge`](OrderedStreamExt::ordered_merge) to combine logs from multiple
+//! Uses [`ordered_merge`](crate::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt::ordered_merge) to combine logs from multiple
 //! services in temporal order.
 //!
 //! ```rust
-//! use fluxion_rx::stream::OrderedStreamExt;
+//! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
@@ -253,16 +253,15 @@
 //!
 //! ## Pattern: Change Detection
 //!
-//! Uses [`combine_with_previous`](CombineWithPreviousExt::combine_with_previous) to detect
+//! Uses [`combine_with_previous`](crate::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt::combine_with_previous) to detect
 //! when values change by comparing with the previous value.
 //!
 //! ```rust
-//! use fluxion_rx::stream::CombineWithPreviousExt;
+//! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! let (tx, stream) = test_channel::<Sequenced<i32>>();
@@ -290,16 +289,15 @@
 //!
 //! ## Pattern: Conditional Processing
 //!
-//! Uses [`emit_when`](EmitWhenExt::emit_when) to gate emissions based on a filter stream,
+//! Uses [`emit_when`](crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when) to gate emissions based on a filter stream,
 //! only emitting when the condition is satisfied.
 //!
 //! ```rust
-//! use fluxion_rx::stream::EmitWhenExt;
+//! use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // Send notifications only when enabled
@@ -382,12 +380,12 @@
 //! ## Basic Chaining Pattern
 //!
 //! ```rust
-//! use fluxion_rx::stream::{CombineWithPreviousExt, TakeLatestWhenExt};
+//! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+//! use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (source_tx, source_stream) = test_channel::<Sequenced<i32>>();
@@ -409,16 +407,16 @@
 //!
 //! ## Chaining with Transformation
 //!
-//! Use [`map_ordered`](MapOrderedExt::map_ordered) and [`filter_ordered`](FilterOrderedExt::filter_ordered)
+//! Use [`map_ordered`](crate::stream::map_ordered::map_ordered_ext::MapOrderedExt::map_ordered) and [`filter_ordered`](crate::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt::filter_ordered)
 //! to transform streams while preserving temporal ordering:
 //!
 //! ```rust
-//! use fluxion_rx::stream::{MapOrderedExt, FilterOrderedExt};
+//! use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+//! use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx, stream) = test_channel::<Sequenced<i32>>();
@@ -441,12 +439,12 @@
 //! Combine multiple streams and then process the result:
 //!
 //! ```rust
-//! use fluxion_rx::stream::{CombineLatestExt, CombineWithPreviousExt};
+//! use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+//! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -482,12 +480,12 @@
 //! Merge multiple streams in temporal order, then track consecutive values:
 //!
 //! ```rust
-//! use fluxion_rx::stream::{OrderedStreamExt, CombineWithPreviousExt};
+//! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+//! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -515,12 +513,12 @@
 //! Combine latest values from multiple streams, then track state changes:
 //!
 //! ```rust
-//! use fluxion_rx::stream::{CombineLatestExt, CombineWithPreviousExt};
+//! use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+//! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -550,12 +548,12 @@
 //! Combine streams and continue only while a condition holds:
 //!
 //! ```rust
-//! use fluxion_rx::stream::{CombineLatestExt, TakeWhileExt};
+//! use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+//! use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -581,12 +579,12 @@
 //! Merge streams in order and terminate based on external condition:
 //!
 //! ```rust
-//! use fluxion_rx::stream::{OrderedStreamExt, TakeWhileExt};
+//! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
+//! use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -615,12 +613,12 @@
 //! Sample latest value on trigger, then pair with previous sampled value:
 //!
 //! ```rust
-//! use fluxion_rx::stream::{TakeLatestWhenExt, CombineWithPreviousExt};
+//! use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+//! use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (source_tx, source_stream) = test_channel::<Sequenced<i32>>();
@@ -648,8 +646,8 @@
 //! These patterns demonstrate how Fluxion operators compose to create sophisticated
 //! data flows. See the composition tests in the source repository for more examples.
 //!
-//! [`map_ordered`]: crate::stream::MapOrderedExt::map_ordered
-//! [`filter_ordered`]: crate::stream::FilterOrderedExt::filter_ordered
+//! [`map_ordered`]: crate::stream::map_ordered::map_ordered_ext::MapOrderedExt::map_ordered
+//! [`filter_ordered`]: crate::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt::filter_ordered
 //!
 //! # Getting Started
 //!
@@ -664,13 +662,13 @@
 //!
 //! See individual operator documentation for detailed examples.
 //!
-//! [`combine_latest`]: CombineLatestExt::combine_latest
-//! [`with_latest_from`]: WithLatestFromExt::with_latest_from
-//! [`ordered_merge`]: OrderedStreamExt::ordered_merge
-//! [`emit_when`]: EmitWhenExt::emit_when
-//! [`take_latest_when`]: TakeLatestWhenExt::take_latest_when
-//! [`take_while_with`]: TakeWhileExt::take_while_with
-//! [`combine_with_previous`]: CombineWithPreviousExt::combine_with_previous
+//! [`combine_latest`]: crate::stream::combine_latest::combine_latest_ext::CombineLatestExt::combine_latest
+//! [`with_latest_from`]: crate::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt::with_latest_from
+//! [`ordered_merge`]: crate::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt::ordered_merge
+//! [`emit_when`]: crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when
+//! [`take_latest_when`]: crate::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt::take_latest_when
+//! [`take_while_with`]: crate::stream::take_while_with::take_while_ext::TakeWhileExt::take_while_with
+//! [`combine_with_previous`]: crate::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt::combine_with_previous
 
 pub mod combine_latest;
 pub mod combine_with_previous;
@@ -690,7 +688,6 @@ pub mod ordered_merge;
     target_arch = "wasm32"
 ))]
 pub mod partition;
-pub mod prelude;
 pub mod sample_ratio;
 pub mod scan_ordered;
 #[cfg(any(
@@ -709,40 +706,3 @@ pub mod tap;
 pub mod types;
 pub mod window_by_count;
 pub mod with_latest_from;
-
-pub use combine_latest::CombineLatestExt;
-pub use combine_with_previous::CombineWithPreviousExt;
-pub use distinct_until_changed::DistinctUntilChangedExt;
-pub use distinct_until_changed_by::DistinctUntilChangedByExt;
-pub use emit_when::EmitWhenExt;
-pub use filter_ordered::FilterOrderedExt;
-pub use into_fluxion_stream::IntoFluxionStream;
-pub use map_ordered::MapOrderedExt;
-pub use merge_with::MergedStream;
-pub use on_error::OnErrorExt;
-pub use ordered_merge::OrderedStreamExt;
-#[cfg(any(
-    feature = "runtime-tokio",
-    feature = "runtime-smol",
-    feature = "runtime-async-std",
-    target_arch = "wasm32"
-))]
-pub use partition::{PartitionExt, PartitionedStream};
-pub use sample_ratio::SampleRatioExt;
-pub use scan_ordered::ScanOrderedExt;
-#[cfg(any(
-    feature = "runtime-tokio",
-    feature = "runtime-smol",
-    feature = "runtime-async-std",
-    target_arch = "wasm32"
-))]
-pub use share::{FluxionShared, ShareExt};
-pub use skip_items::SkipItemsExt;
-pub use start_with::StartWithExt;
-pub use take_items::TakeItemsExt;
-pub use take_latest_when::TakeLatestWhenExt;
-pub use take_while_with::TakeWhileExt;
-pub use tap::TapExt;
-pub use types::{CombinedState, WithPrevious};
-pub use window_by_count::WindowByCountExt;
-pub use with_latest_from::WithLatestFromExt;

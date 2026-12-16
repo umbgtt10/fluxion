@@ -18,12 +18,11 @@
 //! # Example
 //!
 //! ```rust
-//! use fluxion_rx::stream::OrderedStreamExt;
+//! use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // Create channels
@@ -46,5 +45,3 @@
 //! ```
 
 pub mod ordered_stream_ext;
-
-pub use ordered_stream_ext::OrderedStreamExt;

@@ -4,7 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::events::UnifiedEvent;
-use fluxion_rx::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 use std::cmp::Ordering;
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 

@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use fluxion_rx::stream::emit_when::EmitWhenExt;
-use fluxion_rx::stream::CombinedState;
+use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
+use fluxion_rx::stream::types::CombinedState;
 use fluxion_test_utils::{
     helpers::{
         assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_stream, unwrap_value,

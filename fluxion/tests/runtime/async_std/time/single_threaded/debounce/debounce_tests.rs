@@ -7,7 +7,8 @@ use crate::runtime::async_std::time::helpers::{person_alice, test_channel, unwra
 use async_io::Timer as AsyncIoTimer;
 use fluxion_rx::runtime::impls::async_std::AsyncStdTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{AsyncStdTimestamped, DebounceExt};
+use fluxion_rx::time::async_std_timestamped::AsyncStdTimestamped;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use std::time::Duration;
 
 #[async_std::test]

@@ -61,7 +61,7 @@ The `on_error` operator provides composable, selective error handling:
 #### Basic Error Consumption
 
 ```rust
-use fluxion_rx::stream::OnErrorExt;
+use fluxion_rx::stream::on_error::on_error_ext::OnErrorExt;
 use fluxion_core::fluxion_error::FluxionError;
 
 let stream = source_stream
@@ -110,7 +110,8 @@ See [on_error operator specification](FLUXION_OPERATOR_SUMMARY.md#on_error) for 
 Match on each stream item to handle values and errors separately:
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, CombineLatestExt};
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_core::stream_item::StreamItem;
 use futures::StreamExt;
 
@@ -139,7 +140,8 @@ while let Some(item) = combined.next().await {
 Stream operators use internal locks for shared state. If a lock becomes poisoned (thread panicked while holding it), a `LockError` is emitted. Use pattern matching or `on_error` to handle these:
 
 ```rust
-use fluxion_rx::stream::{IntoFluxionStream, CombineLatestExt};
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_core::stream_item::StreamItem;
 use futures::StreamExt;
 
@@ -166,7 +168,7 @@ while let Some(item) = combined.next().await {
 When channels close unexpectedly or send operations fail, stream processing continues gracefully:
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 
 let (tx, rx) = futures::channel::mpsc::unbounded();
 let stream = rx.into_fluxion_stream();
@@ -180,7 +182,7 @@ let stream = rx.into_fluxion_stream();
 Errors from user-provided closures are wrapped and propagated:
 
 ```rust
-use fluxion_rx::exec::SubscribeExt;
+use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 
 let result = stream
     .subscribe(

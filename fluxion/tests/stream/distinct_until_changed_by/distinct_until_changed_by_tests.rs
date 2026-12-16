@@ -5,7 +5,7 @@
 
 use anyhow::Result;
 use fluxion_core::has_timestamp::HasTimestamp;
-use fluxion_rx::stream::DistinctUntilChangedByExt;
+use fluxion_rx::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt;
 use fluxion_test_utils::{
     animal::Animal,
     helpers::{assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_stream},

@@ -7,8 +7,19 @@ use anyhow::Result;
 use fluxion_core::fluxion_subject::FluxionSubject;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::stream::CombinedState;
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+use fluxion_rx::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
+use fluxion_rx::stream::partition::partition_ext::PartitionExt;
+use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
+use fluxion_rx::stream::share::share_ext::ShareExt;
+use fluxion_rx::stream::skip_items::skip_items_ext::SkipItemsExt;
+use fluxion_rx::stream::take_items::take_items_ext::TakeItemsExt;
+use fluxion_rx::stream::types::CombinedState;
+use fluxion_rx::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt;
 use fluxion_test_utils::{
     helpers::{
         assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_stream, unwrap_value,

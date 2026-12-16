@@ -294,6 +294,27 @@ and no re-export at either crate's root.
 - The baselines, compared entry by entry: stern4rust 290 to 281, the 11 module-registry entries and nothing else;
   grout4rust and shuck4rust unchanged, three entries re-keyed by the move.
 
+## S7c3, as built
+
+- `fluxion-rx`'s registries declare modules and nothing else: the root re-exports, both preludes, and every module's
+  re-exports are gone, 85 items. `logging`, `runtime::impls::common` and `time::instant_timestamped` are public
+  modules, no longer private ones. `DefaultRuntime` and the five `*Timestamped` aliases have a file each under
+  `time/`, under the `cfg`s they had, the runtimes imported rather than named in full.
+- Every user names the defining file, rewritten from a table of where each item is defined and which trait each
+  operator method belongs to: a `use` through a re-export points at the definition, and a prelude glob became the
+  traits its block calls. The compiler settled the rest -- a trait the table missed behind a nested turbofish, an
+  import a prose mention had pulled in -- and imports the old and new paths had made duplicates were merged. Doc
+  tests were compiled once with unused imports denied, and the imports the expansion had over-supplied removed.
+- The 52 intra-doc links that resolved through a re-export name the definition. The operator summary described
+  `*_with_timer` methods and a `time::prelude` that no longer exist; it describes the API as it is.
+- Two doctests went with the preludes, with the owner's permission: `lib.rs`'s, which only imported the prelude,
+  and `stream/prelude.rs`'s, marked `ignore`. fluxion-rx's doctests: 50 run and 1 ignored, now 49 run.
+- Checks: every configuration of S7c1 builds and lints, the docs build with warnings denied under five feature sets,
+  the examples build, the README is in step, and the guides' 50 `use` statements compile but for the 4 items built
+  only under their own runtime.
+- The baselines, compared entry by entry: stern4rust 281 to 189, the 87 module-registry entries and the 5 imported
+  paths S7a left in `time/mod.rs`; grout4rust and shuck4rust unchanged.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

@@ -6,7 +6,8 @@
 use anyhow::Result;
 use async_channel::unbounded;
 use fluxion_core::has_timestamp::HasTimestamp;
-use fluxion_rx::stream::prelude::*;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]

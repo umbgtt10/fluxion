@@ -5,7 +5,7 @@
 
 //! Partition operator that splits a stream into two based on a predicate.
 //!
-//! The [`partition`](PartitionExt::partition) operator routes each item to one of two
+//! The [`partition`](crate::stream::partition::partition_ext::PartitionExt::partition) operator routes each item to one of two
 //! output streams based on a predicate function. Items satisfying the predicate go to
 //! the "true" stream, while others go to the "false" stream.
 //!
@@ -44,7 +44,8 @@
 //! ## Example
 //!
 //! ```rust
-//! use fluxion_rx::stream::{IntoFluxionStream, PartitionExt};
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_rx::stream::partition::partition_ext::PartitionExt;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!
@@ -80,6 +81,3 @@
 
 pub mod partition_ext;
 pub mod partitioned_stream;
-
-pub use partition_ext::PartitionExt;
-pub use partitioned_stream::PartitionedStream;

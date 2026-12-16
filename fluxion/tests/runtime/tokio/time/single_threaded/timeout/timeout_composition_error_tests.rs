@@ -6,8 +6,9 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::time::{TimeoutExt, TokioTimestamped};
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::helpers::recv_timeout;
 use fluxion_test_utils::helpers::{assert_no_recv, test_channel_with_errors};
 use fluxion_test_utils::test_data::TestData;

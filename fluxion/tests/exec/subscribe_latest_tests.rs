@@ -6,7 +6,7 @@
 use anyhow::Result;
 use async_io::Timer;
 use fluxion_core::cancellation_token::CancellationToken;
-use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
+use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{
     animal_ant, animal_cat, animal_dog, animal_spider, person_alice, person_bob, person_charlie,

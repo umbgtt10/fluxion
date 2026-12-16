@@ -7,8 +7,12 @@ use anyhow::Result;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::time::{TimeoutExt, TokioTimestamped};
+use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::scan_ordered::scan_ordered_ext::ScanOrderedExt;
+use fluxion_rx::stream::types::WithPrevious;
+use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::{
     helpers::{assert_no_recv, recv_timeout, test_channel},
     test_data::{person_alice, person_bob, TestData},

@@ -7,7 +7,7 @@ use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::runtime::impls::tokio::{TokioRuntime, TokioTimer};
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::InstantTimestamped;
+use fluxion_rx::time::instant_timestamped::InstantTimestamped;
 use std::cmp::Ordering;
 use std::f64::consts::PI;
 use std::thread::sleep;

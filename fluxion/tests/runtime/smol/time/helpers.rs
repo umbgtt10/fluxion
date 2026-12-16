@@ -7,7 +7,7 @@ use async_channel::unbounded;
 use async_channel::Sender;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::time::SmolTimestamped;
+use fluxion_rx::time::smol_timestamped::SmolTimestamped;
 use futures::stream::unfold;
 use futures::stream::Stream;
 use std::pin::Pin;

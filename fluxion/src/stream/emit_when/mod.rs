@@ -19,12 +19,11 @@
 //! # Examples
 //!
 //! ```rust
-//! use fluxion_rx::stream::EmitWhenExt;
+//! use fluxion_rx::stream::emit_when::emit_when_ext::EmitWhenExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // Create channels
@@ -57,5 +56,3 @@
 //! - Complex gating logic involving multiple stream values
 
 pub mod emit_when_ext;
-
-pub use emit_when_ext::EmitWhenExt;

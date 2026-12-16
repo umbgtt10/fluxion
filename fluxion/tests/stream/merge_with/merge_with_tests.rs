@@ -7,7 +7,7 @@ use anyhow::Result;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::stream::MergedStream;
+use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::{
     animal::Animal,

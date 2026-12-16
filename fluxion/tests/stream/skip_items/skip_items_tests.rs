@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use fluxion_rx::stream::SkipItemsExt;
+use fluxion_rx::stream::skip_items::skip_items_ext::SkipItemsExt;
 use fluxion_test_utils::{
     helpers::{assert_stream_ended, test_channel, unwrap_stream},
     sequenced::Sequenced,

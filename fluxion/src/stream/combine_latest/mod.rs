@@ -5,5 +5,3 @@
 
 pub mod combine_latest_ext;
 pub mod intermediate_state;
-
-pub use combine_latest_ext::CombineLatestExt;

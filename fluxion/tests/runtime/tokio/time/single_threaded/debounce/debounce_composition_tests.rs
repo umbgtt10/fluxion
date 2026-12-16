@@ -7,8 +7,12 @@ use anyhow::Result;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::stream::prelude::*;
-use fluxion_rx::time::{DebounceExt, DelayExt, TokioTimestamped};
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::delay::delay_ext::DelayExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, test_channel, unwrap_stream},
     test_data::{person_alice, person_bob, person_charlie, TestData},

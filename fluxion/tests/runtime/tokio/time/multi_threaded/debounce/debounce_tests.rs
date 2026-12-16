@@ -6,7 +6,8 @@
 use anyhow::Result;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{DebounceExt, TokioTimestamped};
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream},
     test_data::{person_alice, TestData},

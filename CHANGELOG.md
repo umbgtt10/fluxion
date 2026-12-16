@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `fluxion_core::stream_item::StreamItem`, `fluxion_core::timestamped::Timestamped`,
   `fluxion_core::has_timestamp::HasTimestamp`, `fluxion_core::fluxion_error::{FluxionError, Result, ResultExt}`,
   `fluxion_core::fluxion_subject::FluxionSubject`, `fluxion_core::cancellation_token::CancellationToken`, and so on.
+- **`fluxion-rx` re-exports nothing either.** Every item is imported from the file that defines it:
+  `fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt`,
+  `fluxion_rx::time::debounce::debounce_ext::DebounceExt`, `fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt`.
+  The time aliases have a file each -- `fluxion_rx::time::default_runtime::DefaultRuntime`,
+  `fluxion_rx::time::tokio_timestamped::TokioTimestamped` and so on -- and `HasTimestamp`, `Timestamped` and
+  `IntoStream` come from `fluxion-core`.
 - **One trait per operator.** Each operator's extension trait, `Fluxion` and `FluxionSubject` were each defined twice,
   `Send + Sync` and not, and the features picked one. Each is one definition now, its bounds written with
   `fluxion_core::maybe_send::MaybeSend` and `fluxion_core::maybe_sync::MaybeSync`: `Send` and `Sync` under
@@ -32,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed
+- The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.
 - `ordered_merge_with_index`: `IndexedOrderedMerge::new(streams)` yields the same `(item, index)` pairs.
 - The benchmark results no longer live in the repository; `just bench` runs the benchmarks on demand.
 

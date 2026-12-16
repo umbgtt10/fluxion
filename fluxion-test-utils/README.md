@@ -41,7 +41,7 @@ Perfect for unit tests, integration tests, and CI environments.
 
 ```rust
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_rx::stream::IntoFluxionStream;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 
 #[tokio::test]
 async fn example() {

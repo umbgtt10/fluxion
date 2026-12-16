@@ -61,7 +61,8 @@ Implement `Timestamped` only if you need construction methods and access to an i
 ### Usage
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use futures::channel::mpsc;
 
 #[tokio::main]
@@ -113,7 +114,8 @@ let event2 = Sequenced::with_timestamp(Event { data: "second".into() }, 200);
 ### Usage
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::channel::mpsc;
 use futures::StreamExt;
@@ -216,7 +218,9 @@ impl Timestamped for TimestampedEvent {
 ### Usage
 
 ```rust
-use fluxion_rx::prelude::*;
+use fluxion_core::timestamped::Timestamped;
+use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
 
 async fn handle_webhook(external_event: ThirdPartyEvent, tx: mpsc::UnboundedSender<TimestampedEvent>) {
     // Add timestamp at the system boundary

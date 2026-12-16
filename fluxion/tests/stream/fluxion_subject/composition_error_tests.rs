@@ -8,10 +8,13 @@ use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::fluxion_subject::FluxionSubject;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::{
-    CombineLatestExt, CombineWithPreviousExt, FilterOrderedExt, MapOrderedExt, OnErrorExt,
-    OrderedStreamExt, TakeLatestWhenExt,
-};
+use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
+use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::stream::on_error::on_error_ext::OnErrorExt;
+use fluxion_rx::stream::ordered_merge::ordered_stream_ext::OrderedStreamExt;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap_stream};
 use fluxion_test_utils::person::Person;
 use fluxion_test_utils::sequenced::Sequenced;

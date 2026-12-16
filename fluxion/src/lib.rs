@@ -27,7 +27,7 @@
 //! ## Quick Start
 //!
 //! ```rust
-//! use fluxion_rx::prelude::*;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 //! use futures::StreamExt;
 //!
 //! #[tokio::main]
@@ -54,11 +54,11 @@
 //!
 //! ### Timestamped Trait
 //!
-//! All stream operators work with types implementing the [`Timestamped`] trait, which
+//! All stream operators work with types implementing the [`Timestamped`](fluxion_core::timestamped::Timestamped) trait, which
 //! provides temporal ordering:
 //!
 //! ```rust
-//! use fluxion_rx::Timestamped;
+//! use fluxion_core::timestamped::Timestamped;
 //!
 //! // Items must provide a timestamp
 //! fn process_timestamped<T: Timestamped>(item: T) {
@@ -95,38 +95,10 @@
 extern crate alloc;
 
 #[macro_use]
-mod logging;
+pub mod logging;
 
 pub mod exec;
 pub mod ordered_merge;
 pub mod runtime;
 pub mod stream;
 pub mod time;
-
-pub use crate::stream::{CombinedState, WithPrevious};
-pub use fluxion_core::has_timestamp::HasTimestamp;
-pub use fluxion_core::into_stream::IntoStream;
-pub use fluxion_core::timestamped::Timestamped;
-
-/// Prelude module for convenient imports.
-///
-/// Import this module to bring the most commonly used Fluxion types into scope:
-///
-/// ```rust
-/// use fluxion_rx::prelude::*;
-///
-/// // Now you have access to:
-/// // - Extension traits via the stream module's prelude
-/// // - Timestamped trait
-/// // - IntoStream trait
-/// // - CombinedState, WithPrevious
-/// ```
-///
-/// This is the recommended way to use Fluxion in most applications.
-pub mod prelude {
-    pub use crate::stream::prelude::*;
-    pub use crate::stream::{CombinedState, WithPrevious};
-    pub use fluxion_core::has_timestamp::HasTimestamp;
-    pub use fluxion_core::into_stream::IntoStream;
-    pub use fluxion_core::timestamped::Timestamped;
-}

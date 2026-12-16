@@ -6,7 +6,7 @@
 use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::has_timestamp::HasTimestamp;
-use fluxion_rx::stream::TapExt;
+use fluxion_rx::stream::tap::tap_ext::TapExt;
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, test_channel, unwrap_stream, unwrap_value,
 };

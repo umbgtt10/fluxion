@@ -5,7 +5,7 @@
 
 //! Probabilistic downsampling operator for streams.
 //!
-//! This module provides the [`sample_ratio`](SampleRatioExt::sample_ratio) operator that randomly
+//! This module provides the [`sample_ratio`](crate::stream::sample_ratio::sample_ratio_ext::SampleRatioExt::sample_ratio) operator that randomly
 //! samples a fraction of stream items based on a probability ratio.
 //!
 //! # Overview
@@ -18,7 +18,7 @@
 //! The operator requires an explicit seed parameter, enabling deterministic testing:
 //!
 //! ```
-//! use fluxion_rx::stream::prelude::*;
+//! use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
 //! use fluxion_test_utils::{
 //!     sequenced::Sequenced,
 //!     helpers::test_channel
@@ -60,9 +60,9 @@
 //! In production, use the global fastrand function for random sampling:
 //!
 //! ```no_run
-//! use fluxion_rx::stream::prelude::*;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+//! use fluxion_rx::stream::sample_ratio::sample_ratio_ext::SampleRatioExt;
 //! use fluxion_test_utils::sequenced::Sequenced;
-//! use futures::StreamExt;
 //!
 //! # #[tokio::main]
 //! # async fn main() {
@@ -84,5 +84,3 @@
 //! This ensures error observability is not affected by downsampling.
 
 pub mod sample_ratio_ext;
-
-pub use sample_ratio_ext::SampleRatioExt;

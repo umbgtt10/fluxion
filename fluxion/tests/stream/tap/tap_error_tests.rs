@@ -6,7 +6,7 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::TapExt;
+use fluxion_rx::stream::tap::tap_ext::TapExt;
 use fluxion_test_utils::helpers::{test_channel_with_errors, unwrap_stream, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{person_alice, person_bob, person_charlie, TestData};

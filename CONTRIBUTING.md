@@ -253,7 +253,6 @@ When adding a new operator:
 5. Create tests in `fluxion/tests/stream/my_operator/my_operator_tests.rs`, registered in `fluxion/tests/stream/mod.rs`
 6. Add benchmarks if performance-critical
 7. Update README with examples
-8. Add its extension trait to `stream::prelude` (`fluxion/src/stream/mod.rs`)
 
 ## Questions?
 

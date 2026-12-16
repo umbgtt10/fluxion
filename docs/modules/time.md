@@ -19,7 +19,7 @@ The runtime is a feature of `fluxion-rx`. Its timer is in `fluxion_rx::runtime::
 | `runtime-wasm` | `impls::wasm::WasmTimer` | `WasmTimestamped<T>` |
 | `runtime-embassy` (`no_std` + `alloc`) | `impls::embassy::EmbassyTimer` | `EmbassyTimestamped<T>` |
 
-The operators run on `DefaultRuntime` (`fluxion_rx::time::DefaultRuntime`), the first of tokio, smol, async-std,
+The operators run on `DefaultRuntime` (`fluxion_rx::time::default_runtime::DefaultRuntime`), the first of tokio, smol, async-std,
 Embassy and WASM that the features switch on; their items carry its instant.
 
 > ⚠️ **Note:** async-std has been discontinued (RUSTSEC-2025-0052, Aug 2024).
@@ -86,7 +86,7 @@ Each operator is an extension trait of its own, takes a `Duration`, and sleeps o
 **Delays each emission by a specified duration**
 
 ```rust
-use fluxion_rx::time::DelayExt;
+use fluxion_rx::time::delay::delay_ext::DelayExt;
 use std::time::Duration;
 
 let delayed = stream.delay(Duration::from_millis(100));
@@ -101,7 +101,7 @@ let delayed = stream.delay(Duration::from_millis(100));
 **Emits only after a period of inactivity (trailing)**
 
 ```rust
-use fluxion_rx::time::DebounceExt;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use std::time::Duration;
 
 let debounced = stream.debounce(Duration::from_millis(500));
@@ -117,7 +117,7 @@ let debounced = stream.debounce(Duration::from_millis(500));
 **Rate-limits emissions (leading)**
 
 ```rust
-use fluxion_rx::time::ThrottleExt;
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 use std::time::Duration;
 
 let throttled = stream.throttle(Duration::from_millis(100));
@@ -133,7 +133,7 @@ let throttled = stream.throttle(Duration::from_millis(100));
 **Samples stream at periodic intervals**
 
 ```rust
-use fluxion_rx::time::SampleExt;
+use fluxion_rx::time::sample::sample_ext::SampleExt;
 use std::time::Duration;
 
 let sampled = stream.sample(Duration::from_millis(100));
@@ -148,7 +148,7 @@ let sampled = stream.sample(Duration::from_millis(100));
 **Errors if no emission within duration**
 
 ```rust
-use fluxion_rx::time::TimeoutExt;
+use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
 use std::time::Duration;
 
 let with_timeout = stream.timeout(Duration::from_secs(30));
@@ -166,7 +166,9 @@ let with_timeout = stream.timeout(Duration::from_secs(30));
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{DebounceExt, ThrottleExt, TokioTimestamped};
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
+use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use futures::channel::mpsc;
 use futures::StreamExt;
 use std::time::Duration;
@@ -206,8 +208,11 @@ The only requirement is that your stream items implement `HasTimestamp` with a c
 ### Example: Mixing Operators
 
 ```rust
-use fluxion_rx::stream::{DistinctUntilChangedExt, FilterOrderedExt, MapOrderedExt};
-use fluxion_rx::time::{DebounceExt, DelayExt};
+use fluxion_rx::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt;
+use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;
+use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::delay::delay_ext::DelayExt;
 use std::time::Duration;
 
 let stream = source_stream
@@ -255,7 +260,8 @@ The code is the same on every runtime: the item type and the timer name the runt
 ```rust
 use fluxion_rx::runtime::impls::smol::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
-use fluxion_rx::time::{DebounceExt, SmolTimestamped};
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
+use fluxion_rx::time::smol_timestamped::SmolTimestamped;
 use std::time::Duration;
 
 let timer = SmolTimer;

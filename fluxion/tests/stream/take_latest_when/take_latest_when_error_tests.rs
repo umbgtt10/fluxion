@@ -6,7 +6,7 @@
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::stream::TakeLatestWhenExt;
+use fluxion_rx::stream::take_latest_when::take_latest_when_ext::TakeLatestWhenExt;
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, test_channel_with_errors, unwrap_stream},
     sequenced::Sequenced,

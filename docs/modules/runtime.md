@@ -140,7 +140,7 @@ takes only a duration: the timer is the one of `DefaultRuntime`, the runtime the
 [time.md](time.md).
 
 ```rust
-use fluxion_rx::time::DebounceExt;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use std::time::Duration;
 
 let debounced = stream.debounce(Duration::from_millis(500));
@@ -243,7 +243,7 @@ use tokio::time::{sleep, Duration};
 
 **After (Runtime-agnostic):**
 ```rust
-use fluxion_rx::time::DebounceExt;
+use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use std::time::Duration;
 
 // Timer selected by the runtime feature

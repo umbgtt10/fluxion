@@ -5,13 +5,13 @@
 
 //! Extension trait to convert futures channels into fluxion streams.
 //!
-//! This module provides [`IntoFluxionStream`] which wraps a futures `UnboundedReceiver`
+//! This module provides [`IntoFluxionStream`](crate::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream) which wraps a futures `UnboundedReceiver`
 //! (from `async-channel`) into a stream that emits [`StreamItem::Value`](fluxion_core::stream_item::StreamItem::Value) for each received item.
 //!
 //! # Basic Usage
 //!
 //! ```rust
-//! use fluxion_rx::stream::IntoFluxionStream;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 //! use async_channel::unbounded;
 //!
 //! # #[tokio::main]
@@ -26,7 +26,7 @@
 //! You can also map values directly during conversion:
 //!
 //! ```rust
-//! use fluxion_rx::stream::IntoFluxionStream;
+//! use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use async_channel::unbounded;
 //!
@@ -49,14 +49,3 @@
     feature = "alloc"
 ))]
 pub mod into_fluxion_stream;
-
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std",
-    feature = "runtime-wasm",
-    feature = "runtime-embassy",
-    target_arch = "wasm32",
-    feature = "alloc"
-))]
-pub use into_fluxion_stream::IntoFluxionStream;
