@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{HasTimestamp, Timestamped};
 use fluxion_rx::stream::OrderedStreamExt;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream};
@@ -14,7 +15,7 @@ use fluxion_test_utils::test_data::{
 use tokio::spawn;
 
 #[tokio::test]
-async fn test_ordered_merge_does_not_wait_for_all_streams() -> anyhow::Result<()> {
+async fn test_ordered_merge_does_not_wait_for_all_streams() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     let (_tx2, s2) = test_channel::<Sequenced<TestData>>();
@@ -33,7 +34,7 @@ async fn test_ordered_merge_does_not_wait_for_all_streams() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_ordered_merge_duplicate_timestamps() -> anyhow::Result<()> {
+async fn test_ordered_merge_duplicate_timestamps() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel::<Sequenced<TestData>>();
@@ -64,7 +65,7 @@ async fn test_ordered_merge_duplicate_timestamps() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_empty_streams() -> anyhow::Result<()> {
+async fn test_ordered_merge_empty_streams() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     drop(tx1);
@@ -81,7 +82,7 @@ async fn test_ordered_merge_empty_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_ends_when_all_closed() -> anyhow::Result<()> {
+async fn test_ordered_merge_ends_when_all_closed() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel::<Sequenced<TestData>>();
@@ -105,7 +106,7 @@ async fn test_ordered_merge_ends_when_all_closed() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_large_volume() -> anyhow::Result<()> {
+async fn test_ordered_merge_large_volume() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<i32>>();
     let (tx2, s2) = test_channel::<Sequenced<i32>>();
@@ -128,7 +129,7 @@ async fn test_ordered_merge_large_volume() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_mixed_types_in_enum() -> anyhow::Result<()> {
+async fn test_ordered_merge_mixed_types_in_enum() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -162,7 +163,7 @@ async fn test_ordered_merge_mixed_types_in_enum() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_multiple_streams() -> anyhow::Result<()> {
+async fn test_ordered_merge_multiple_streams() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -197,7 +198,7 @@ async fn test_ordered_merge_multiple_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_one_stream_closes_early() -> anyhow::Result<()> {
+async fn test_ordered_merge_one_stream_closes_early() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel::<Sequenced<TestData>>();
@@ -229,7 +230,7 @@ async fn test_ordered_merge_one_stream_closes_early() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_parallel_sends() -> anyhow::Result<()> {
+async fn test_ordered_merge_parallel_sends() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel::<Sequenced<TestData>>();
@@ -264,7 +265,7 @@ async fn test_ordered_merge_parallel_sends() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_preserves_timestamp_metadata() -> anyhow::Result<()> {
+async fn test_ordered_merge_preserves_timestamp_metadata() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel::<Sequenced<TestData>>();
@@ -288,7 +289,7 @@ async fn test_ordered_merge_preserves_timestamp_metadata() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_ordered_merge_timestamp_ordering() -> anyhow::Result<()> {
+async fn test_ordered_merge_timestamp_ordering() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel::<Sequenced<TestData>>();

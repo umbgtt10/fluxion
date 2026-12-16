@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::StreamItem;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::CombinedState;
@@ -16,7 +17,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_map_ordered_then_take_items() -> anyhow::Result<()> {
+async fn test_map_ordered_then_take_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -56,7 +57,7 @@ async fn test_map_ordered_then_take_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_skip_items_then_take_items() -> anyhow::Result<()> {
+async fn test_skip_items_then_take_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<_>>();
 
@@ -84,7 +85,7 @@ async fn test_skip_items_then_take_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_start_with_skip_items_take_items() -> anyhow::Result<()> {
+async fn test_start_with_skip_items_take_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<_>>();
 
@@ -124,7 +125,7 @@ async fn test_start_with_skip_items_take_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_start_with_then_take_items() -> anyhow::Result<()> {
+async fn test_start_with_then_take_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<_>>();
 
@@ -158,7 +159,7 @@ async fn test_start_with_then_take_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_with_latest_from_then_take_items() -> anyhow::Result<()> {
+async fn test_with_latest_from_then_take_items() -> Result<()> {
     // Arrange
     let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
     let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();

@@ -12,6 +12,7 @@ use futures::{
     Stream,
 };
 use std::hint::black_box;
+use std::iter::repeat_n;
 use tokio::runtime::Runtime;
 
 fn make_stream_with_duplicates(
@@ -20,7 +21,7 @@ fn make_stream_with_duplicates(
 ) -> impl Stream<Item = StreamItem<Sequenced<i32>>> {
     let items: Vec<Sequenced<i32>> = (0..size)
         .flat_map(|i| {
-            std::iter::repeat_n(
+            repeat_n(
                 Sequenced::new(i as i32 / duplicate_factor as i32),
                 duplicate_factor,
             )

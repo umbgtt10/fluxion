@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, HasTimestamp, StreamItem};
 use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::{
@@ -14,7 +15,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_chained_window_by_count_propagates_error() -> anyhow::Result<()> {
+async fn test_chained_window_by_count_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -51,7 +52,7 @@ async fn test_chained_window_by_count_propagates_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_then_window_by_count_propagates_error() -> anyhow::Result<()> {
+async fn test_filter_ordered_then_window_by_count_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -84,7 +85,7 @@ async fn test_filter_ordered_then_window_by_count_propagates_error() -> anyhow::
 }
 
 #[tokio::test]
-async fn test_map_ordered_identity_then_window_by_count_propagates_error() -> anyhow::Result<()> {
+async fn test_map_ordered_identity_then_window_by_count_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -115,7 +116,7 @@ async fn test_map_ordered_identity_then_window_by_count_propagates_error() -> an
 }
 
 #[tokio::test]
-async fn test_map_ordered_then_window_by_count_propagates_error() -> anyhow::Result<()> {
+async fn test_map_ordered_then_window_by_count_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -147,7 +148,7 @@ async fn test_map_ordered_then_window_by_count_propagates_error() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn test_window_by_count_then_filter_ordered_propagates_error() -> anyhow::Result<()> {
+async fn test_window_by_count_then_filter_ordered_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -181,7 +182,7 @@ async fn test_window_by_count_then_filter_ordered_propagates_error() -> anyhow::
 }
 
 #[tokio::test]
-async fn test_window_by_count_then_map_ordered_propagates_error() -> anyhow::Result<()> {
+async fn test_window_by_count_then_map_ordered_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -226,7 +227,7 @@ async fn test_window_by_count_then_map_ordered_propagates_error() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn test_window_by_count_with_combine_with_previous_propagates_error() -> anyhow::Result<()> {
+async fn test_window_by_count_with_combine_with_previous_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -270,7 +271,7 @@ async fn test_window_by_count_with_combine_with_previous_propagates_error() -> a
 }
 
 #[tokio::test]
-async fn test_window_by_count_with_test_data_propagates_error() -> anyhow::Result<()> {
+async fn test_window_by_count_with_test_data_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(2);

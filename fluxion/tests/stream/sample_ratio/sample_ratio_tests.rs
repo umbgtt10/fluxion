@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::SampleRatioExt;
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_all, unwrap_stream,
@@ -15,7 +16,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_sample_ratio_boundary_values() -> anyhow::Result<()> {
+async fn test_sample_ratio_boundary_values() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel();
     let (tx2, stream2) = test_channel();
@@ -37,7 +38,7 @@ async fn test_sample_ratio_boundary_values() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_deterministic_with_same_seed() -> anyhow::Result<()> {
+async fn test_sample_ratio_deterministic_with_same_seed() -> Result<()> {
     // Arrange
     let items = vec![
         person_alice(),
@@ -85,7 +86,7 @@ async fn test_sample_ratio_deterministic_with_same_seed() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_sample_ratio_different_seeds_produce_different_results() -> anyhow::Result<()> {
+async fn test_sample_ratio_different_seeds_produce_different_results() -> Result<()> {
     // Arrange
     let items = vec![
         person_alice(),
@@ -132,7 +133,7 @@ async fn test_sample_ratio_different_seeds_produce_different_results() -> anyhow
 }
 
 #[tokio::test]
-async fn test_sample_ratio_one_emits_all() -> anyhow::Result<()> {
+async fn test_sample_ratio_one_emits_all() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.sample_ratio(1.0, 42);
@@ -188,7 +189,7 @@ async fn test_sample_ratio_panics_on_negative() {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_preserves_item_order() -> anyhow::Result<()> {
+async fn test_sample_ratio_preserves_item_order() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.sample_ratio(1.0, 42);
@@ -216,7 +217,7 @@ async fn test_sample_ratio_preserves_item_order() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_send_dropped_empty_stream() -> anyhow::Result<()> {
+async fn test_sample_ratio_send_dropped_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(0.5, 42);
@@ -231,7 +232,7 @@ async fn test_sample_ratio_send_dropped_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_zero_emits_nothing() -> anyhow::Result<()> {
+async fn test_sample_ratio_zero_emits_nothing() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(0.0, 42);

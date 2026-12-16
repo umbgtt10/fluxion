@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::{
@@ -12,7 +13,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_filter_then_partition_error_propagation() -> anyhow::Result<()> {
+async fn test_filter_then_partition_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let persons_only = stream.filter_ordered(|data| matches!(data, TestData::Person(_)));
@@ -49,7 +50,7 @@ async fn test_filter_then_partition_error_propagation() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_then_partition_error_propagation() -> anyhow::Result<()> {
+async fn test_map_then_partition_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let ages = stream.map_ordered(|s: Sequenced<TestData>| match s.into_inner() {
@@ -87,7 +88,7 @@ async fn test_map_then_partition_error_propagation() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_error_terminates_downstream_chains() -> anyhow::Result<()> {
+async fn test_partition_error_terminates_downstream_chains() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -137,7 +138,7 @@ async fn test_partition_error_terminates_downstream_chains() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_partition_then_filter_ordered_error_propagation() -> anyhow::Result<()> {
+async fn test_partition_then_filter_ordered_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -178,7 +179,7 @@ async fn test_partition_then_filter_ordered_error_propagation() -> anyhow::Resul
 }
 
 #[tokio::test]
-async fn test_partition_then_map_ordered_error_propagation() -> anyhow::Result<()> {
+async fn test_partition_then_map_ordered_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -219,7 +220,7 @@ async fn test_partition_then_map_ordered_error_propagation() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_partition_then_scan_ordered_error_propagation() -> anyhow::Result<()> {
+async fn test_partition_then_scan_ordered_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));

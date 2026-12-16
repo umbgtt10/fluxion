@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::HasTimestamp;
 use fluxion_rx::stream::prelude::*;
@@ -16,7 +17,7 @@ use fluxion_test_utils::{
 use std::sync::Arc;
 
 #[tokio::test]
-async fn test_filter_ordered_then_window_by_count() -> anyhow::Result<()> {
+async fn test_filter_ordered_then_window_by_count() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -50,7 +51,7 @@ async fn test_filter_ordered_then_window_by_count() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_then_window_by_count() -> anyhow::Result<()> {
+async fn test_map_ordered_then_window_by_count() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -83,7 +84,7 @@ async fn test_map_ordered_then_window_by_count() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_chain_different_sizes() -> anyhow::Result<()> {
+async fn test_window_by_count_chain_different_sizes() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -109,7 +110,7 @@ async fn test_window_by_count_chain_different_sizes() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_preserves_timestamp_ordering() -> anyhow::Result<()> {
+async fn test_window_by_count_preserves_timestamp_ordering() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(2);
@@ -138,7 +139,7 @@ async fn test_window_by_count_preserves_timestamp_ordering() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_window_by_count_then_filter_ordered() -> anyhow::Result<()> {
+async fn test_window_by_count_then_filter_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -178,7 +179,7 @@ async fn test_window_by_count_then_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_then_map_ordered() -> anyhow::Result<()> {
+async fn test_window_by_count_then_map_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -212,7 +213,7 @@ async fn test_window_by_count_then_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_with_combine_with_previous() -> anyhow::Result<()> {
+async fn test_window_by_count_with_combine_with_previous() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -245,7 +246,7 @@ async fn test_window_by_count_with_combine_with_previous() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_window_by_count_with_map_extracts_first() -> anyhow::Result<()> {
+async fn test_window_by_count_with_map_extracts_first() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -275,7 +276,7 @@ async fn test_window_by_count_with_map_extracts_first() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_with_tap() -> anyhow::Result<()> {
+async fn test_window_by_count_with_tap() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let tapped_values = Arc::new(Mutex::new(Vec::new()));

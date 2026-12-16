@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::{StreamItem, Timestamped};
 use fluxion_rx::stream::prelude::*;
@@ -17,7 +18,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_combine_latest_filter_ordered() -> anyhow::Result<()> {
+async fn test_combine_latest_filter_ordered() -> Result<()> {
     // Arrange
     let (p_tx, p_rx) = test_channel::<Sequenced<TestData>>();
     let (a_tx, a_rx) = test_channel::<Sequenced<TestData>>();
@@ -62,7 +63,7 @@ async fn test_combine_latest_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_chaining_filter_ordered() -> anyhow::Result<()> {
+async fn test_merge_with_chaining_filter_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -108,7 +109,7 @@ async fn test_merge_with_chaining_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_filter_ordered() -> anyhow::Result<()> {
+async fn test_ordered_merge_filter_ordered() -> Result<()> {
     let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
     let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
 
@@ -148,7 +149,7 @@ async fn test_ordered_merge_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_composed_with_filter() -> anyhow::Result<()> {
+async fn test_scan_ordered_composed_with_filter() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 

@@ -4,6 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::time::async_std::helpers::{person_alice, test_channel, unwrap_stream, Person};
+use async_io::Timer as AsyncIoTimer;
+use async_std::task::spawn;
 use fluxion_rx::runtime::impls::async_std::AsyncStdTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{AsyncStdTimestamped, SampleExt};
@@ -15,7 +17,7 @@ async fn test_sample_across_threads() {
     let timer = AsyncStdTimer;
     let (tx, stream) = test_channel::<AsyncStdTimestamped<Person>>();
 
-    let handle = async_std::task::spawn(async move {
+    let handle = spawn(async move {
         let mut sampled = stream.sample(Duration::from_millis(100));
         unwrap_stream(&mut sampled, 200).await
     });
@@ -24,7 +26,7 @@ async fn test_sample_across_threads() {
     tx.try_send(AsyncStdTimestamped::new(person_alice(), timer.now()))
         .unwrap();
 
-    async_io::Timer::after(Duration::from_millis(150)).await;
+    AsyncIoTimer::after(Duration::from_millis(150)).await;
     drop(tx);
 
     // Assert

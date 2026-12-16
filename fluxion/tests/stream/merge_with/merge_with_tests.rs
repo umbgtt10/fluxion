@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::{HasTimestamp, Timestamped};
 use fluxion_rx::stream::MergedStream;
@@ -127,7 +128,7 @@ impl Repository {
 }
 
 #[tokio::test]
-async fn test_merge_with_clone_closure() -> anyhow::Result<()> {
+async fn test_merge_with_clone_closure() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel::<Sequenced<TestData>>();
@@ -163,7 +164,7 @@ async fn test_merge_with_clone_closure() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_empty_streams() -> anyhow::Result<()> {
+async fn test_merge_with_empty_streams() -> Result<()> {
     // Arrange
     let (tx1, empty_stream1) = test_channel::<Sequenced<TestData>>();
     drop(tx1);
@@ -194,7 +195,7 @@ async fn test_merge_with_empty_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_hybrid_using_repository_emits() -> anyhow::Result<()> {
+async fn test_merge_with_hybrid_using_repository_emits() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
@@ -337,7 +338,7 @@ async fn test_merge_with_hybrid_using_repository_emits() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_into_fluxion_stream_empty() -> anyhow::Result<()> {
+async fn test_merge_with_into_fluxion_stream_empty() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -361,7 +362,7 @@ async fn test_merge_with_into_fluxion_stream_empty() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_into_fluxion_stream_standalone() -> anyhow::Result<()> {
+async fn test_merge_with_into_fluxion_stream_standalone() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -403,7 +404,7 @@ async fn test_merge_with_into_fluxion_stream_standalone() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_merge_with_large_streams_emits() -> anyhow::Result<()> {
+async fn test_merge_with_large_streams_emits() -> Result<()> {
     // Arrange
     let (tx1, large_stream1) = test_channel::<Sequenced<TestData>>();
     let (tx2, large_stream2) = test_channel::<Sequenced<TestData>>();
@@ -451,7 +452,7 @@ async fn test_merge_with_large_streams_emits() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_mixed_empty_and_non_empty_streams() -> anyhow::Result<()> {
+async fn test_merge_with_mixed_empty_and_non_empty_streams() -> Result<()> {
     // Arrange
     let (non_empty_tx, non_empty_stream) = test_channel::<Sequenced<TestData>>();
     let (empty_tx, empty_stream) = test_channel::<Sequenced<TestData>>();
@@ -489,7 +490,7 @@ async fn test_merge_with_mixed_empty_and_non_empty_streams() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_merge_with_parallel_processing() -> anyhow::Result<()> {
+async fn test_merge_with_parallel_processing() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel::<Sequenced<TestData>>();
@@ -530,7 +531,7 @@ async fn test_merge_with_parallel_processing() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_similar_streams_emits() -> anyhow::Result<()> {
+async fn test_merge_with_similar_streams_emits() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel::<Sequenced<TestData>>();
@@ -595,7 +596,7 @@ async fn test_merge_with_similar_streams_emits() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_single_stream_interleaved_emissions() -> anyhow::Result<()> {
+async fn test_merge_with_single_stream_interleaved_emissions() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -629,7 +630,7 @@ async fn test_merge_with_single_stream_interleaved_emissions() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_merge_with_state_mutation_complex() -> anyhow::Result<()> {
+async fn test_merge_with_state_mutation_complex() -> Result<()> {
     // Arrange
     #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Default)]
     struct ComplexState {
@@ -705,7 +706,7 @@ async fn test_merge_with_state_mutation_complex() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_timestamp_ordering_preserved() -> anyhow::Result<()> {
+async fn test_merge_with_timestamp_ordering_preserved() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel::<Sequenced<TestData>>();

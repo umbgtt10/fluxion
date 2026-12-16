@@ -8,11 +8,13 @@ use fluxion_rx::runtime::impls::smol::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{DelayExt, SmolTimestamped};
 use futures::StreamExt;
+use smol::block_on;
 use std::time::Duration;
+use std::time::Instant;
 
 #[test]
 fn test_delay_smol_single_threaded() {
-    smol::block_on(async {
+    block_on(async {
         // Arrange
         let (tx, rx) = test_channel();
         let mut delayed = rx.delay(Duration::from_millis(50));
@@ -23,7 +25,7 @@ fn test_delay_smol_single_threaded() {
             .unwrap();
         drop(tx);
 
-        let start = std::time::Instant::now();
+        let start = Instant::now();
         let result = delayed.next().await;
         let elapsed = start.elapsed();
 

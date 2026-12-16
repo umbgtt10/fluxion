@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::HasTimestamp;
 use fluxion_rx::stream::WindowByCountExt;
 use fluxion_test_utils::helpers::{
@@ -14,7 +15,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_window_emits_complete_windows() -> anyhow::Result<()> {
+async fn test_window_emits_complete_windows() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(2);
@@ -53,7 +54,7 @@ async fn test_window_emits_complete_windows() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_emits_partial_on_completion() -> anyhow::Result<()> {
+async fn test_window_emits_partial_on_completion() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(3);
@@ -80,7 +81,7 @@ async fn test_window_emits_partial_on_completion() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_empty_stream_no_output() -> anyhow::Result<()> {
+async fn test_window_empty_stream_no_output() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(3);
@@ -95,7 +96,7 @@ async fn test_window_empty_stream_no_output() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_large_size() -> anyhow::Result<()> {
+async fn test_window_large_size() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(5);
@@ -143,7 +144,7 @@ async fn test_window_large_size() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_mixed_types() -> anyhow::Result<()> {
+async fn test_window_mixed_types() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(3);
@@ -163,7 +164,7 @@ async fn test_window_mixed_types() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_multiple_complete_windows() -> anyhow::Result<()> {
+async fn test_window_multiple_complete_windows() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = Box::pin(stream.window_by_count::<Sequenced<Vec<TestData>>>(2));
@@ -196,7 +197,7 @@ async fn test_window_multiple_complete_windows() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_no_emission_until_complete() -> anyhow::Result<()> {
+async fn test_window_no_emission_until_complete() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(3);
@@ -226,7 +227,7 @@ async fn test_window_no_emission_until_complete() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_partial_timestamp_from_last() -> anyhow::Result<()> {
+async fn test_window_partial_timestamp_from_last() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(5);
@@ -245,7 +246,7 @@ async fn test_window_partial_timestamp_from_last() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_size_one() -> anyhow::Result<()> {
+async fn test_window_size_one() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = Box::pin(stream.window_by_count::<Sequenced<Vec<TestData>>>(1));
@@ -281,7 +282,7 @@ async fn test_window_size_one() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_timestamp_from_last_item() -> anyhow::Result<()> {
+async fn test_window_timestamp_from_last_item() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(3);

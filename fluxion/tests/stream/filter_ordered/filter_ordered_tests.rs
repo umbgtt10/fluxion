@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::HasTimestamp;
 use fluxion_rx::stream::FilterOrderedExt;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value};
@@ -13,7 +14,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_filter_ordered_age_threshold() -> anyhow::Result<()> {
+async fn test_filter_ordered_age_threshold() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.filter_ordered(|data| match data {
@@ -39,7 +40,7 @@ async fn test_filter_ordered_age_threshold() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_all_filtered_out() -> anyhow::Result<()> {
+async fn test_filter_ordered_all_filtered_out() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.filter_ordered(|_| false);
@@ -57,7 +58,7 @@ async fn test_filter_ordered_all_filtered_out() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_alternating_pattern() -> anyhow::Result<()> {
+async fn test_filter_ordered_alternating_pattern() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
 
@@ -92,7 +93,7 @@ async fn test_filter_ordered_alternating_pattern() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_basic_predicate() -> anyhow::Result<()> {
+async fn test_filter_ordered_basic_predicate() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.filter_ordered(|data| matches!(data, TestData::Person(_)));
@@ -120,7 +121,7 @@ async fn test_filter_ordered_basic_predicate() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_complex_predicate() -> anyhow::Result<()> {
+async fn test_filter_ordered_complex_predicate() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.filter_ordered(|data| match data {
@@ -154,7 +155,7 @@ async fn test_filter_ordered_complex_predicate() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_empty_stream() -> anyhow::Result<()> {
+async fn test_filter_ordered_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.filter_ordered(|_| true);
@@ -169,7 +170,7 @@ async fn test_filter_ordered_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_multiple_types() -> anyhow::Result<()> {
+async fn test_filter_ordered_multiple_types() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.filter_ordered(|data| matches!(data, TestData::Animal(_)));
@@ -195,7 +196,7 @@ async fn test_filter_ordered_multiple_types() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_none_filtered() -> anyhow::Result<()> {
+async fn test_filter_ordered_none_filtered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.filter_ordered(|_| true);
@@ -223,7 +224,7 @@ async fn test_filter_ordered_none_filtered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_preserves_ordering() -> anyhow::Result<()> {
+async fn test_filter_ordered_preserves_ordering() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
 
@@ -254,7 +255,7 @@ async fn test_filter_ordered_preserves_ordering() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_single_item() -> anyhow::Result<()> {
+async fn test_filter_ordered_single_item() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.filter_ordered(|data| matches!(data, TestData::Person(_)));
@@ -274,7 +275,7 @@ async fn test_filter_ordered_single_item() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_with_pattern_matching() -> anyhow::Result<()> {
+async fn test_filter_ordered_with_pattern_matching() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.filter_ordered(|data| match data {

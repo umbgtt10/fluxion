@@ -3,8 +3,11 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use async_channel::unbounded;
 use async_channel::Sender;
+use fluxion_core::FluxionError;
 use fluxion_core::StreamItem;
+use futures::stream::unfold;
 use futures::stream::Stream;
 use std::pin::Pin;
 
@@ -29,18 +32,15 @@ pub fn test_channel<T>() -> (
 where
     T: Send + 'static,
 {
-    let (tx, rx) = async_channel::unbounded();
-    let stream = futures::stream::unfold(rx, |rx| async move {
+    let (tx, rx) = unbounded();
+    let stream = unfold(rx, |rx| async move {
         rx.recv().await.ok().map(|v| (StreamItem::Value(v), rx))
     });
     (tx, Box::pin(stream))
 }
 
 #[allow(dead_code)]
-pub async fn unwrap_stream<S, T>(
-    stream: &mut S,
-    _timeout_ms: u64,
-) -> Result<T, fluxion_core::FluxionError>
+pub async fn unwrap_stream<S, T>(stream: &mut S, _timeout_ms: u64) -> Result<T, FluxionError>
 where
     S: Stream<Item = StreamItem<T>> + Unpin,
 {
@@ -49,6 +49,6 @@ where
     match stream.next().await {
         Some(StreamItem::Value(v)) => Ok(v),
         Some(StreamItem::Error(e)) => Err(e),
-        None => Err(fluxion_core::FluxionError::stream_error("Stream ended")),
+        None => Err(FluxionError::stream_error("Stream ended")),
     }
 }

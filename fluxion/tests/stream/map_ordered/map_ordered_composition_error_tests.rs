@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::combine_latest::CombineLatestExt;
 use fluxion_rx::stream::prelude::*;
@@ -12,7 +13,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_error_propagation_through_multiple_operators() -> anyhow::Result<()> {
+async fn test_error_propagation_through_multiple_operators() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -64,7 +65,7 @@ async fn test_error_propagation_through_multiple_operators() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_multiple_errors_through_composition() -> anyhow::Result<()> {
+async fn test_multiple_errors_through_composition() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<i32>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<i32>>();
@@ -101,7 +102,7 @@ async fn test_multiple_errors_through_composition() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_error_propagation_with_map() -> anyhow::Result<()> {
+async fn test_scan_ordered_error_propagation_with_map() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 

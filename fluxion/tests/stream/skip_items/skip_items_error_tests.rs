@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::SkipItemsExt;
 use fluxion_test_utils::{
@@ -11,7 +12,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_skip_counts_errors_as_items() -> anyhow::Result<()> {
+async fn test_skip_counts_errors_as_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.skip_items(3);
@@ -32,7 +33,7 @@ async fn test_skip_counts_errors_as_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_skip_propagates_errors() -> anyhow::Result<()> {
+async fn test_skip_propagates_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.skip_items(2);

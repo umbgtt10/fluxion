@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{HasTimestamp, StreamItem};
 use fluxion_rx::stream::ScanOrderedExt;
 use fluxion_test_utils::{
@@ -12,7 +13,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_scan_ordered_average_age() -> anyhow::Result<()> {
+async fn test_scan_ordered_average_age() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut averages =
@@ -61,7 +62,7 @@ async fn test_scan_ordered_average_age() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_build_roster() -> anyhow::Result<()> {
+async fn test_scan_ordered_build_roster() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut roster = stream.scan_ordered(String::new(), |acc, data| {
@@ -101,7 +102,7 @@ async fn test_scan_ordered_build_roster() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_collect_names() -> anyhow::Result<()> {
+async fn test_scan_ordered_collect_names() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut names = stream.scan_ordered(Vec::<String>::new(), |list, data| {
@@ -145,7 +146,7 @@ async fn test_scan_ordered_collect_names() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_count_people() -> anyhow::Result<()> {
+async fn test_scan_ordered_count_people() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -188,7 +189,7 @@ async fn test_scan_ordered_count_people() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_empty_stream() -> anyhow::Result<()> {
+async fn test_scan_ordered_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut counts = stream.scan_ordered(0, |count, _| {
@@ -206,7 +207,7 @@ async fn test_scan_ordered_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_format_summary() -> anyhow::Result<()> {
+async fn test_scan_ordered_format_summary() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut summaries = stream.scan_ordered(0, |count: &mut i32, data: &TestData| {
@@ -240,7 +241,7 @@ async fn test_scan_ordered_format_summary() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_min_max_age() -> anyhow::Result<()> {
+async fn test_scan_ordered_min_max_age() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut age_range = stream.scan_ordered((u32::MAX, u32::MIN), |state, data| {
@@ -284,7 +285,7 @@ async fn test_scan_ordered_min_max_age() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_multiple_people() -> anyhow::Result<()> {
+async fn test_scan_ordered_multiple_people() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut history = stream.scan_ordered(Vec::<TestData>::new(), |list, data| {
@@ -343,7 +344,7 @@ async fn test_scan_ordered_multiple_people() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_single_element() -> anyhow::Result<()> {
+async fn test_scan_ordered_single_element() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut counts = stream.scan_ordered(100, |count, _| {
@@ -367,7 +368,7 @@ async fn test_scan_ordered_single_element() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_timestamp_preservation() -> anyhow::Result<()> {
+async fn test_scan_ordered_timestamp_preservation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut counts = stream.scan_ordered(0, |count, _| {
@@ -405,7 +406,7 @@ async fn test_scan_ordered_timestamp_preservation() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_total_age() -> anyhow::Result<()> {
+async fn test_scan_ordered_total_age() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut total_ages = stream.scan_ordered(0u32, |total, data| {

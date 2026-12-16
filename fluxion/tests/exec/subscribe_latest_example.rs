@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
 use futures::channel::mpsc::unbounded;
@@ -16,7 +17,7 @@ use tokio_stream::StreamExt as _;
 struct Err;
 
 #[tokio::test]
-async fn test_subscribe_latest_example() -> anyhow::Result<()> {
+async fn test_subscribe_latest_example() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<u32>();
     let (pulled_tx, mut pulled_rx) = unbounded::<()>();

@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::PartitionExt;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
@@ -14,7 +15,7 @@ use std::time::Duration;
 use tokio::time::sleep;
 
 #[tokio::test]
-async fn test_partition_age_threshold() -> anyhow::Result<()> {
+async fn test_partition_age_threshold() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut over_30, mut under_or_equal_30) = stream.partition(|data| match data {
@@ -50,7 +51,7 @@ async fn test_partition_age_threshold() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_all_to_false() -> anyhow::Result<()> {
+async fn test_partition_all_to_false() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut true_stream, mut false_stream) = stream.partition(|_: &TestData| false);
@@ -81,7 +82,7 @@ async fn test_partition_all_to_false() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_all_to_true() -> anyhow::Result<()> {
+async fn test_partition_all_to_true() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut true_stream, mut false_stream) = stream.partition(|_: &TestData| true);
@@ -112,7 +113,7 @@ async fn test_partition_all_to_true() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_basic_predicate() -> anyhow::Result<()> {
+async fn test_partition_basic_predicate() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut persons, mut non_persons) =
@@ -146,7 +147,7 @@ async fn test_partition_basic_predicate() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_by_animal_legs() -> anyhow::Result<()> {
+async fn test_partition_by_animal_legs() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut four_legged, mut other_legged) = stream.partition(|data| match data {
@@ -182,7 +183,7 @@ async fn test_partition_by_animal_legs() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_by_type() -> anyhow::Result<()> {
+async fn test_partition_by_type() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut animals, mut non_animals) =
@@ -224,7 +225,7 @@ async fn test_partition_by_type() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_completes_both_on_close() -> anyhow::Result<()> {
+async fn test_partition_completes_both_on_close() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut persons, mut non_persons) =
@@ -247,7 +248,7 @@ async fn test_partition_completes_both_on_close() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_drop_both_streams_gracefully() -> anyhow::Result<()> {
+async fn test_partition_drop_both_streams_gracefully() -> Result<()> {
     // Arrange
     // This tests that dropping both streams doesn't panic or leak resources
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
@@ -268,7 +269,7 @@ async fn test_partition_drop_both_streams_gracefully() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_drop_one_stream_early() -> anyhow::Result<()> {
+async fn test_partition_drop_one_stream_early() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -303,7 +304,7 @@ async fn test_partition_drop_one_stream_early() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_empty_stream() -> anyhow::Result<()> {
+async fn test_partition_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let (mut true_stream, mut false_stream) = stream.partition(|_| true);
@@ -319,7 +320,7 @@ async fn test_partition_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_multiple_types_complex() -> anyhow::Result<()> {
+async fn test_partition_multiple_types_complex() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (mut valid, mut _invalid) = stream.partition(|data| match data {
@@ -356,7 +357,7 @@ async fn test_partition_multiple_types_complex() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_plant_height_threshold() -> anyhow::Result<()> {
+async fn test_partition_plant_height_threshold() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let height_threshold = 100;
@@ -388,7 +389,7 @@ async fn test_partition_plant_height_threshold() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_preserves_temporal_order() -> anyhow::Result<()> {
+async fn test_partition_preserves_temporal_order() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let (mut adults, mut young) = stream.partition(|data| match data {

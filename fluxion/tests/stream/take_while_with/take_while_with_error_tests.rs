@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `take_while_with` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::TakeWhileExt;
 use fluxion_test_utils::{
@@ -14,7 +15,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_take_while_with_error_at_start() -> anyhow::Result<()> {
+async fn test_take_while_with_error_at_start() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -56,7 +57,7 @@ async fn test_take_while_with_error_at_start() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_with_error_recovery() -> anyhow::Result<()> {
+async fn test_take_while_with_error_recovery() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -126,7 +127,7 @@ async fn test_take_while_with_error_recovery() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_with_filter_error_at_start() -> anyhow::Result<()> {
+async fn test_take_while_with_filter_error_at_start() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -179,7 +180,7 @@ async fn test_take_while_with_filter_error_at_start() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_with_predicate_after_error() -> anyhow::Result<()> {
+async fn test_take_while_with_predicate_after_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -224,7 +225,7 @@ async fn test_take_while_with_predicate_after_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_with_propagates_filter_error() -> anyhow::Result<()> {
+async fn test_take_while_with_propagates_filter_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -271,7 +272,7 @@ async fn test_take_while_with_propagates_filter_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_with_propagates_source_error() -> anyhow::Result<()> {
+async fn test_take_while_with_propagates_source_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<TestData>>();

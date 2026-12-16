@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, HasTimestamp, StreamItem};
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::CombinedState;
@@ -16,7 +17,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_emit_when_propagates_error_from_mapped_trigger() -> anyhow::Result<()> {
+async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -96,7 +97,7 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_emit_when_propagates_error_from_scanned_source() -> anyhow::Result<()> {
+async fn test_emit_when_propagates_error_from_scanned_source() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();

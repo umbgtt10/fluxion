@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::ordered_merge::ordered_merge::OrderedMergeExt;
 use fluxion_test_utils::test_data::{
     animal_dog, animal_spider, person_alice, person_bob, person_charlie, plant_rose,
@@ -12,9 +13,10 @@ use fluxion_test_utils::{
     helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value},
     sequenced::Sequenced,
 };
+use tokio::spawn;
 
 #[tokio::test]
-async fn test_ordered_merge_all_streams_close_simultaneously() -> anyhow::Result<()> {
+async fn test_ordered_merge_all_streams_close_simultaneously() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -51,7 +53,7 @@ async fn test_ordered_merge_all_streams_close_simultaneously() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_ordered_merge_empty_streams() -> anyhow::Result<()> {
+async fn test_ordered_merge_empty_streams() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -72,7 +74,7 @@ async fn test_ordered_merge_empty_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_interleaved_emissions() -> anyhow::Result<()> {
+async fn test_ordered_merge_interleaved_emissions() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -138,7 +140,7 @@ async fn test_ordered_merge_interleaved_emissions() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_large_volume() -> anyhow::Result<()> {
+async fn test_ordered_merge_large_volume() -> Result<()> {
     // Arrange
     let (tx1, rx1) = test_channel::<Sequenced<TestData>>();
     let (tx2, rx2) = test_channel::<Sequenced<TestData>>();
@@ -170,12 +172,12 @@ async fn test_ordered_merge_large_volume() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_maximum_concurrent_streams() -> anyhow::Result<()> {
+async fn test_ordered_merge_maximum_concurrent_streams() -> Result<()> {
     let num_concurrent = 50;
     let mut handles = Vec::new();
 
     for _i in 0..num_concurrent {
-        let handle = tokio::spawn(async move {
+        let handle = spawn(async move {
             // Arrange
             let (tx1, rx1) = test_channel::<Sequenced<TestData>>();
             let (tx2, rx2) = test_channel::<Sequenced<TestData>>();
@@ -238,7 +240,7 @@ async fn test_ordered_merge_maximum_concurrent_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_one_empty_stream() -> anyhow::Result<()> {
+async fn test_ordered_merge_one_empty_stream() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -279,7 +281,7 @@ async fn test_ordered_merge_one_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> anyhow::Result<()> {
+async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -345,7 +347,7 @@ async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> anyhow::
 }
 
 #[tokio::test]
-async fn test_ordered_merge_single_stream() -> anyhow::Result<()> {
+async fn test_ordered_merge_single_stream() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let mut ordered_stream = vec![rx].ordered_merge();
@@ -381,7 +383,7 @@ async fn test_ordered_merge_single_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_stream_completes_early() -> anyhow::Result<()> {
+async fn test_ordered_merge_stream_completes_early() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();

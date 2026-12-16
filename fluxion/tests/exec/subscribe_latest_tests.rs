@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use async_io::Timer;
 use fluxion_core::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
@@ -32,7 +33,7 @@ impl TestError {
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_error_aggregation_with_callback() -> anyhow::Result<()> {
+async fn test_subscribe_latest_error_aggregation_with_callback() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
@@ -56,7 +57,7 @@ async fn test_subscribe_latest_error_aggregation_with_callback() -> anyhow::Resu
         }
     };
 
-    let task_handle = tokio::spawn({
+    let task_handle = spawn({
         async move {
             stream
                 .subscribe_latest(
@@ -96,7 +97,7 @@ async fn test_subscribe_latest_error_aggregation_with_callback() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_high_volume() -> anyhow::Result<()> {
+async fn test_subscribe_latest_high_volume() -> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::new()));
     let collected_items_clone = collected_items.clone();
@@ -192,7 +193,7 @@ async fn test_subscribe_latest_high_volume() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_no_skipping_no_error_no_cancellation() -> anyhow::Result<()> {
+async fn test_subscribe_latest_no_skipping_no_error_no_cancellation() -> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::new()));
     let collected_items_clone = collected_items.clone();
@@ -283,7 +284,7 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation() -> anyhow:
 
 #[tokio::test]
 async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurrent_processing(
-) -> anyhow::Result<()> {
+) -> Result<()> {
     // Arrange
     let active_count = Arc::new(AtomicUsize::new(0));
     let max_concurrent = Arc::new(AtomicUsize::new(0));
@@ -372,7 +373,7 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurren
 
 #[tokio::test]
 async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_token_empty_stream(
-) -> anyhow::Result<()> {
+) -> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::<TestData>::new()));
     let collected_items_clone = collected_items.clone();
@@ -393,7 +394,7 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_token_empty_
         eprintln!("Unexpected error");
     };
 
-    let task_handle = tokio::spawn({
+    let task_handle = spawn({
         async move {
             stream
                 .subscribe_latest(func, error_callback, None)
@@ -413,7 +414,7 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_token_empty_
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_no_skipping_no_errors_with_cancellation() -> anyhow::Result<()> {
+async fn test_subscribe_latest_no_skipping_no_errors_with_cancellation() -> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::new()));
     let collected_items_clone = collected_items.clone();
@@ -489,7 +490,7 @@ async fn test_subscribe_latest_no_skipping_no_errors_with_cancellation() -> anyh
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_no_skipping_with_cancellation_and_errors() -> anyhow::Result<()> {
+async fn test_subscribe_latest_no_skipping_with_cancellation_and_errors() -> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::new()));
     let collected_items_clone = collected_items.clone();
@@ -566,7 +567,7 @@ async fn test_subscribe_latest_no_skipping_with_cancellation_and_errors() -> any
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_no_skipping_with_error_no_cancellation() -> anyhow::Result<()> {
+async fn test_subscribe_latest_no_skipping_with_error_no_cancellation() -> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::new()));
     let collected_items_clone = collected_items.clone();
@@ -641,7 +642,7 @@ async fn test_subscribe_latest_no_skipping_with_error_no_cancellation() -> anyho
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_single_item() -> anyhow::Result<()> {
+async fn test_subscribe_latest_single_item() -> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::new()));
     let collected_items_clone = collected_items.clone();
@@ -670,7 +671,7 @@ async fn test_subscribe_latest_single_item() -> anyhow::Result<()> {
         eprintln!("Unexpected error");
     };
 
-    let task_handle = tokio::spawn({
+    let task_handle = spawn({
         async move {
             stream
                 .subscribe_latest(func, error_callback, None)
@@ -699,7 +700,7 @@ async fn test_subscribe_latest_single_item() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_with_skipping_no_error_no_cancellation() -> anyhow::Result<()> {
+async fn test_subscribe_latest_with_skipping_no_error_no_cancellation() -> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::new()));
     let collected_items_clone = collected_items.clone();

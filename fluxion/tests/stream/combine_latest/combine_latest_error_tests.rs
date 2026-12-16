@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `combine_latest` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::CombineLatestExt;
 use fluxion_test_utils::{
@@ -13,7 +14,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_combine_latest_error_at_start() -> anyhow::Result<()> {
+async fn test_combine_latest_error_at_start() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<i32>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<i32>>();
@@ -48,7 +49,7 @@ async fn test_combine_latest_error_at_start() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_latest_filter_predicate_continues_after_error() -> anyhow::Result<()> {
+async fn test_combine_latest_filter_predicate_continues_after_error() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<i32>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<i32>>();
@@ -96,7 +97,7 @@ async fn test_combine_latest_filter_predicate_continues_after_error() -> anyhow:
 }
 
 #[tokio::test]
-async fn test_combine_latest_multiple_errors_from_different_streams() -> anyhow::Result<()> {
+async fn test_combine_latest_multiple_errors_from_different_streams() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<i32>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<i32>>();
@@ -147,7 +148,7 @@ async fn test_combine_latest_multiple_errors_from_different_streams() -> anyhow:
 }
 
 #[tokio::test]
-async fn test_combine_latest_propagates_error_from_primary_stream() -> anyhow::Result<()> {
+async fn test_combine_latest_propagates_error_from_primary_stream() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<i32>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<i32>>();
@@ -192,7 +193,7 @@ async fn test_combine_latest_propagates_error_from_primary_stream() -> anyhow::R
 }
 
 #[tokio::test]
-async fn test_combine_latest_propagates_error_from_secondary_stream() -> anyhow::Result<()> {
+async fn test_combine_latest_propagates_error_from_secondary_stream() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<i32>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<i32>>();

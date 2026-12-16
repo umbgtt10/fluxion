@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use core::error::Error;
 use core::fmt;
 
 /// Errors specific to subject operations (lifecycle and broadcasting).
@@ -31,4 +32,4 @@ impl fmt::Display for SubjectError {
     }
 }
 
-impl core::error::Error for SubjectError {}
+impl Error for SubjectError {}

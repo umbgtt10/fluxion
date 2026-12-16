@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{StreamItem, Timestamped};
 use fluxion_rx::stream::combine_latest::CombineLatestExt;
 use fluxion_rx::stream::CombinedState;
@@ -32,7 +33,7 @@ async fn combine_latest_stream_order_test(
     stream1: DataVariant,
     stream2: DataVariant,
     stream3: DataVariant,
-) -> anyhow::Result<()> {
+) -> Result<()> {
     // Arrange
     let expected_order = vec![
         match stream1 {
@@ -114,7 +115,7 @@ async fn combine_latest_template_test(
     order1: DataVariant,
     order2: DataVariant,
     order3: DataVariant,
-) -> anyhow::Result<()> {
+) -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -156,7 +157,7 @@ where
 fn send_variant(
     variant: &DataVariant,
     senders: &[UnboundedSender<Sequenced<TestData>>],
-) -> anyhow::Result<()> {
+) -> Result<()> {
     match variant {
         DataVariant::Person => senders[0].unbounded_send(Sequenced::new(person_alice()))?,
         DataVariant::Animal => senders[1].unbounded_send(Sequenced::new(animal_dog()))?,
@@ -167,8 +168,8 @@ fn send_variant(
 }
 
 #[tokio::test]
-async fn test_combine_latest_all_streams_have_published_different_order_emits_updates(
-) -> anyhow::Result<()> {
+async fn test_combine_latest_all_streams_have_published_different_order_emits_updates() -> Result<()>
+{
     // Arrange
     let _ =
         combine_latest_template_test(DataVariant::Plant, DataVariant::Animal, DataVariant::Person)
@@ -195,7 +196,7 @@ async fn test_combine_latest_all_streams_have_published_different_order_emits_up
 }
 
 #[tokio::test]
-async fn test_combine_latest_all_streams_have_published_emits_updates() -> anyhow::Result<()> {
+async fn test_combine_latest_all_streams_have_published_emits_updates() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -237,8 +238,7 @@ async fn test_combine_latest_all_streams_have_published_emits_updates() -> anyho
 }
 
 #[tokio::test]
-async fn test_combine_latest_different_stream_order_emits_consistent_results() -> anyhow::Result<()>
-{
+async fn test_combine_latest_different_stream_order_emits_consistent_results() -> Result<()> {
     // Arrange & Act & Assert - covered by combine_latest_stream_order_test calls below
     let _ = combine_latest_stream_order_test(
         DataVariant::Person,
@@ -281,7 +281,7 @@ async fn test_combine_latest_different_stream_order_emits_consistent_results() -
 }
 
 #[tokio::test]
-async fn test_combine_latest_empty_streams() -> anyhow::Result<()> {
+async fn test_combine_latest_empty_streams() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -301,7 +301,7 @@ async fn test_combine_latest_empty_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_latest_filter_alternates_between_true_false() -> anyhow::Result<()> {
+async fn test_combine_latest_filter_alternates_between_true_false() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -394,7 +394,7 @@ async fn test_combine_latest_filter_function_panics() {
 }
 
 #[tokio::test]
-async fn test_combine_latest_filter_rejects_initial_state() -> anyhow::Result<()> {
+async fn test_combine_latest_filter_rejects_initial_state() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -427,7 +427,7 @@ async fn test_combine_latest_filter_rejects_initial_state() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_combine_latest_not_all_streams_have_published_does_not_emit() -> anyhow::Result<()> {
+async fn test_combine_latest_not_all_streams_have_published_does_not_emit() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -451,8 +451,7 @@ async fn test_combine_latest_not_all_streams_have_published_does_not_emit() -> a
 }
 
 #[tokio::test]
-async fn test_combine_latest_secondary_closes_after_initial_emission_continues(
-) -> anyhow::Result<()> {
+async fn test_combine_latest_secondary_closes_after_initial_emission_continues() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -492,7 +491,7 @@ async fn test_combine_latest_secondary_closes_after_initial_emission_continues(
 }
 
 #[tokio::test]
-async fn test_combine_latest_stream_closes_before_publish_no_output() -> anyhow::Result<()> {
+async fn test_combine_latest_stream_closes_before_publish_no_output() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
@@ -518,7 +517,7 @@ async fn test_combine_latest_stream_closes_before_publish_no_output() -> anyhow:
 }
 
 #[tokio::test]
-async fn test_combine_latest_with_identical_streams_emits_updates() -> anyhow::Result<()> {
+async fn test_combine_latest_with_identical_streams_emits_updates() -> Result<()> {
     // Arrange
     let (stream1_tx, stream1) = test_channel::<Sequenced<TestData>>();
     let (stream2_tx, stream2) = test_channel::<Sequenced<TestData>>();

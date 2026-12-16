@@ -5,6 +5,7 @@
 
 //! Composition error tests for `FluxionShared` with other operators.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::ShareExt;
@@ -16,7 +17,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn shared_error_propagates_through_chained_operators() -> anyhow::Result<()> {
+async fn shared_error_propagates_through_chained_operators() -> Result<()> {
     // Arrange - source with operators, then share, then more operators per subscriber
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -80,7 +81,7 @@ async fn shared_error_propagates_through_chained_operators() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn shared_with_on_error_allows_selective_handling() -> anyhow::Result<()> {
+async fn shared_with_on_error_allows_selective_handling() -> Result<()> {
     // Arrange - use on_error to consume certain errors
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
     let source = rx;

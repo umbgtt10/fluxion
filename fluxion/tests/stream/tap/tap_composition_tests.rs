@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, TapExt};
 use fluxion_test_utils::helpers::{assert_no_element_emitted, test_channel};
@@ -16,7 +17,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 #[tokio::test]
-async fn test_multiple_taps_in_pipeline() -> anyhow::Result<()> {
+async fn test_multiple_taps_in_pipeline() -> Result<()> {
     // Arrange
     let counter1 = Arc::new(AtomicUsize::new(0));
     let counter1_clone = counter1.clone();
@@ -55,7 +56,7 @@ async fn test_multiple_taps_in_pipeline() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_after_filter_ordered() -> anyhow::Result<()> {
+async fn test_tap_after_filter_ordered() -> Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -81,7 +82,7 @@ async fn test_tap_after_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_after_map_ordered() -> anyhow::Result<()> {
+async fn test_tap_after_map_ordered() -> Result<()> {
     // Arrange
     let observed = Arc::new(Mutex::new(Vec::new()));
     let observed_clone = observed.clone();
@@ -115,7 +116,7 @@ async fn test_tap_after_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_before_filter_ordered() -> anyhow::Result<()> {
+async fn test_tap_before_filter_ordered() -> Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -141,7 +142,7 @@ async fn test_tap_before_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_before_map_ordered() -> anyhow::Result<()> {
+async fn test_tap_before_map_ordered() -> Result<()> {
     // Arrange
     let observed = Arc::new(Mutex::new(Vec::new()));
     let observed_clone = observed.clone();
@@ -175,7 +176,7 @@ async fn test_tap_before_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_chained_taps() -> anyhow::Result<()> {
+async fn test_tap_chained_taps() -> Result<()> {
     // Arrange
     let counter1 = Arc::new(AtomicUsize::new(0));
     let counter1_clone = counter1.clone();
@@ -205,7 +206,7 @@ async fn test_tap_chained_taps() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_complex_pipeline() -> anyhow::Result<()> {
+async fn test_tap_complex_pipeline() -> Result<()> {
     // Arrange
     let observed_before_filter = Arc::new(Mutex::new(Vec::new()));
     let observed_before_filter_clone = observed_before_filter.clone();
@@ -255,7 +256,7 @@ async fn test_tap_complex_pipeline() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_with_filter_that_blocks_all() -> anyhow::Result<()> {
+async fn test_tap_with_filter_that_blocks_all() -> Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();

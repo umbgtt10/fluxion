@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{SampleExt, TokioTimestamped};
@@ -17,7 +18,7 @@ use tokio::spawn;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_sample_emits_latest_in_window() -> anyhow::Result<()> {
+async fn test_sample_emits_latest_in_window() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -54,7 +55,7 @@ async fn test_sample_emits_latest_in_window() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_multiple_periods_without_values() -> anyhow::Result<()> {
+async fn test_sample_multiple_periods_without_values() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -103,7 +104,7 @@ async fn test_sample_multiple_periods_without_values() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_no_emission_if_no_value() -> anyhow::Result<()> {
+async fn test_sample_no_emission_if_no_value() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -141,7 +142,7 @@ async fn test_sample_no_emission_if_no_value() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_stream_ends_with_pending_value() -> anyhow::Result<()> {
+async fn test_sample_stream_ends_with_pending_value() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

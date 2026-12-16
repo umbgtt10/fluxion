@@ -8,8 +8,25 @@
 //! This module provides a unified abstraction for spawning background tasks
 //! that works across all async runtimes (Tokio, smol, async-std, WASM).
 
+#[cfg(all(
+    feature = "runtime-async-std",
+    not(target_arch = "wasm32"),
+    not(feature = "runtime-tokio"),
+    not(feature = "runtime-smol")
+))]
+use async_std::task::spawn;
 use core::future::Future;
 use fluxion_core::CancellationToken;
+#[cfg(all(
+    feature = "runtime-smol",
+    not(target_arch = "wasm32"),
+    not(feature = "runtime-tokio")
+))]
+use smol::spawn;
+#[cfg(all(feature = "runtime-tokio", not(target_arch = "wasm32")))]
+use tokio::spawn;
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen_futures::spawn_local;
 
 /// Runtime-agnostic task handle with automatic cancellation on drop.
 ///
@@ -69,19 +86,11 @@ impl FluxionTask {
         let cancel_clone = cancel.clone();
         let _future = f(cancel_clone);
 
-        #[cfg(all(
-            feature = "runtime-tokio",
-            not(all(feature = "runtime-smol", not(feature = "runtime-tokio"))),
-            not(all(
-                feature = "runtime-async-std",
-                not(feature = "runtime-tokio"),
-                not(feature = "runtime-smol")
-            ))
-        ))]
-        tokio::spawn(_future);
+        #[cfg(feature = "runtime-tokio")]
+        spawn(_future);
 
         #[cfg(all(feature = "runtime-smol", not(feature = "runtime-tokio")))]
-        smol::spawn(_future).detach();
+        spawn(_future).detach();
 
         #[cfg(all(
             feature = "runtime-async-std",
@@ -89,7 +98,7 @@ impl FluxionTask {
             not(feature = "runtime-tokio"),
             not(feature = "runtime-smol")
         ))]
-        async_std::task::spawn(_future);
+        spawn(_future);
 
         Self { cancel }
     }
@@ -104,7 +113,7 @@ impl FluxionTask {
         let cancel_clone = cancel.clone();
         let _future = f(cancel_clone);
 
-        wasm_bindgen_futures::spawn_local(_future);
+        spawn_local(_future);
 
         Self { cancel }
     }

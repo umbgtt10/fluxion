@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use async_channel::unbounded;
 use criterion::{BenchmarkId, Criterion, Throughput};
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
@@ -33,7 +34,7 @@ pub fn bench_timeout(c: &mut Criterion) {
                         .unwrap();
 
                     rt.block_on(async {
-                        let (tx, rx) = async_channel::unbounded();
+                        let (tx, rx) = unbounded();
                         let stream = rx.into_fluxion_stream().timeout(duration);
                         let mut stream = Box::pin(stream);
 

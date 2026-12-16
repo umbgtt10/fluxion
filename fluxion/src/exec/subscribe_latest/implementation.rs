@@ -41,12 +41,7 @@ impl<T> Context<T> {
         let mut state = self.state.lock().await;
         state.item.take().map_or_else(
             || {
-                #[cfg(feature = "tracing")]
-                tracing::error!(
-                    "subscribe_latest: get_item called with no current item; marking idle"
-                );
-                #[cfg(not(feature = "tracing"))]
-                eprintln!("subscribe_latest: get_item called with no current item; marking idle");
+                error!("subscribe_latest: get_item called with no current item; marking idle");
                 state.is_processing = false;
                 None
             },
@@ -102,6 +97,7 @@ macro_rules! define_subscribe_latest_impl {
         use async_trait::async_trait;
         use core::fmt::Debug;
         use core::future::Future;
+        use core::result::Result as CoreResult;
         use crate::runtime::fluxion_task::FluxionTask;
         use fluxion_core::{CancellationToken, Result};
         use futures::{Stream, StreamExt};
@@ -138,7 +134,7 @@ macro_rules! define_subscribe_latest_impl {
             ) -> Result<()>
             where
                 F: Fn(T, CancellationToken) -> Fut + Clone + $($bounds)* 'static,
-                Fut: Future<Output = core::result::Result<(), E>> + $($bounds)* 'static,
+                Fut: Future<Output = CoreResult<(), E>> + $($bounds)* 'static,
                 OnError: Fn(E) + Clone + $($bounds)* 'static,
                 E: $($bounds)* 'static,
                 T: Debug + Clone + $($bounds)* 'static;
@@ -158,7 +154,7 @@ macro_rules! define_subscribe_latest_impl {
             ) -> Result<()>
             where
                 F: Fn(T, CancellationToken) -> Fut + Clone + $($bounds)* 'static,
-                Fut: Future<Output = core::result::Result<(), E>> + $($bounds)* 'static,
+                Fut: Future<Output = CoreResult<(), E>> + $($bounds)* 'static,
                 OnError: Fn(E) + Clone + $($bounds)* 'static,
                 E: $($bounds)* 'static,
                 T: Debug + Clone + $($bounds)* 'static,

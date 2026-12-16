@@ -8,11 +8,13 @@ use fluxion_rx::runtime::impls::smol::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{SampleExt, SmolTimestamped};
 use futures::StreamExt;
+use smol::block_on;
+use smol::Timer as TimerFuture;
 use std::time::Duration;
 
 #[test]
 fn test_sample_smol_single_threaded() {
-    smol::block_on(async {
+    block_on(async {
         // Arrange
         let (tx, rx) = test_channel();
         let mut sampled = rx.sample(Duration::from_millis(100));
@@ -22,7 +24,7 @@ fn test_sample_smol_single_threaded() {
         tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
             .unwrap();
 
-        smol::Timer::after(Duration::from_millis(150)).await;
+        TimerFuture::after(Duration::from_millis(150)).await;
 
         // Assert
         assert!(sampled.next().await.is_some());

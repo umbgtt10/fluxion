@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::PartitionExt;
 use fluxion_test_utils::helpers::{
@@ -14,7 +15,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_partition_error_after_values() -> anyhow::Result<()> {
+async fn test_partition_error_after_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (mut persons, mut non_persons) =
@@ -52,7 +53,7 @@ async fn test_partition_error_after_values() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_error_message_preserved() -> anyhow::Result<()> {
+async fn test_partition_error_message_preserved() -> Result<()> {
     // Arrange - partition by type
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (mut persons, mut non_persons) =
@@ -81,7 +82,7 @@ async fn test_partition_error_message_preserved() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_error_terminates_routing() -> anyhow::Result<()> {
+async fn test_partition_error_terminates_routing() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (mut persons, mut non_persons) =
@@ -115,7 +116,7 @@ async fn test_partition_error_terminates_routing() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_mixed_values_and_error() -> anyhow::Result<()> {
+async fn test_partition_mixed_values_and_error() -> Result<()> {
     // Arrange - partition by type (Person vs others)
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (mut persons, mut non_persons) =
@@ -164,7 +165,7 @@ async fn test_partition_mixed_values_and_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_propagates_error_to_both_streams() -> anyhow::Result<()> {
+async fn test_partition_propagates_error_to_both_streams() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (mut persons, mut non_persons) =

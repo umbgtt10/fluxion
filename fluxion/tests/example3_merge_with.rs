@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::MergedStream;
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream},
@@ -24,7 +25,7 @@ struct Repository {
 }
 
 #[tokio::test]
-async fn test_merge_with_repository_pattern() -> anyhow::Result<()> {
+async fn test_merge_with_repository_pattern() -> Result<()> {
     // Arrange
     let (tx_users, user_stream) = test_channel::<Sequenced<Event>>();
     let (tx_orders, order_stream) = test_channel::<Sequenced<Event>>();

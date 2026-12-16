@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::time::async_std::helpers::{person_alice, test_channel, unwrap_stream, Person};
+use async_io::Timer as AsyncIoTimer;
 use fluxion_rx::runtime::impls::async_std::AsyncStdTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{AsyncStdTimestamped, DebounceExt};
@@ -20,7 +21,7 @@ async fn test_debounce_basic() {
     tx.try_send(AsyncStdTimestamped::new(person_alice(), timer.now()))
         .unwrap();
 
-    async_io::Timer::after(Duration::from_millis(150)).await;
+    AsyncIoTimer::after(Duration::from_millis(150)).await;
 
     // Assert
     let result = unwrap_stream(&mut debounced, 200).await;

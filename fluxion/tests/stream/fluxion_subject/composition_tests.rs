@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::into_stream::IntoStream;
 use fluxion_core::{FluxionSubject, HasTimestamp, StreamItem, Timestamped};
 use fluxion_rx::stream::merge_with::MergedStream;
@@ -32,7 +33,7 @@ fn person_age(data: &TestData) -> u32 {
 }
 
 #[tokio::test]
-async fn subject_as_filter_for_emit_when() -> anyhow::Result<()> {
+async fn subject_as_filter_for_emit_when() -> Result<()> {
     // Arrange
     let (src_tx, src_rx) = test_channel::<Sequenced<TestData>>();
     let filter_subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
@@ -66,7 +67,7 @@ async fn subject_as_filter_for_emit_when() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn subject_at_start_map_and_filter() -> anyhow::Result<()> {
+async fn subject_at_start_map_and_filter() -> Result<()> {
     // Arrange
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let (other_tx, other_rx) = test_channel::<Sequenced<TestData>>();
@@ -113,7 +114,7 @@ async fn subject_at_start_map_and_filter() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn subject_chain_with_filter_and_map() -> anyhow::Result<()> {
+async fn subject_chain_with_filter_and_map() -> Result<()> {
     // Arrange
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let mut stream = subject
@@ -155,7 +156,7 @@ async fn subject_chain_with_filter_and_map() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn subject_combine_latest_then_take_items_limits_output() -> anyhow::Result<()> {
+async fn subject_combine_latest_then_take_items_limits_output() -> Result<()> {
     let primary: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();
 
@@ -182,7 +183,7 @@ async fn subject_combine_latest_then_take_items_limits_output() -> anyhow::Resul
 }
 
 #[tokio::test]
-async fn subject_combined_with_stream_via_combine_latest() -> anyhow::Result<()> {
+async fn subject_combined_with_stream_via_combine_latest() -> Result<()> {
     // Arrange
     let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
     let gate_subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
@@ -219,7 +220,7 @@ async fn subject_combined_with_stream_via_combine_latest() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn subject_combines_with_latest_from() -> anyhow::Result<()> {
+async fn subject_combines_with_latest_from() -> Result<()> {
     // Arrange
     let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
     let secondary_subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
@@ -246,7 +247,7 @@ async fn subject_combines_with_latest_from() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn subject_in_middle_take_latest_when() -> anyhow::Result<()> {
+async fn subject_in_middle_take_latest_when() -> Result<()> {
     // Arrange
     let (src_tx, src_rx) = test_channel::<Sequenced<TestData>>();
     let gate_subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
@@ -283,7 +284,7 @@ async fn subject_in_middle_take_latest_when() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn subject_merge_with_stateful_height_bonus() -> anyhow::Result<()> {
+async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
     // Merge a subject-driven plant stream with a secondary subject to apply a running height bonus.
     let plants: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let bonuses: FluxionSubject<Sequenced<u32>> = FluxionSubject::new();
@@ -330,7 +331,7 @@ async fn subject_merge_with_stateful_height_bonus() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn subject_ordered_merge_distinct_by_species() -> anyhow::Result<()> {
+async fn subject_ordered_merge_distinct_by_species() -> Result<()> {
     let plants: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let (other_tx, other_rx) = test_channel::<Sequenced<TestData>>();
 
@@ -364,7 +365,7 @@ async fn subject_ordered_merge_distinct_by_species() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn subject_scan_and_distinct_detects_unique_leg_totals() -> anyhow::Result<()> {
+async fn subject_scan_and_distinct_detects_unique_leg_totals() -> Result<()> {
     // Combine scan_ordered with distinct_until_changed to emit unique cumulative legs.
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
@@ -415,7 +416,7 @@ async fn subject_scan_and_distinct_detects_unique_leg_totals() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn subject_skip_items_with_latest_from_ignores_prelude() -> anyhow::Result<()> {
+async fn subject_skip_items_with_latest_from_ignores_prelude() -> Result<()> {
     let primary: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let context: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
@@ -451,7 +452,7 @@ async fn subject_skip_items_with_latest_from_ignores_prelude() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn subject_start_with_take_items_preserves_temporal_merge() -> anyhow::Result<()> {
+async fn subject_start_with_take_items_preserves_temporal_merge() -> Result<()> {
     let plants: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
 
@@ -481,7 +482,7 @@ async fn subject_start_with_take_items_preserves_temporal_merge() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn subject_take_while_with_stops_on_short_plants() -> anyhow::Result<()> {
+async fn subject_take_while_with_stops_on_short_plants() -> Result<()> {
     let (src_tx, src_rx) = test_channel::<Sequenced<TestData>>();
     let gate: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
@@ -508,7 +509,7 @@ async fn subject_take_while_with_stops_on_short_plants() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn subject_with_previous_computes_age_deltas() -> anyhow::Result<()> {
+async fn subject_with_previous_computes_age_deltas() -> Result<()> {
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
     let mut deltas = subject

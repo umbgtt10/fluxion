@@ -11,6 +11,7 @@ use std::hint::black_box;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use tokio::runtime::Runtime;
+use tokio::spawn;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct BenchValue<T> {
@@ -67,7 +68,7 @@ pub fn bench_subject(c: &mut Criterion) {
                     let mut handles = Vec::with_capacity(subs);
                     for _ in 0..subs {
                         let s = subj.subscribe();
-                        handles.push(tokio::spawn(async move {
+                        handles.push(spawn(async move {
                             let mut s = s.unwrap();
                             let item = s.next().await;
                             black_box(item);
@@ -103,7 +104,7 @@ pub fn bench_subject(c: &mut Criterion) {
                         let mut handles = Vec::with_capacity(subs);
                         for _ in 0..subs {
                             let s = subj.subscribe();
-                            handles.push(tokio::spawn(async move {
+                            handles.push(spawn(async move {
                                 let mut s = s.unwrap();
                                 let item = s.next().await;
                                 black_box(item);

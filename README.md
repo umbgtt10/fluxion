@@ -92,6 +92,7 @@ fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime
 ### Basic Usage
 
 ```rust
+use anyhow::Result;
 use async_channel::unbounded;
 use fluxion_core::HasTimestamp;
 use fluxion_rx::stream::prelude::*;
@@ -104,7 +105,7 @@ enum Value {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_int_bool() -> anyhow::Result<()> {
+async fn test_take_latest_when_int_bool() -> Result<()> {
     // Arrange
     let (tx_int, rx_int) = unbounded::<Sequenced<Value>>();
     let (tx_trigger, rx_trigger) = unbounded::<Sequenced<Value>>();
@@ -163,6 +164,7 @@ anyhow = "1.0.100"
 **Example: `combine_latest -> filter_ordered` - Sampling on Trigger Events**
 
 ```rust
+use anyhow::Result;
 use async_channel::unbounded;
 use fluxion_core::Timestamped;
 use fluxion_rx::stream::prelude::*;
@@ -175,7 +177,7 @@ enum Value {
 }
 
 #[tokio::test]
-async fn test_combine_latest_int_string_filter_order() -> anyhow::Result<()> {
+async fn test_combine_latest_int_string_filter_order() -> Result<()> {
     // Arrange
     let (tx_int, rx_int) = unbounded::<Sequenced<Value>>();
     let (tx_str, rx_str) = unbounded::<Sequenced<Value>>();
@@ -233,6 +235,7 @@ anyhow = "1.0.100"
 **Example: Event Sourcing with Repository Pattern**
 
 ```rust
+use anyhow::Result;
 use fluxion_rx::stream::MergedStream;
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream},
@@ -254,7 +257,7 @@ struct Repository {
 }
 
 #[tokio::test]
-async fn test_merge_with_repository_pattern() -> anyhow::Result<()> {
+async fn test_merge_with_repository_pattern() -> Result<()> {
     // Arrange
     let (tx_users, user_stream) = test_channel::<Sequenced<Event>>();
     let (tx_orders, order_stream) = test_channel::<Sequenced<Event>>();
@@ -383,11 +386,13 @@ async fn test_merge_with_repository_pattern() -> anyhow::Result<()> {
 [dependencies]
 fluxion-rx = "0.8.0"
 tokio = { version = "1.49.0", features = ["full"] }
+anyhow = "1.0.100"
 tokio-stream = "0.1.18"
 ```
 
 **Example:**
 ```rust
+use anyhow::Result;
 use fluxion_core::CancellationToken;
 use fluxion_rx::exec::subscribe::SubscribeExt;
 use futures::channel::mpsc::unbounded;
@@ -407,7 +412,7 @@ struct Item {
 struct TestError(String);
 
 #[tokio::test]
-async fn test_subscribe_example() -> anyhow::Result<()> {
+async fn test_subscribe_example() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Item>();
     let stream = rx;
@@ -485,11 +490,13 @@ async fn test_subscribe_example() -> anyhow::Result<()> {
 [dependencies]
 fluxion-rx = "0.8.0"
 tokio = { version = "1.49.0", features = ["full"] }
+anyhow = "1.0.100"
 tokio-stream = "0.1.18"
 ```
 
 **Example:**
 ```rust
+use anyhow::Result;
 use fluxion_core::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
 use futures::channel::mpsc::unbounded;
@@ -503,7 +510,7 @@ use tokio_stream::StreamExt as _;
 struct Err;
 
 #[tokio::test]
-async fn test_subscribe_latest_example() -> anyhow::Result<()> {
+async fn test_subscribe_latest_example() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<u32>();
     let (pulled_tx, mut pulled_rx) = unbounded::<()>();

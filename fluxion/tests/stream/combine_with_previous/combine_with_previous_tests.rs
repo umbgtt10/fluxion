@@ -3,13 +3,15 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::combine_with_previous::CombineWithPreviousExt;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{person, person_alice, person_bob, person_charlie};
+use tokio::spawn;
 
 #[tokio::test]
-async fn test_combine_with_previous_boundary_empty_string_zero_values() -> anyhow::Result<()> {
+async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.combine_with_previous();
@@ -48,13 +50,13 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> anyho
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> anyhow::Result<()> {
+async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Result<()> {
     // Arrange
     let num_concurrent = 50;
     let mut handles = Vec::new();
 
     for i in 0..num_concurrent {
-        let handle = tokio::spawn(async move {
+        let handle = spawn(async move {
             let (tx, stream) = test_channel();
             let mut result = stream.combine_with_previous();
 
@@ -101,7 +103,7 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> any
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_for_types() -> anyhow::Result<()> {
+async fn test_combine_with_previous_for_types() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.combine_with_previous();
@@ -136,7 +138,7 @@ async fn test_combine_with_previous_for_types() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_high_volume_sequential() -> anyhow::Result<()> {
+async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.combine_with_previous();
@@ -181,7 +183,7 @@ async fn test_combine_with_previous_high_volume_sequential() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_multiple_values() -> anyhow::Result<()> {
+async fn test_combine_with_previous_multiple_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.combine_with_previous();
@@ -229,7 +231,7 @@ async fn test_combine_with_previous_multiple_values() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_no_previous_value_emits() -> anyhow::Result<()> {
+async fn test_combine_with_previous_no_previous_value_emits() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.combine_with_previous();
@@ -248,7 +250,7 @@ async fn test_combine_with_previous_no_previous_value_emits() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_single_previous_value() -> anyhow::Result<()> {
+async fn test_combine_with_previous_single_previous_value() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.combine_with_previous();
@@ -283,7 +285,7 @@ async fn test_combine_with_previous_single_previous_value() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_single_value_stream() -> anyhow::Result<()> {
+async fn test_combine_with_previous_single_value_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.combine_with_previous();
@@ -306,7 +308,7 @@ async fn test_combine_with_previous_single_value_stream() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_stream_ends() -> anyhow::Result<()> {
+async fn test_combine_with_previous_stream_ends() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.combine_with_previous();

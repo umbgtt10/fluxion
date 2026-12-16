@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::TakeItemsExt;
 use fluxion_test_utils::{
     helpers::{assert_stream_ended, test_channel, unwrap_stream},
@@ -11,7 +12,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_take_limits_items() -> anyhow::Result<()> {
+async fn test_take_limits_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<_>>();
     let mut result = stream.take_items(2);
@@ -38,7 +39,7 @@ async fn test_take_limits_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_zero_items() -> anyhow::Result<()> {
+async fn test_take_zero_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<_>>();
     let mut result = stream.take_items(0);

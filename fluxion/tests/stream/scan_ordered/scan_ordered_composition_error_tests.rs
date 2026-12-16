@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, ScanOrderedExt};
 use fluxion_test_utils::person::Person;
@@ -12,7 +13,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_chained_scan_ordered_error_propagation() -> anyhow::Result<()> {
+async fn test_chained_scan_ordered_error_propagation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<Person>>();
 
@@ -75,7 +76,7 @@ async fn test_chained_scan_ordered_error_propagation() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_error_propagation_into_scan_ordered() -> anyhow::Result<()> {
+async fn test_filter_ordered_error_propagation_into_scan_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<Person>>();
 
@@ -133,7 +134,7 @@ async fn test_filter_ordered_error_propagation_into_scan_ordered() -> anyhow::Re
 }
 
 #[tokio::test]
-async fn test_map_ordered_error_propagation_into_scan_ordered() -> anyhow::Result<()> {
+async fn test_map_ordered_error_propagation_into_scan_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<Person>>();
 

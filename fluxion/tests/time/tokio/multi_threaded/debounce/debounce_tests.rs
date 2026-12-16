@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{DebounceExt, TokioTimestamped};
@@ -11,14 +12,15 @@ use fluxion_test_utils::{
     test_data::{person_alice, TestData},
 };
 use std::time::Duration;
+use tokio::spawn;
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn test_debounce_across_threads() -> anyhow::Result<()> {
+async fn test_debounce_across_threads() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
 
-    let handle = tokio::spawn(async move {
+    let handle = spawn(async move {
         let mut debounced = stream.debounce(Duration::from_millis(100));
         unwrap_stream(&mut debounced, 200).await
     });

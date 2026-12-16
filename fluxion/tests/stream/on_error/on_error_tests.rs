@@ -5,6 +5,7 @@
 
 //! Tests for the `on_error` operator implementing Chain of Responsibility pattern.
 
+use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::OnErrorExt;
@@ -18,7 +19,7 @@ use fluxion_test_utils::{
 use std::sync::Arc;
 
 #[tokio::test]
-async fn test_on_error_chain_of_responsibility() -> anyhow::Result<()> {
+async fn test_on_error_chain_of_responsibility() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream
@@ -63,7 +64,7 @@ async fn test_on_error_chain_of_responsibility() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_conditional_based_on_error_content() -> anyhow::Result<()> {
+async fn test_on_error_conditional_based_on_error_content() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|err| err.to_string().contains("transient"));
@@ -102,7 +103,7 @@ async fn test_on_error_conditional_based_on_error_content() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_on_error_consumes_all_errors() -> anyhow::Result<()> {
+async fn test_on_error_consumes_all_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|_err| true);
@@ -152,7 +153,7 @@ async fn test_on_error_consumes_all_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_continues_after_consumed_error() -> anyhow::Result<()> {
+async fn test_on_error_continues_after_consumed_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|_| true);
@@ -209,7 +210,7 @@ async fn test_on_error_continues_after_consumed_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_empty_stream() -> anyhow::Result<()> {
+async fn test_on_error_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|_| true);
@@ -223,7 +224,7 @@ async fn test_on_error_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_multiple_consecutive_errors() -> anyhow::Result<()> {
+async fn test_on_error_multiple_consecutive_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|err| err.to_string().contains("user"));
@@ -268,7 +269,7 @@ async fn test_on_error_multiple_consecutive_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_only_errors_stream() -> anyhow::Result<()> {
+async fn test_on_error_only_errors_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|_| true);
@@ -292,7 +293,7 @@ async fn test_on_error_only_errors_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_partial_chain() -> anyhow::Result<()> {
+async fn test_on_error_partial_chain() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream
@@ -339,7 +340,7 @@ async fn test_on_error_partial_chain() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_preserves_value_order() -> anyhow::Result<()> {
+async fn test_on_error_preserves_value_order() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|_| true);
@@ -383,7 +384,7 @@ async fn test_on_error_preserves_value_order() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_propagates_all_errors() -> anyhow::Result<()> {
+async fn test_on_error_propagates_all_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|_err| false);
@@ -428,7 +429,7 @@ async fn test_on_error_propagates_all_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_selective_by_message_content() -> anyhow::Result<()> {
+async fn test_on_error_selective_by_message_content() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|err| err.to_string().contains("user"));
@@ -472,7 +473,7 @@ async fn test_on_error_selective_by_message_content() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_three_level_chain() -> anyhow::Result<()> {
+async fn test_on_error_three_level_chain() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream
@@ -515,7 +516,7 @@ async fn test_on_error_three_level_chain() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_with_side_effects() -> anyhow::Result<()> {
+async fn test_on_error_with_side_effects() -> Result<()> {
     // Arrange
     let error_log = Arc::new(Mutex::new(Vec::new()));
     let error_log_clone = Arc::clone(&error_log);

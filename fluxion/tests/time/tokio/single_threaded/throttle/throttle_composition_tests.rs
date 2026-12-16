@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
@@ -20,7 +21,7 @@ use tokio::spawn;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_throttle_before_map_ordered() -> anyhow::Result<()> {
+async fn test_throttle_before_map_ordered() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -67,7 +68,7 @@ async fn test_throttle_before_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_throttle_chained_with_map() -> anyhow::Result<()> {
+async fn test_throttle_chained_with_map() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -121,7 +122,7 @@ async fn test_throttle_chained_with_map() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_throttle_chained_with_take_while_with() -> anyhow::Result<()> {
+async fn test_throttle_chained_with_take_while_with() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -172,7 +173,7 @@ async fn test_throttle_chained_with_take_while_with() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_throttle_chained_with_throttle() -> anyhow::Result<()> {
+async fn test_throttle_chained_with_throttle() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

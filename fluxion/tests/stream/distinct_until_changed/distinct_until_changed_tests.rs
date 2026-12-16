@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::HasTimestamp;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::DistinctUntilChangedExt;
@@ -13,9 +14,10 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
     test_data::{person_alice, person_bob, person_charlie, TestData},
 };
+use tokio::time::sleep;
 
 #[tokio::test]
-async fn test_distinct_until_changed_alternating() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_alternating() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed();
@@ -68,7 +70,7 @@ async fn test_distinct_until_changed_alternating() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_basic() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_basic() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed();
@@ -137,7 +139,7 @@ async fn test_distinct_until_changed_basic() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_boolean_toggle() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_boolean_toggle() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<bool>>();
     let mut distinct = stream.distinct_until_changed();
@@ -182,7 +184,7 @@ async fn test_distinct_until_changed_boolean_toggle() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_different_types() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_different_types() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed();
@@ -235,7 +237,7 @@ async fn test_distinct_until_changed_different_types() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_empty_stream() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed();
@@ -250,7 +252,7 @@ async fn test_distinct_until_changed_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_fresh_timestamps() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_fresh_timestamps() -> Result<()> {
     use std::time::Duration;
 
     // Arrange
@@ -263,13 +265,13 @@ async fn test_distinct_until_changed_fresh_timestamps() -> anyhow::Result<()> {
     let ts1 = first.timestamp();
 
     // Act
-    tokio::time::sleep(Duration::from_millis(10)).await;
+    sleep(Duration::from_millis(10)).await;
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Act
-    tokio::time::sleep(Duration::from_millis(10)).await;
+    sleep(Duration::from_millis(10)).await;
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
@@ -286,7 +288,7 @@ async fn test_distinct_until_changed_fresh_timestamps() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_many_duplicates() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_many_duplicates() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed();
@@ -319,7 +321,7 @@ async fn test_distinct_until_changed_many_duplicates() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_single_value() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_single_value() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed();
@@ -343,7 +345,7 @@ async fn test_distinct_until_changed_single_value() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_with_filter_ordered() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_with_filter_ordered() -> Result<()> {
     use fluxion_test_utils::test_data::{animal_dog, person_dave};
 
     // Arrange

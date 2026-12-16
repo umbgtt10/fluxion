@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
@@ -19,7 +20,7 @@ use tokio::spawn;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_sample_before_map_ordered() -> anyhow::Result<()> {
+async fn test_sample_before_map_ordered() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -56,7 +57,7 @@ async fn test_sample_before_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_chained_with_combine_with_previous() -> anyhow::Result<()> {
+async fn test_sample_chained_with_combine_with_previous() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -111,7 +112,7 @@ async fn test_sample_chained_with_combine_with_previous() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_sample_chained_with_map() -> anyhow::Result<()> {
+async fn test_sample_chained_with_map() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -149,7 +150,7 @@ async fn test_sample_chained_with_map() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_chained_with_scan_ordered() -> anyhow::Result<()> {
+async fn test_sample_chained_with_scan_ordered() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

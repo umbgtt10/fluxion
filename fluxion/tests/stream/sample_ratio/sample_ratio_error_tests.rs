@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `sample_ratio` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::SampleRatioExt;
 use fluxion_test_utils::helpers::{
@@ -14,7 +15,7 @@ use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{person_alice, person_bob, person_charlie, TestData};
 
 #[tokio::test]
-async fn test_sample_ratio_error_on_empty_stream() -> anyhow::Result<()> {
+async fn test_sample_ratio_error_on_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(0.5, 42);
@@ -33,7 +34,7 @@ async fn test_sample_ratio_error_on_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_error_preserves_message() -> anyhow::Result<()> {
+async fn test_sample_ratio_error_preserves_message() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(1.0, 42);
@@ -60,7 +61,7 @@ async fn test_sample_ratio_error_preserves_message() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_interleaved_errors_and_values() -> anyhow::Result<()> {
+async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(1.0, 42);
@@ -108,7 +109,7 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_sample_ratio_multiple_errors_pass_through() -> anyhow::Result<()> {
+async fn test_sample_ratio_multiple_errors_pass_through() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(0.5, 42);
@@ -138,7 +139,7 @@ async fn test_sample_ratio_multiple_errors_pass_through() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> anyhow::Result<()> {
+async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(1.0, 42);
@@ -174,7 +175,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn test_sample_ratio_passes_through_errors_with_ratio_zero() -> anyhow::Result<()> {
+async fn test_sample_ratio_passes_through_errors_with_ratio_zero() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(0.0, 42);

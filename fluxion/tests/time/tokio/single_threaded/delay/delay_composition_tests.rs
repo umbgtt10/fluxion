@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::IntoStream;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
@@ -16,7 +17,7 @@ use std::time::Duration;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_delay_before_map_ordered() -> anyhow::Result<()> {
+async fn test_delay_before_map_ordered() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -55,7 +56,7 @@ async fn test_delay_before_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_delay_chaining_with_filter_ordered() -> anyhow::Result<()> {
+async fn test_delay_chaining_with_filter_ordered() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -98,7 +99,7 @@ async fn test_delay_chaining_with_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_delay_chaining_with_map_ordered() -> anyhow::Result<()> {
+async fn test_delay_chaining_with_map_ordered() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -148,7 +149,7 @@ async fn test_delay_chaining_with_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_then_delay() -> anyhow::Result<()> {
+async fn test_merge_with_then_delay() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

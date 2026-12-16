@@ -5,6 +5,7 @@
 
 //! Composition tests for `FluxionShared` with other operators.
 
+use anyhow::Result;
 use fluxion_core::Timestamped;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::ShareExt;
@@ -18,7 +19,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> anyhow::Result<()> {
+async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;
@@ -64,7 +65,7 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> anyh
 }
 
 #[tokio::test]
-async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> anyhow::Result<()> {
+async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;
@@ -114,7 +115,7 @@ async fn shared_with_distinct_until_changed_tracks_state_per_subscriber() -> any
 }
 
 #[tokio::test]
-async fn shared_with_filter_ordered_each_subscriber_filters_independently() -> anyhow::Result<()> {
+async fn shared_with_filter_ordered_each_subscriber_filters_independently() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;
@@ -157,7 +158,7 @@ async fn shared_with_filter_ordered_each_subscriber_filters_independently() -> a
 }
 
 #[tokio::test]
-async fn shared_with_map_ordered_transforms_per_subscriber() -> anyhow::Result<()> {
+async fn shared_with_map_ordered_transforms_per_subscriber() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;
@@ -200,7 +201,7 @@ async fn shared_with_map_ordered_transforms_per_subscriber() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn shared_with_mixed_combine_latest_combines_subscribers() -> anyhow::Result<()> {
+async fn shared_with_mixed_combine_latest_combines_subscribers() -> Result<()> {
     // Arrange
     let (tx1, rx1) = test_channel::<Sequenced<TestData>>();
     let (tx2, rx2) = test_channel::<Sequenced<TestData>>();
@@ -264,7 +265,7 @@ async fn shared_with_mixed_combine_latest_combines_subscribers() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn shared_with_scan_ordered_accumulates_per_subscriber() -> anyhow::Result<()> {
+async fn shared_with_scan_ordered_accumulates_per_subscriber() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;
@@ -330,7 +331,7 @@ async fn shared_with_scan_ordered_accumulates_per_subscriber() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn shared_with_transient_combine_latest_combines_subscribers() -> anyhow::Result<()> {
+async fn shared_with_transient_combine_latest_combines_subscribers() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;
@@ -392,8 +393,7 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> anyhow::
 }
 
 #[tokio::test]
-async fn shared_with_transient_filtered_combine_latest_combines_subscribers() -> anyhow::Result<()>
-{
+async fn shared_with_transient_filtered_combine_latest_combines_subscribers() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let source = rx;

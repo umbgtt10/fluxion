@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `map_ordered` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::{CombineWithPreviousExt, MapOrderedExt};
 use fluxion_test_utils::{
@@ -13,7 +14,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_map_ordered_chain_after_error() -> anyhow::Result<()> {
+async fn test_map_ordered_chain_after_error() -> Result<()> {
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
     // Chain combine_with_previous and map
@@ -51,7 +52,7 @@ async fn test_map_ordered_chain_after_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_preserves_error_passthrough() -> anyhow::Result<()> {
+async fn test_map_ordered_preserves_error_passthrough() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -81,7 +82,7 @@ async fn test_map_ordered_preserves_error_passthrough() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_propagates_errors() -> anyhow::Result<()> {
+async fn test_map_ordered_propagates_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -118,7 +119,7 @@ async fn test_map_ordered_propagates_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_transformation_after_error() -> anyhow::Result<()> {
+async fn test_map_ordered_transformation_after_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 

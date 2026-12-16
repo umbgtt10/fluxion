@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::time::{SampleExt, TokioTimestamped};
 use fluxion_test_utils::helpers::{recv_timeout, test_channel_with_errors};
@@ -14,7 +15,7 @@ use tokio::spawn;
 use tokio::time::pause;
 
 #[tokio::test]
-async fn test_sample_propagates_errors() -> anyhow::Result<()> {
+async fn test_sample_propagates_errors() -> Result<()> {
     // Arrange
     pause();
 

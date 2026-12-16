@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `distinct_until_changed` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::DistinctUntilChangedExt;
 use fluxion_test_utils::{
@@ -14,7 +15,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_distinct_until_changed_alternating_errors_and_values() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_alternating_errors_and_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<bool>>();
     let mut result = stream.distinct_until_changed();
@@ -67,7 +68,7 @@ async fn test_distinct_until_changed_alternating_errors_and_values() -> anyhow::
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_error_at_start() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_error_at_start() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.distinct_until_changed();
@@ -114,7 +115,7 @@ async fn test_distinct_until_changed_error_at_start() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_error_between_duplicates() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_error_between_duplicates() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.distinct_until_changed();
@@ -169,7 +170,7 @@ async fn test_distinct_until_changed_error_between_duplicates() -> anyhow::Resul
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_error_only_stream() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_error_only_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.distinct_until_changed();
@@ -202,7 +203,7 @@ async fn test_distinct_until_changed_error_only_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_multiple_errors() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_multiple_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.distinct_until_changed();
@@ -258,7 +259,7 @@ async fn test_distinct_until_changed_multiple_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_preserves_state_after_error() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_preserves_state_after_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.distinct_until_changed();
@@ -311,7 +312,7 @@ async fn test_distinct_until_changed_preserves_state_after_error() -> anyhow::Re
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_propagates_errors() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_propagates_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.distinct_until_changed();

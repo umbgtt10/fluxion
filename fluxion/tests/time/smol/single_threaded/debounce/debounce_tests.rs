@@ -8,11 +8,13 @@ use fluxion_rx::runtime::impls::smol::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{DebounceExt, SmolTimestamped};
 use futures::StreamExt;
+use smol::block_on;
+use smol::Timer as TimerFuture;
 use std::time::Duration;
 
 #[test]
 fn test_debounce_smol_single_threaded() {
-    smol::block_on(async {
+    block_on(async {
         // Arrange
         let (tx, rx) = test_channel();
         let mut debounced = rx.debounce(Duration::from_millis(100));
@@ -21,7 +23,7 @@ fn test_debounce_smol_single_threaded() {
         // Act
         tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
             .unwrap();
-        smol::Timer::after(Duration::from_millis(10)).await;
+        TimerFuture::after(Duration::from_millis(10)).await;
         tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
             .unwrap();
         drop(tx);

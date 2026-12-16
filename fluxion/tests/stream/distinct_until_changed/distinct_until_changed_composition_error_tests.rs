@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::{DistinctUntilChangedExt, MapOrderedExt};
 use fluxion_test_utils::{
@@ -11,7 +12,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_distinct_until_changed_multiple_errors_in_composition() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_multiple_errors_in_composition() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 

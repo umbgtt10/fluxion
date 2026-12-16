@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::emit_when::EmitWhenExt;
 use fluxion_rx::stream::CombinedState;
 use fluxion_test_utils::{
@@ -17,7 +18,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_emit_when_both_values_required() -> anyhow::Result<()> {
+async fn test_emit_when_both_values_required() -> Result<()> {
     // Arrange This test highlights that emit_when needs BOTH values
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -50,7 +51,7 @@ async fn test_emit_when_both_values_required() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_complex_multi_condition() -> anyhow::Result<()> {
+async fn test_emit_when_complex_multi_condition() -> Result<()> {
     // Arrange Complex business logic - emit when:
     // - Source is a Person with even age
     // - Filter is an Animal with legs > 2
@@ -106,7 +107,7 @@ async fn test_emit_when_complex_multi_condition() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_cross_type_comparison() -> anyhow::Result<()> {
+async fn test_emit_when_cross_type_comparison() -> Result<()> {
     // Arrange Emit when person age equals animal legs (silly but valid comparison)
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -149,7 +150,7 @@ async fn test_emit_when_cross_type_comparison() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_delta_based_filtering() -> anyhow::Result<()> {
+async fn test_emit_when_delta_based_filtering() -> Result<()> {
     // Arrange Emit when absolute difference between ages > 10
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -197,7 +198,7 @@ async fn test_emit_when_delta_based_filtering() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_empty_streams() -> anyhow::Result<()> {
+async fn test_emit_when_empty_streams() -> Result<()> {
     // Arrange
     let filter_fn = |_: &CombinedState<TestData>| -> bool { true };
 
@@ -216,7 +217,7 @@ async fn test_emit_when_empty_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_filter_compares_source_and_filter() -> anyhow::Result<()> {
+async fn test_emit_when_filter_compares_source_and_filter() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -298,7 +299,7 @@ async fn test_emit_when_filter_panics() {
 }
 
 #[tokio::test]
-async fn test_emit_when_filter_stream_closes() -> anyhow::Result<()> {
+async fn test_emit_when_filter_stream_closes() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -336,7 +337,7 @@ async fn test_emit_when_filter_stream_closes() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_filter_stream_updates_trigger_reevaluation() -> anyhow::Result<()> {
+async fn test_emit_when_filter_stream_updates_trigger_reevaluation() -> Result<()> {
     // Arrange Emit when source age >= filter legs * 10
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -381,7 +382,7 @@ async fn test_emit_when_filter_stream_updates_trigger_reevaluation() -> anyhow::
 }
 
 #[tokio::test]
-async fn test_emit_when_multiple_source_updates_with_comparison() -> anyhow::Result<()> {
+async fn test_emit_when_multiple_source_updates_with_comparison() -> Result<()> {
     // Arrange Emit when person age is even AND greater than animal legs
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -442,7 +443,7 @@ async fn test_emit_when_multiple_source_updates_with_comparison() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn test_emit_when_name_length_comparison() -> anyhow::Result<()> {
+async fn test_emit_when_name_length_comparison() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -490,7 +491,7 @@ async fn test_emit_when_name_length_comparison() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_source_stream_closes_after_filter() -> anyhow::Result<()> {
+async fn test_emit_when_source_stream_closes_after_filter() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();
@@ -532,7 +533,7 @@ async fn test_emit_when_source_stream_closes_after_filter() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_emit_when_stateful_comparison() -> anyhow::Result<()> {
+async fn test_emit_when_stateful_comparison() -> Result<()> {
     // Arrange Emit when source value is strictly greater than filter value
     // This test shows emit_when is useful for "greater than threshold" patterns
     let (source_tx, source_stream) = test_channel();
@@ -600,7 +601,7 @@ async fn test_emit_when_stateful_comparison() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_threshold_comparison() -> anyhow::Result<()> {
+async fn test_emit_when_threshold_comparison() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel();
     let (filter_tx, filter_stream) = test_channel();

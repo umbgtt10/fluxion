@@ -8,6 +8,7 @@
 //! These tests verify that `on_error` correctly handles errors from upstream
 //! operators in various composition scenarios.
 
+use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::{FluxionError, HasTimestamp, StreamItem};
 use fluxion_rx::stream::prelude::*;
@@ -23,8 +24,7 @@ use fluxion_test_utils::{
 use std::sync::Arc;
 
 #[tokio::test]
-async fn test_on_error_before_ordered_merge_handles_individual_stream_errors() -> anyhow::Result<()>
-{
+async fn test_on_error_before_ordered_merge_handles_individual_stream_errors() -> Result<()> {
     // Arrange Each stream has its own error handler before merging
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -76,7 +76,7 @@ async fn test_on_error_before_ordered_merge_handles_individual_stream_errors() -
 }
 
 #[tokio::test]
-async fn test_on_error_empty_pipeline_with_errors() -> anyhow::Result<()> {
+async fn test_on_error_empty_pipeline_with_errors() -> Result<()> {
     // Arrange Pipeline that only receives errors, no values
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -109,7 +109,7 @@ async fn test_on_error_empty_pipeline_with_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_handles_errors_from_combine_latest() -> anyhow::Result<()> {
+async fn test_on_error_handles_errors_from_combine_latest() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<i32>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<i32>>();
@@ -147,7 +147,7 @@ async fn test_on_error_handles_errors_from_combine_latest() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_on_error_handles_errors_from_ordered_merge() -> anyhow::Result<()> {
+async fn test_on_error_handles_errors_from_ordered_merge() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -203,7 +203,7 @@ async fn test_on_error_handles_errors_from_ordered_merge() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_on_error_handles_errors_from_take_latest_when() -> anyhow::Result<()> {
+async fn test_on_error_handles_errors_from_take_latest_when() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -271,7 +271,7 @@ async fn test_on_error_handles_errors_from_take_latest_when() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn test_on_error_handles_rapid_consecutive_errors_in_pipeline() -> anyhow::Result<()> {
+async fn test_on_error_handles_rapid_consecutive_errors_in_pipeline() -> Result<()> {
     // Arrange Test that rapid consecutive errors are all handled correctly
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -303,7 +303,7 @@ async fn test_on_error_handles_rapid_consecutive_errors_in_pipeline() -> anyhow:
 }
 
 #[tokio::test]
-async fn test_on_error_propagation_stops_at_first_handler() -> anyhow::Result<()> {
+async fn test_on_error_propagation_stops_at_first_handler() -> Result<()> {
     // Arrange Multiple on_error handlers - error stops at first matching handler
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -362,7 +362,7 @@ async fn test_on_error_propagation_stops_at_first_handler() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_on_error_selective_handling_in_composed_pipeline() -> anyhow::Result<()> {
+async fn test_on_error_selective_handling_in_composed_pipeline() -> Result<()> {
     // Arrange Complex pipeline with selective error handling
     // source -> map_ordered -> on_error(handles "transient") -> filter_ordered -> on_error(handles "validation")
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -446,7 +446,7 @@ async fn test_on_error_selective_handling_in_composed_pipeline() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn test_on_error_with_combine_with_previous_maintains_previous_value() -> anyhow::Result<()> {
+async fn test_on_error_with_combine_with_previous_maintains_previous_value() -> Result<()> {
     // Arrange combine_with_previous tracks previous value, on_error handles errors
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -484,7 +484,7 @@ async fn test_on_error_with_combine_with_previous_maintains_previous_value() -> 
 }
 
 #[tokio::test]
-async fn test_on_error_with_scan_ordered_preserves_accumulator_state() -> anyhow::Result<()> {
+async fn test_on_error_with_scan_ordered_preserves_accumulator_state() -> Result<()> {
     // Arrange scan_ordered accumulates state, on_error handles errors without affecting state
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 

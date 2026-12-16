@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::take_while_with::TakeWhileExt;
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_stream, unwrap_value,
@@ -13,7 +14,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_take_while_always_true() -> anyhow::Result<()> {
+async fn test_take_while_always_true() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -58,7 +59,7 @@ async fn test_take_while_always_true() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_basic() -> anyhow::Result<()> {
+async fn test_take_while_basic() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -115,7 +116,7 @@ async fn test_take_while_basic() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_complex_predicate() -> anyhow::Result<()> {
+async fn test_take_while_complex_predicate() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -161,7 +162,7 @@ async fn test_take_while_complex_predicate() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_empty_source() -> anyhow::Result<()> {
+async fn test_take_while_empty_source() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -181,7 +182,7 @@ async fn test_take_while_empty_source() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_filer_unset() -> anyhow::Result<()> {
+async fn test_take_while_filer_unset() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (_, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -200,7 +201,7 @@ async fn test_take_while_filer_unset() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_filter_changes_back_to_true() -> anyhow::Result<()> {
+async fn test_take_while_filter_changes_back_to_true() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -241,7 +242,7 @@ async fn test_take_while_filter_changes_back_to_true() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_filter_updates_without_source() -> anyhow::Result<()> {
+async fn test_take_while_filter_updates_without_source() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -278,7 +279,7 @@ async fn test_take_while_filter_updates_without_source() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_interleaved_updates() -> anyhow::Result<()> {
+async fn test_take_while_interleaved_updates() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -333,7 +334,7 @@ async fn test_take_while_interleaved_updates() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_multiple_source_items_same_filter() -> anyhow::Result<()> {
+async fn test_take_while_multiple_source_items_same_filter() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -389,7 +390,7 @@ async fn test_take_while_multiple_source_items_same_filter() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_take_while_with_already_terminated() -> anyhow::Result<()> {
+async fn test_take_while_with_already_terminated() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -425,7 +426,7 @@ async fn test_take_while_with_already_terminated() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_while_with_alternating_filter_values() -> anyhow::Result<()> {
+async fn test_take_while_with_alternating_filter_values() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -467,7 +468,7 @@ async fn test_take_while_with_alternating_filter_values() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_take_while_with_filter_false_on_first_source() -> anyhow::Result<()> {
+async fn test_take_while_with_filter_false_on_first_source() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -486,7 +487,7 @@ async fn test_take_while_with_filter_false_on_first_source() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_take_while_with_filter_updates_then_source() -> anyhow::Result<()> {
+async fn test_take_while_with_filter_updates_then_source() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -515,7 +516,7 @@ async fn test_take_while_with_filter_updates_then_source() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_take_while_with_source_before_filter() -> anyhow::Result<()> {
+async fn test_take_while_with_source_before_filter() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();

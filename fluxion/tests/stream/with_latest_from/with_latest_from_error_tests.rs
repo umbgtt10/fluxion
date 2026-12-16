@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::HasTimestamp;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::{CombinedState, WithLatestFromExt};
@@ -12,7 +13,7 @@ use fluxion_test_utils::test_wrapper::TestWrapper;
 use fluxion_test_utils::{helpers::assert_no_element_emitted, sequenced::Sequenced};
 
 #[tokio::test]
-async fn test_with_latest_from_error_before_secondary_ready() -> anyhow::Result<()> {
+async fn test_with_latest_from_error_before_secondary_ready() -> Result<()> {
     // Arrange
     let (primary_tx, primary_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (_, secondary_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -35,7 +36,7 @@ async fn test_with_latest_from_error_before_secondary_ready() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn test_with_latest_from_propagates_primary_error() -> anyhow::Result<()> {
+async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
     // Arrange
     let (primary_tx, primary_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (secondary_tx, secondary_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -93,7 +94,7 @@ async fn test_with_latest_from_propagates_primary_error() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_with_latest_from_propagates_secondary_error() -> anyhow::Result<()> {
+async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
     // Arrange
     let (primary_tx, primary_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (secondary_tx, secondary_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -152,7 +153,7 @@ async fn test_with_latest_from_propagates_secondary_error() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_with_latest_from_selector_continues_after_error() -> anyhow::Result<()> {
+async fn test_with_latest_from_selector_continues_after_error() -> Result<()> {
     // Arrange
     let (primary_tx, primary_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (secondary_tx, secondary_stream) = test_channel_with_errors::<Sequenced<TestData>>();

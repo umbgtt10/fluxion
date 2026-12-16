@@ -3,6 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
+use fluxion_rx::stream::CombinedState;
 use fluxion_rx::stream::{CombineLatestExt, MapOrderedExt, OrderedStreamExt, ScanOrderedExt};
 use fluxion_test_utils::{
     helpers::{test_channel, unwrap_stream, unwrap_value},
@@ -11,7 +13,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_combine_latest_scan_ordered_total_age() -> anyhow::Result<()> {
+async fn test_combine_latest_scan_ordered_total_age() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -19,13 +21,13 @@ async fn test_combine_latest_scan_ordered_total_age() -> anyhow::Result<()> {
     let person_stream = person_rx;
     let animal_stream = animal_rx;
 
-    let combine_filter = |_: &fluxion_rx::stream::CombinedState<TestData, u64>| true;
+    let combine_filter = |_: &CombinedState<TestData, u64>| true;
 
     let mut stream = person_stream
         .combine_latest(vec![animal_stream], combine_filter)
         .scan_ordered(
             0u32,
-            |total_age: &mut u32, state: &fluxion_rx::stream::CombinedState<TestData, u64>| {
+            |total_age: &mut u32, state: &CombinedState<TestData, u64>| {
                 let values = state.values();
                 let current_sum: u32 = values
                     .iter()
@@ -71,7 +73,7 @@ async fn test_combine_latest_scan_ordered_total_age() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_scan_ordered_name_change() -> anyhow::Result<()> {
+async fn test_ordered_merge_scan_ordered_name_change() -> Result<()> {
     // Arrange
     let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
     let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
@@ -126,7 +128,7 @@ async fn test_ordered_merge_scan_ordered_name_change() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_chained() -> anyhow::Result<()> {
+async fn test_scan_ordered_chained() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -176,7 +178,7 @@ async fn test_scan_ordered_chained() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_composed_with_map_ordered() -> anyhow::Result<()> {
+async fn test_scan_ordered_composed_with_map_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 

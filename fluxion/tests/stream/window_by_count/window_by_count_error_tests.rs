@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `window_by_count` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::WindowByCountExt;
 use fluxion_test_utils::{
@@ -17,7 +18,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_window_by_count_continues_after_error() -> anyhow::Result<()> {
+async fn test_window_by_count_continues_after_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(2);
@@ -50,7 +51,7 @@ async fn test_window_by_count_continues_after_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_error_at_window_boundary() -> anyhow::Result<()> {
+async fn test_window_by_count_error_at_window_boundary() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(2);
@@ -90,7 +91,7 @@ async fn test_window_by_count_error_at_window_boundary() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_error_clears_partial_window() -> anyhow::Result<()> {
+async fn test_window_by_count_error_clears_partial_window() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(3);
@@ -121,7 +122,7 @@ async fn test_window_by_count_error_clears_partial_window() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_window_by_count_error_preserves_error_details() -> anyhow::Result<()> {
+async fn test_window_by_count_error_preserves_error_details() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(2);
@@ -140,7 +141,7 @@ async fn test_window_by_count_error_preserves_error_details() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn test_window_by_count_multiple_errors() -> anyhow::Result<()> {
+async fn test_window_by_count_multiple_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(2);
@@ -179,7 +180,7 @@ async fn test_window_by_count_multiple_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_partial_after_error_on_close() -> anyhow::Result<()> {
+async fn test_window_by_count_partial_after_error_on_close() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = Box::pin(stream.window_by_count::<Sequenced<Vec<TestData>>>(3));
@@ -210,7 +211,7 @@ async fn test_window_by_count_partial_after_error_on_close() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_window_by_count_propagates_error() -> anyhow::Result<()> {
+async fn test_window_by_count_propagates_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.window_by_count::<Sequenced<Vec<TestData>>>(3);
@@ -229,7 +230,7 @@ async fn test_window_by_count_propagates_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_window_by_count_stream_ends_after_error() -> anyhow::Result<()> {
+async fn test_window_by_count_stream_ends_after_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = Box::pin(stream.window_by_count::<Sequenced<Vec<TestData>>>(3));

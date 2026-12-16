@@ -220,6 +220,23 @@ the old: the step's own entries go, nothing grows.
 | S7d | the tests mirror the sources (paired-test-file 158, test-file-name-postfix, tests-layout), once S7c has settled where the sources live |
 | S7e | the design rules (grout4rust's 61), the rest of stern4rust's (named-subject, ordered-impl-functions, the directory counts) and the dry4rust group |
 
+## S7a, as built
+
+- 900 of the 905 imported-path offences gone: every fully qualified path in the sources, tests and benches is a `use`.
+  670 were `anyhow::Result` in test signatures, imported once per file. The README's examples, synced from their
+  test files, import it too, and their dependency lines name `anyhow`.
+- Where the short name was taken, an alias, the same in every file: the crate's own `Result` beside
+  `core::result::Result as CoreResult`; the `Timer` trait beside each runtime's sleep future (`async_io::Timer as
+  AsyncIoTimer`, `embassy_time::Timer as TimerFuture`, `smol::Timer as TimerFuture`); std's `Duration` beside
+  `embassy_time::Duration as EmbassyDuration`.
+- The runtimes' imports carry their runtime's `cfg`, as their items do. `FluxionTask::spawn` imports `spawn` from the
+  one runtime its `cfg`s pick, and the tokio branch's `cfg`, equivalent, is now `feature = "runtime-tokio"`.
+- `subscribe_latest` logged its one error through the crate's `error!` macro's two branches written out by hand:
+  it calls `error!`, which does the same, `tracing` or not.
+- The five left are `DefaultRuntime`'s selection in `time/mod.rs`: imports there are module-registry offences, so
+  they go with S7c. The baselines, re-recorded and compared entry by entry: stern4rust 1,319 to 419, the 900
+  imported paths and nothing else; grout4rust and shuck4rust unchanged.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

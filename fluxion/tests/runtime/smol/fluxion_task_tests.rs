@@ -5,11 +5,12 @@
 
 use fluxion_rx::runtime::fluxion_task::FluxionTask;
 use futures::channel::oneshot;
+use smol::block_on;
 
 #[test]
 fn test_task_cancellation_on_drop() {
     // Arrange
-    smol::block_on(async {
+    block_on(async {
         let (tx, rx) = oneshot::channel();
 
         // Act
@@ -28,7 +29,7 @@ fn test_task_cancellation_on_drop() {
 #[test]
 fn test_task_manual_cancel() {
     // Arrange
-    smol::block_on(async {
+    block_on(async {
         let (tx, rx) = oneshot::channel();
 
         // Act

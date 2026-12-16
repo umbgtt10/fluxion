@@ -5,6 +5,7 @@
 
 //! Composition error tests for `sample_ratio` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, SampleRatioExt};
 use fluxion_test_utils::helpers::{test_channel_with_errors, unwrap_stream, unwrap_value};
@@ -13,7 +14,7 @@ use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{animal_dog, person_alice, person_bob, TestData};
 
 #[tokio::test]
-async fn test_chained_sample_ratios_with_errors() -> anyhow::Result<()> {
+async fn test_chained_sample_ratios_with_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(1.0, 42).sample_ratio(1.0, 99);
@@ -49,7 +50,7 @@ async fn test_chained_sample_ratios_with_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_complex_pipeline_with_multiple_errors() -> anyhow::Result<()> {
+async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -108,7 +109,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_after_filter_ordered_with_errors() -> anyhow::Result<()> {
+async fn test_sample_ratio_after_filter_ordered_with_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -146,7 +147,7 @@ async fn test_sample_ratio_after_filter_ordered_with_errors() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn test_sample_ratio_before_filter_ordered_with_errors() -> anyhow::Result<()> {
+async fn test_sample_ratio_before_filter_ordered_with_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -175,7 +176,7 @@ async fn test_sample_ratio_before_filter_ordered_with_errors() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_sample_ratio_error_preserves_through_composition() -> anyhow::Result<()> {
+async fn test_sample_ratio_error_preserves_through_composition() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -196,7 +197,7 @@ async fn test_sample_ratio_error_preserves_through_composition() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn test_sample_ratio_with_map_ordered_and_errors() -> anyhow::Result<()> {
+async fn test_sample_ratio_with_map_ordered_and_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream
@@ -233,7 +234,7 @@ async fn test_sample_ratio_with_map_ordered_and_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_zero_still_passes_errors_in_composition() -> anyhow::Result<()> {
+async fn test_sample_ratio_zero_still_passes_errors_in_composition() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream

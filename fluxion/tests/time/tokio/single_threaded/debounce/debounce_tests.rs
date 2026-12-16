@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{DebounceExt, TokioTimestamped};
@@ -15,7 +16,7 @@ use std::time::Duration;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_debounce_emits_after_quiet_period() -> anyhow::Result<()> {
+async fn test_debounce_emits_after_quiet_period() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -54,7 +55,7 @@ async fn test_debounce_emits_after_quiet_period() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_emits_pending_on_stream_end() -> anyhow::Result<()> {
+async fn test_debounce_emits_pending_on_stream_end() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -82,7 +83,7 @@ async fn test_debounce_emits_pending_on_stream_end() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_multiple_resets() -> anyhow::Result<()> {
+async fn test_debounce_multiple_resets() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -114,7 +115,7 @@ async fn test_debounce_multiple_resets() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_resets_on_new_value() -> anyhow::Result<()> {
+async fn test_debounce_resets_on_new_value() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -154,7 +155,7 @@ async fn test_debounce_resets_on_new_value() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_stream_ends_without_pending() -> anyhow::Result<()> {
+async fn test_debounce_stream_ends_without_pending() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -182,7 +183,7 @@ async fn test_debounce_stream_ends_without_pending() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_zero_duration() -> anyhow::Result<()> {
+async fn test_debounce_zero_duration() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

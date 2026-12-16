@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::TakeLatestWhenExt;
 use fluxion_test_utils::{
@@ -11,7 +12,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_take_latest_when_alternating_filter_conditions() -> anyhow::Result<()> {
+async fn test_take_latest_when_alternating_filter_conditions() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -53,7 +54,7 @@ async fn test_take_latest_when_alternating_filter_conditions() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_take_latest_when_both_streams_have_errors() -> anyhow::Result<()> {
+async fn test_take_latest_when_both_streams_have_errors() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -101,7 +102,7 @@ async fn test_take_latest_when_both_streams_have_errors() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_take_latest_when_error_before_any_trigger() -> anyhow::Result<()> {
+async fn test_take_latest_when_error_before_any_trigger() -> Result<()> {
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -130,7 +131,7 @@ async fn test_take_latest_when_error_before_any_trigger() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_take_latest_when_filter_predicate_after_error() -> anyhow::Result<()> {
+async fn test_take_latest_when_filter_predicate_after_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -172,7 +173,7 @@ async fn test_take_latest_when_filter_predicate_after_error() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn test_take_latest_when_filter_returns_false() -> anyhow::Result<()> {
+async fn test_take_latest_when_filter_returns_false() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -199,7 +200,7 @@ async fn test_take_latest_when_filter_returns_false() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_multiple_triggers_no_source() -> anyhow::Result<()> {
+async fn test_take_latest_when_multiple_triggers_no_source() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -233,7 +234,7 @@ async fn test_take_latest_when_multiple_triggers_no_source() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_take_latest_when_propagates_source_error() -> anyhow::Result<()> {
+async fn test_take_latest_when_propagates_source_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -276,7 +277,7 @@ async fn test_take_latest_when_propagates_source_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_propagates_trigger_error() -> anyhow::Result<()> {
+async fn test_take_latest_when_propagates_trigger_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -328,7 +329,7 @@ async fn test_take_latest_when_propagates_trigger_error() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_take_latest_when_source_overwritten_between_triggers() -> anyhow::Result<()> {
+async fn test_take_latest_when_source_overwritten_between_triggers() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -367,7 +368,7 @@ async fn test_take_latest_when_source_overwritten_between_triggers() -> anyhow::
 }
 
 #[tokio::test]
-async fn test_take_latest_when_source_updates_dont_emit() -> anyhow::Result<()> {
+async fn test_take_latest_when_source_updates_dont_emit() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -399,7 +400,7 @@ async fn test_take_latest_when_source_updates_dont_emit() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_take_latest_when_trigger_before_source() -> anyhow::Result<()> {
+async fn test_take_latest_when_trigger_before_source() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<i32>>();

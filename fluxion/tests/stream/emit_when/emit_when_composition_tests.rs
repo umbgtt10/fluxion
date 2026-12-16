@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::StreamItem;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::{CombinedState, WithPrevious};
@@ -14,7 +15,7 @@ use fluxion_test_utils::{
 use futures::StreamExt;
 
 #[tokio::test]
-async fn test_combine_with_previous_emit_when_map_ordered() -> anyhow::Result<()> {
+async fn test_combine_with_previous_emit_when_map_ordered() -> Result<()> {
     // Arrange
     let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
     let (threshold_tx, threshold_rx) = test_channel::<Sequenced<TestData>>();
@@ -56,7 +57,7 @@ async fn test_combine_with_previous_emit_when_map_ordered() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_ordered_merge_combine_with_previous_emit_when() -> anyhow::Result<()> {
+async fn test_ordered_merge_combine_with_previous_emit_when() -> Result<()> {
     // Arrange
     let (person1_tx, person1_rx) = test_channel::<Sequenced<TestData>>();
     let (person2_tx, person2_rx) = test_channel::<Sequenced<TestData>>();

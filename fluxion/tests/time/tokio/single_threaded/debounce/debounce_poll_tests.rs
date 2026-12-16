@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{DebounceExt, TokioTimestamped};
@@ -15,7 +16,7 @@ use std::time::Duration;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_debounce_pending_then_new_value_resets() -> anyhow::Result<()> {
+async fn test_debounce_pending_then_new_value_resets() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -55,7 +56,7 @@ async fn test_debounce_pending_then_new_value_resets() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_pending_with_stream_end() -> anyhow::Result<()> {
+async fn test_debounce_pending_with_stream_end() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -85,7 +86,7 @@ async fn test_debounce_pending_with_stream_end() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_pending_without_timer() -> anyhow::Result<()> {
+async fn test_debounce_pending_without_timer() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -115,7 +116,7 @@ async fn test_debounce_pending_without_timer() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_debounce_returns_pending_while_waiting() -> anyhow::Result<()> {
+async fn test_debounce_returns_pending_while_waiting() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

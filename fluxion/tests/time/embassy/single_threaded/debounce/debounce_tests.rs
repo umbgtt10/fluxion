@@ -4,6 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::time::embassy::helpers::{person_alice, test_channel, unwrap_stream, Person};
+use embassy_executor::Executor;
+use embassy_time::Duration as EmbassyDuration;
+use embassy_time::Timer as TimerFuture;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{DebounceExt, EmbassyTimestamped};
@@ -21,7 +24,7 @@ async fn run_test() {
     tx.try_send(EmbassyTimestamped::new(person_alice(), timer.now()))
         .unwrap();
 
-    embassy_time::Timer::after(embassy_time::Duration::from_millis(150)).await;
+    TimerFuture::after(EmbassyDuration::from_millis(150)).await;
 
     // Assert
     let result = unwrap_stream(&mut debounced, 200).await;
@@ -33,7 +36,7 @@ async fn run_test() {
 #[test]
 fn test_debounce_basic() {
     let result = panic::catch_unwind(|| {
-        let executor = Box::leak(Box::new(embassy_executor::Executor::new()));
+        let executor = Box::leak(Box::new(Executor::new()));
         executor.run(|spawner| {
             spawner.must_spawn(run_test());
         });

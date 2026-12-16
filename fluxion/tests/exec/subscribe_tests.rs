@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::CancellationToken;
 use fluxion_rx::exec::subscribe::SubscribeExt;
 use fluxion_test_utils::sequenced::Sequenced;
@@ -35,7 +36,7 @@ impl TestError {
 }
 
 #[tokio::test]
-async fn test_subscribe_cancels_midstream_no_post_cancel_processing() -> anyhow::Result<()> {
+async fn test_subscribe_cancels_midstream_no_post_cancel_processing() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
@@ -104,7 +105,7 @@ async fn test_subscribe_cancels_midstream_no_post_cancel_processing() -> anyhow:
 }
 
 #[tokio::test]
-async fn test_subscribe_empty_stream_completes_without_items() -> anyhow::Result<()> {
+async fn test_subscribe_empty_stream_completes_without_items() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
@@ -148,7 +149,7 @@ async fn test_subscribe_empty_stream_completes_without_items() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_subscribe_error_aggregation_without_callback() -> anyhow::Result<()> {
+async fn test_subscribe_error_aggregation_without_callback() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
@@ -212,7 +213,7 @@ async fn test_subscribe_error_aggregation_without_callback() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_subscribe_errors_then_cancellation_no_post_cancel_processing() -> anyhow::Result<()> {
+async fn test_subscribe_errors_then_cancellation_no_post_cancel_processing() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
@@ -319,7 +320,7 @@ async fn test_subscribe_errors_then_cancellation_no_post_cancel_processing() -> 
 }
 
 #[tokio::test]
-async fn test_subscribe_high_volume_processes_all() -> anyhow::Result<()> {
+async fn test_subscribe_high_volume_processes_all() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
@@ -376,7 +377,7 @@ async fn test_subscribe_high_volume_processes_all() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_subscribe_precancelled_token_processes_nothing() -> anyhow::Result<()> {
+async fn test_subscribe_precancelled_token_processes_nothing() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
@@ -427,7 +428,7 @@ async fn test_subscribe_precancelled_token_processes_nothing() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_subscribe_processes_items_when_waiting_per_item() -> anyhow::Result<()> {
+async fn test_subscribe_processes_items_when_waiting_per_item() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
@@ -526,7 +527,7 @@ async fn test_subscribe_processes_items_when_waiting_per_item() -> anyhow::Resul
 }
 
 #[tokio::test]
-async fn test_subscribe_reports_errors_for_animals_and_collects_people() -> anyhow::Result<()> {
+async fn test_subscribe_reports_errors_for_animals_and_collects_people() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;

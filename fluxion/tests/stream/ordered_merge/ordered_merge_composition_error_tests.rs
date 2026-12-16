@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{into_stream::IntoStream, FluxionError, HasTimestamp, StreamItem};
 use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, OrderedStreamExt};
 use fluxion_test_utils::test_data::{animal, person};
@@ -13,7 +14,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_filter_then_ordered_merge_with_errors() -> anyhow::Result<()> {
+async fn test_filter_then_ordered_merge_with_errors() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -66,7 +67,7 @@ async fn test_filter_then_ordered_merge_with_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_chained_with_errors() -> anyhow::Result<()> {
+async fn test_ordered_merge_chained_with_errors() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -114,7 +115,7 @@ async fn test_ordered_merge_chained_with_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_error_after_filter() -> anyhow::Result<()> {
+async fn test_ordered_merge_error_after_filter() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -163,7 +164,7 @@ async fn test_ordered_merge_error_after_filter() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_error_preserves_timestamp_through_pipeline() -> anyhow::Result<()> {
+async fn test_ordered_merge_error_preserves_timestamp_through_pipeline() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -219,7 +220,7 @@ async fn test_ordered_merge_error_preserves_timestamp_through_pipeline() -> anyh
 }
 
 #[tokio::test]
-async fn test_ordered_merge_errors_only_through_filter() -> anyhow::Result<()> {
+async fn test_ordered_merge_errors_only_through_filter() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -248,7 +249,7 @@ async fn test_ordered_merge_errors_only_through_filter() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_map_filter_chain_with_errors() -> anyhow::Result<()> {
+async fn test_ordered_merge_map_filter_chain_with_errors() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -298,7 +299,7 @@ async fn test_ordered_merge_map_filter_chain_with_errors() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_ordered_merge_multiple_errors_through_map() -> anyhow::Result<()> {
+async fn test_ordered_merge_multiple_errors_through_map() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -350,7 +351,7 @@ async fn test_ordered_merge_multiple_errors_through_map() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_ordered_merge_then_filter_with_errors() -> anyhow::Result<()> {
+async fn test_ordered_merge_then_filter_with_errors() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -398,7 +399,7 @@ async fn test_ordered_merge_then_filter_with_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_then_map_with_errors() -> anyhow::Result<()> {
+async fn test_ordered_merge_then_map_with_errors() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -439,7 +440,7 @@ async fn test_ordered_merge_then_map_with_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_three_streams_filter_map_errors() -> anyhow::Result<()> {
+async fn test_ordered_merge_three_streams_filter_map_errors() -> Result<()> {
     // Arrange
     let (tx1, s1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, s2) = test_channel_with_errors::<Sequenced<TestData>>();

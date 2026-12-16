@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{HasTimestamp, Timestamped};
 use fluxion_rx::stream::with_latest_from::WithLatestFromExt;
 use fluxion_rx::stream::CombinedState;
@@ -21,7 +22,7 @@ fn result_selector(state: &CombinedState<TestData, u64>) -> CombinedState<TestDa
 }
 
 #[tokio::test]
-async fn test_with_latest_from_basic() -> anyhow::Result<()> {
+async fn test_with_latest_from_basic() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
     let (person_tx, person_stream) = test_channel();
@@ -61,7 +62,7 @@ async fn test_with_latest_from_basic() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_with_latest_from_both_streams_close_before_emission() -> anyhow::Result<()> {
+async fn test_with_latest_from_both_streams_close_before_emission() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
@@ -79,7 +80,7 @@ async fn test_with_latest_from_both_streams_close_before_emission() -> anyhow::R
 }
 
 #[tokio::test]
-async fn test_with_latest_from_custom_selector() -> anyhow::Result<()> {
+async fn test_with_latest_from_custom_selector() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
     let (person_tx, person_stream) = test_channel();
@@ -104,7 +105,7 @@ async fn test_with_latest_from_custom_selector() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_with_latest_from_large_number_of_emissions() -> anyhow::Result<()> {
+async fn test_with_latest_from_large_number_of_emissions() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
     let (person_tx, person_stream) = test_channel();
@@ -132,7 +133,7 @@ async fn test_with_latest_from_large_number_of_emissions() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_with_latest_from_multiple_concurrent_streams() -> anyhow::Result<()> {
+async fn test_with_latest_from_multiple_concurrent_streams() -> Result<()> {
     // Arrange
     let (animal_tx1, animal_stream1) = test_channel();
     let (person_tx1, person_stream1) = test_channel();
@@ -170,7 +171,7 @@ async fn test_with_latest_from_multiple_concurrent_streams() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_with_latest_from_ordering_preserved() -> anyhow::Result<()> {
+async fn test_with_latest_from_ordering_preserved() -> Result<()> {
     // Arrange
     let (primary_tx, primary_stream) = test_channel();
     let (secondary_tx, secondary_stream) = test_channel();
@@ -204,7 +205,7 @@ async fn test_with_latest_from_ordering_preserved() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_with_latest_from_primary_completes_early() -> anyhow::Result<()> {
+async fn test_with_latest_from_primary_completes_early() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
     let (person_tx, person_stream) = test_channel();
@@ -235,7 +236,7 @@ async fn test_with_latest_from_primary_completes_early() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_with_latest_from_secondary_completes_early() -> anyhow::Result<()> {
+async fn test_with_latest_from_secondary_completes_early() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
     let (person_tx, person_stream) = test_channel();
@@ -270,7 +271,7 @@ async fn test_with_latest_from_secondary_completes_early() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_with_latest_from_secondary_emits_first_no_output() -> anyhow::Result<()> {
+async fn test_with_latest_from_secondary_emits_first_no_output() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
     let (_person_tx, person_stream) = test_channel();
@@ -287,7 +288,7 @@ async fn test_with_latest_from_secondary_emits_first_no_output() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn test_with_latest_from_secondary_updates_latest() -> anyhow::Result<()> {
+async fn test_with_latest_from_secondary_updates_latest() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
     let (person_tx, person_stream) = test_channel();

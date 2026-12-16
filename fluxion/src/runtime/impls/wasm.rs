@@ -21,12 +21,21 @@ use core::{ops, time::Duration};
 use crate::runtime::{runtime::Runtime, timer::Timer};
 
 #[cfg(feature = "runtime-wasm")]
+use gloo_timers::future::TimeoutFuture;
+
+#[cfg(feature = "runtime-wasm")]
+use js_sys::Date;
+
+#[cfg(feature = "runtime-wasm")]
+use parking_lot::Mutex;
+
+#[cfg(feature = "runtime-wasm")]
 #[derive(Debug)]
 pub struct WasmRuntime;
 
 #[cfg(feature = "runtime-wasm")]
 impl Runtime for WasmRuntime {
-    type Mutex<T: ?Sized> = Arc<parking_lot::Mutex<T>>;
+    type Mutex<T: ?Sized> = Arc<Mutex<T>>;
     type Timer = WasmTimer;
     type Instant = WasmInstant;
 }
@@ -38,7 +47,7 @@ pub struct WasmInstant(u64);
 #[cfg(feature = "runtime-wasm")]
 impl WasmInstant {
     fn now() -> Self {
-        WasmInstant(js_sys::Date::now() as u64)
+        WasmInstant(Date::now() as u64)
     }
 }
 
@@ -89,11 +98,11 @@ pub struct WasmTimer;
 
 #[cfg(feature = "runtime-wasm")]
 impl Timer for WasmTimer {
-    type Sleep = gloo_timers::future::TimeoutFuture;
+    type Sleep = TimeoutFuture;
     type Instant = WasmInstant;
 
     fn sleep_future(&self, duration: Duration) -> Self::Sleep {
-        gloo_timers::future::TimeoutFuture::new(duration.as_millis() as u32)
+        TimeoutFuture::new(duration.as_millis() as u32)
     }
 
     fn now(&self) -> Self::Instant {

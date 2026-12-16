@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::StreamItem;
 use fluxion_rx::stream::{
     CombineLatestExt, CombineWithPreviousExt, DistinctUntilChangedExt, FilterOrderedExt,
@@ -15,7 +16,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_combine_latest_with_distinct_until_changed_composition() -> anyhow::Result<()> {
+async fn test_combine_latest_with_distinct_until_changed_composition() -> Result<()> {
     // Arrange
     let (stream1_tx, stream1) = test_channel::<Sequenced<TestData>>();
     let (stream2_tx, stream2) = test_channel::<Sequenced<TestData>>();
@@ -90,8 +91,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> anyhow
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_with_combine_with_previous_composition() -> anyhow::Result<()>
-{
+async fn test_distinct_until_changed_with_combine_with_previous_composition() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -133,7 +133,7 @@ async fn test_distinct_until_changed_with_combine_with_previous_composition() ->
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_with_map_composition() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_with_map_composition() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -183,7 +183,7 @@ async fn test_distinct_until_changed_with_map_composition() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_filter_ordered_distinct_until_changed() -> anyhow::Result<()> {
+async fn test_filter_ordered_distinct_until_changed() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 

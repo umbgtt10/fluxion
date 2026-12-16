@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::time::async_std::helpers::{person_alice, test_channel, Person};
+use async_std::task::spawn;
 use fluxion_rx::runtime::impls::async_std::AsyncStdTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{AsyncStdTimestamped, TimeoutExt};
@@ -16,7 +17,7 @@ async fn test_timeout_across_threads() {
     let timer = AsyncStdTimer;
     let (tx, stream) = test_channel::<AsyncStdTimestamped<Person>>();
 
-    let handle = async_std::task::spawn(async move {
+    let handle = spawn(async move {
         let mut timed = stream.timeout(Duration::from_millis(200));
         timed.next().await
     });

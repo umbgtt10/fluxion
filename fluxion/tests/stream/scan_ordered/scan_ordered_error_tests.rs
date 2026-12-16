@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `scan_ordered` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::ScanOrderedExt;
 use fluxion_test_utils::{
@@ -14,7 +15,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_scan_ordered_alternating_values_and_errors() -> anyhow::Result<()> {
+async fn test_scan_ordered_alternating_values_and_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(0u32, |total, data| {
@@ -73,7 +74,7 @@ async fn test_scan_ordered_alternating_values_and_errors() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_scan_ordered_error_at_start() -> anyhow::Result<()> {
+async fn test_scan_ordered_error_at_start() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(100, |count, _| {
@@ -114,7 +115,7 @@ async fn test_scan_ordered_error_at_start() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_error_between_values() -> anyhow::Result<()> {
+async fn test_scan_ordered_error_between_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(Vec::<TestData>::new(), |list, data| {
@@ -171,7 +172,7 @@ async fn test_scan_ordered_error_between_values() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_error_doesnt_reset_complex_state() -> anyhow::Result<()> {
+async fn test_scan_ordered_error_doesnt_reset_complex_state() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(
@@ -225,7 +226,7 @@ async fn test_scan_ordered_error_doesnt_reset_complex_state() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn test_scan_ordered_error_with_string_accumulation() -> anyhow::Result<()> {
+async fn test_scan_ordered_error_with_string_accumulation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(String::new(), |acc, data| {
@@ -267,7 +268,7 @@ async fn test_scan_ordered_error_with_string_accumulation() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_scan_ordered_error_with_type_transformation() -> anyhow::Result<()> {
+async fn test_scan_ordered_error_with_type_transformation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(0, |count: &mut i32, data: &TestData| {
@@ -306,7 +307,7 @@ async fn test_scan_ordered_error_with_type_transformation() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_scan_ordered_multiple_consecutive_errors() -> anyhow::Result<()> {
+async fn test_scan_ordered_multiple_consecutive_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(Vec::<String>::new(), |names, data| {
@@ -365,7 +366,7 @@ async fn test_scan_ordered_multiple_consecutive_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_only_errors() -> anyhow::Result<()> {
+async fn test_scan_ordered_only_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(0, |count, _| {
@@ -404,7 +405,7 @@ async fn test_scan_ordered_only_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_scan_ordered_propagates_errors() -> anyhow::Result<()> {
+async fn test_scan_ordered_propagates_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.scan_ordered(0, |count, _| {

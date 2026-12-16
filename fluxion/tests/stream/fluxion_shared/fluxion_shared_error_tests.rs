@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `FluxionShared`.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::ShareExt;
@@ -15,7 +16,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn shared_error_from_source_operator_propagates_to_subscribers() -> anyhow::Result<()> {
+async fn shared_error_from_source_operator_propagates_to_subscribers() -> Result<()> {
     // Arrange - source with an operator that injects error
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -51,7 +52,7 @@ async fn shared_error_from_source_operator_propagates_to_subscribers() -> anyhow
 }
 
 #[tokio::test]
-async fn shared_multiple_errors_propagate_in_order() -> anyhow::Result<()> {
+async fn shared_multiple_errors_propagate_in_order() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
     let source = rx;
@@ -82,7 +83,7 @@ async fn shared_multiple_errors_propagate_in_order() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn shared_propagates_error_and_closes_all_subscribers() -> anyhow::Result<()> {
+async fn shared_propagates_error_and_closes_all_subscribers() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
     let source = rx;

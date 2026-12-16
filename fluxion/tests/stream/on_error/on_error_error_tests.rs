@@ -9,6 +9,7 @@
 //! function has specific behaviors like stateful tracking, conditional logic,
 //! and interaction with different error types.
 
+use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::OnErrorExt;
@@ -21,9 +22,11 @@ use fluxion_test_utils::{
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use tokio::time::sleep;
+use tokio::time::Duration;
 
 #[tokio::test]
-async fn test_on_error_handler_alternating_decision() -> anyhow::Result<()> {
+async fn test_on_error_handler_alternating_decision() -> Result<()> {
     // Arrange Handler that alternates between consuming and propagating
     let toggle = Arc::new(AtomicUsize::new(0));
     let toggle_clone = Arc::clone(&toggle);
@@ -60,7 +63,7 @@ async fn test_on_error_handler_alternating_decision() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_handler_always_consumes() -> anyhow::Result<()> {
+async fn test_on_error_handler_always_consumes() -> Result<()> {
     // Arrange Handler that always returns true (always consumes)
     let error_count = Arc::new(AtomicUsize::new(0));
     let error_count_clone = Arc::clone(&error_count);
@@ -102,7 +105,7 @@ async fn test_on_error_handler_always_consumes() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_handler_decision_based_on_error_content() -> anyhow::Result<()> {
+async fn test_on_error_handler_decision_based_on_error_content() -> Result<()> {
     // Arrange Handler that makes different decisions based on error content
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|err| {
@@ -171,7 +174,7 @@ async fn test_on_error_handler_decision_based_on_error_content() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn test_on_error_handler_never_consumes() -> anyhow::Result<()> {
+async fn test_on_error_handler_never_consumes() -> Result<()> {
     // Arrange Handler that always returns false (never consumes)
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|_| false);
@@ -208,7 +211,7 @@ async fn test_on_error_handler_never_consumes() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_handler_preserves_error_details_on_propagate() -> anyhow::Result<()> {
+async fn test_on_error_handler_preserves_error_details_on_propagate() -> Result<()> {
     // Arrange Verify that propagated errors retain their original content
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
     let mut result = stream.on_error(|err| {
@@ -240,7 +243,7 @@ async fn test_on_error_handler_preserves_error_details_on_propagate() -> anyhow:
 }
 
 #[tokio::test]
-async fn test_on_error_handler_receives_correct_error_type() -> anyhow::Result<()> {
+async fn test_on_error_handler_receives_correct_error_type() -> Result<()> {
     // Arrange
     let received_errors = Arc::new(Mutex::new(Vec::new()));
     let received_errors_clone = Arc::clone(&received_errors);
@@ -287,7 +290,7 @@ async fn test_on_error_handler_receives_correct_error_type() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_on_error_handler_tracks_error_history() -> anyhow::Result<()> {
+async fn test_on_error_handler_tracks_error_history() -> Result<()> {
     // Arrange Handler that tracks history and makes decisions based on patterns
     let history = Arc::new(Mutex::new(Vec::<String>::new()));
     let history_clone = Arc::clone(&history);
@@ -332,7 +335,7 @@ async fn test_on_error_handler_tracks_error_history() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_handler_with_counter_state() -> anyhow::Result<()> {
+async fn test_on_error_handler_with_counter_state() -> Result<()> {
     // Arrange Handler that counts errors and only consumes the first 2
     let error_count = Arc::new(AtomicUsize::new(0));
     let error_count_clone = Arc::clone(&error_count);
@@ -378,7 +381,7 @@ async fn test_on_error_handler_with_counter_state() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_handler_with_external_flag() -> anyhow::Result<()> {
+async fn test_on_error_handler_with_external_flag() -> Result<()> {
     // Arrange Handler behavior controlled by external flag
     let should_consume = Arc::new(AtomicUsize::new(1)); // 1 = consume, 0 = propagate
     let should_consume_clone = Arc::clone(&should_consume);
@@ -419,7 +422,7 @@ async fn test_on_error_handler_with_external_flag() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_handler_with_rate_limiting_behavior() -> anyhow::Result<()> {
+async fn test_on_error_handler_with_rate_limiting_behavior() -> Result<()> {
     // Arrange Handler that consumes up to N errors per "window" (simulated)
     // In this test, we consume up to 2 consecutive errors, then propagate until a value comes
     let consecutive_errors = Arc::new(AtomicUsize::new(0));
@@ -466,7 +469,7 @@ async fn test_on_error_handler_with_rate_limiting_behavior() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_on_error_multiple_errors_same_message() -> anyhow::Result<()> {
+async fn test_on_error_multiple_errors_same_message() -> Result<()> {
     // Arrange Multiple errors with identical messages
     let seen_messages = Arc::new(Mutex::new(Vec::<String>::new()));
     let seen_messages_clone = Arc::clone(&seen_messages);
@@ -523,7 +526,7 @@ async fn test_on_error_multiple_errors_same_message() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_rapid_error_sequence() -> anyhow::Result<()> {
+async fn test_on_error_rapid_error_sequence() -> Result<()> {
     // Arrange Many errors in rapid succession
     let error_count = Arc::new(AtomicUsize::new(0));
     let error_count_clone = Arc::clone(&error_count);
@@ -542,7 +545,7 @@ async fn test_on_error_rapid_error_sequence() -> anyhow::Result<()> {
         ))))?;
     }
 
-    tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
+    sleep(Duration::from_millis(200)).await;
 
     tx.unbounded_send(StreamItem::Value(Sequenced::new(42)))?;
     assert_eq!(

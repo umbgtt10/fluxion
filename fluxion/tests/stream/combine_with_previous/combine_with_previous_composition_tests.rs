@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{StreamItem, Timestamped};
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::CombinedState;
@@ -16,7 +17,7 @@ static COMBINE_FILTER: fn(&CombinedState<TestData, u64>) -> bool = |_| true;
 static FILTER: fn(&TestData) -> bool = |_| true;
 
 #[tokio::test]
-async fn test_combine_latest_combine_with_previous() -> anyhow::Result<()> {
+async fn test_combine_latest_combine_with_previous() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -63,7 +64,7 @@ async fn test_combine_latest_combine_with_previous() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_latest_with_distinct_until_changed_composition() -> anyhow::Result<()> {
+async fn test_combine_latest_with_distinct_until_changed_composition() -> Result<()> {
     // Arrange
     let (stream1_tx, stream1) = test_channel::<Sequenced<TestData>>();
     let (stream2_tx, stream2) = test_channel::<Sequenced<TestData>>();
@@ -133,7 +134,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> anyhow
 }
 
 #[tokio::test]
-async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> anyhow::Result<()> {
+async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> Result<()> {
     // Arrange
     let (person1_tx, person1_rx) = test_channel::<Sequenced<TestData>>();
     let (person2_tx, person2_rx) = test_channel::<Sequenced<TestData>>();
@@ -176,7 +177,7 @@ async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> a
 }
 
 #[tokio::test]
-async fn test_filter_ordered_combine_with_previous() -> anyhow::Result<()> {
+async fn test_filter_ordered_combine_with_previous() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -224,7 +225,7 @@ async fn test_filter_ordered_combine_with_previous() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_combine_with_previous() -> anyhow::Result<()> {
+async fn test_ordered_merge_combine_with_previous() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -267,7 +268,7 @@ async fn test_ordered_merge_combine_with_previous() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_combine_with_previous() -> anyhow::Result<()> {
+async fn test_take_latest_when_combine_with_previous() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();

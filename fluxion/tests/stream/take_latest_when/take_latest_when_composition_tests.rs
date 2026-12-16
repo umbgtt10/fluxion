@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::Timestamped;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::CombinedState;
@@ -20,7 +21,7 @@ static COMBINE_FILTER: fn(&CombinedState<TestData, u64>) -> bool = |_| true;
 static FILTER: fn(&TestData) -> bool = |_| true;
 
 #[tokio::test]
-async fn test_combine_latest_take_latest_when() -> anyhow::Result<()> {
+async fn test_combine_latest_take_latest_when() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -74,7 +75,7 @@ async fn test_combine_latest_take_latest_when() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_take_latest_when() -> anyhow::Result<()> {
+async fn test_filter_ordered_take_latest_when() -> Result<()> {
     // Arrange
     let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_rx) = test_channel::<Sequenced<TestData>>();
@@ -110,7 +111,7 @@ async fn test_filter_ordered_take_latest_when() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_take_latest_when() -> anyhow::Result<()> {
+async fn test_ordered_merge_take_latest_when() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();

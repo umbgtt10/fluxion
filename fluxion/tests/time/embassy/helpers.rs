@@ -7,7 +7,10 @@
 
 use async_channel::{unbounded, Sender};
 use core::pin::Pin;
+use embassy_time::with_timeout;
+use embassy_time::Duration;
 use fluxion_core::StreamItem;
+use futures::stream::unfold;
 use futures::stream::{Stream, StreamExt};
 
 // Test data structures
@@ -36,7 +39,7 @@ where
     T: Send + 'static,
 {
     let (tx, rx) = unbounded();
-    let stream = futures::stream::unfold(rx, |rx| async move {
+    let stream = unfold(rx, |rx| async move {
         rx.recv().await.ok().map(|v| (StreamItem::Value(v), rx))
     });
     (tx, Box::pin(stream))
@@ -48,9 +51,9 @@ pub async fn unwrap_stream<T>(
     timeout_ms: u64,
 ) -> Option<T> {
     // Use embassy_time for timeout
-    let timeout = embassy_time::Duration::from_millis(timeout_ms);
+    let timeout = Duration::from_millis(timeout_ms);
 
-    match embassy_time::with_timeout(timeout, stream.next()).await {
+    match with_timeout(timeout, stream.next()).await {
         Ok(Some(StreamItem::Value(v))) => Some(v),
         Ok(Some(StreamItem::Error(_))) => None,
         Ok(None) => None,

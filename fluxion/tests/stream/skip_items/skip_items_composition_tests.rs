@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::{MapOrderedExt, OrderedStreamExt, SkipItemsExt};
 use fluxion_test_utils::helpers::{test_channel, unwrap_stream, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
@@ -11,7 +12,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_map_ordered_skip_items() -> anyhow::Result<()> {
+async fn test_map_ordered_skip_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -44,7 +45,7 @@ async fn test_map_ordered_skip_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_then_skip_items() -> anyhow::Result<()> {
+async fn test_ordered_merge_then_skip_items() -> Result<()> {
     // Arrange
     let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
     let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();

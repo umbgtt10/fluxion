@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use async_channel::unbounded;
 use fluxion_core::HasTimestamp;
 use fluxion_rx::stream::prelude::*;
@@ -15,7 +16,7 @@ enum Value {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_int_bool() -> anyhow::Result<()> {
+async fn test_take_latest_when_int_bool() -> Result<()> {
     // Arrange
     let (tx_int, rx_int) = unbounded::<Sequenced<Value>>();
     let (tx_trigger, rx_trigger) = unbounded::<Sequenced<Value>>();

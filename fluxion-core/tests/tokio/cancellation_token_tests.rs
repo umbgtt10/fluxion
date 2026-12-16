@@ -4,10 +4,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::CancellationToken;
+use futures::select;
+use futures::task::noop_waker;
 use futures::FutureExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::spawn;
+use tokio::time::{sleep, timeout};
 
 #[tokio::test]
 async fn test_basic_cancellation_flow() {
@@ -15,14 +19,14 @@ async fn test_basic_cancellation_flow() {
     let token = CancellationToken::new();
     let token_worker = token.clone();
 
-    let worker = tokio::spawn(async move {
-        futures::select! {
+    let worker = spawn(async move {
+        select! {
             _ = token_worker.cancelled().fuse() => "cancelled",
-            _ = tokio::time::sleep(Duration::from_secs(10)).fuse() => "timeout",
+            _ = sleep(Duration::from_secs(10)).fuse() => "timeout",
         }
     });
 
-    tokio::time::sleep(Duration::from_millis(10)).await;
+    sleep(Duration::from_millis(10)).await;
 
     // Act
     token.cancel();
@@ -43,7 +47,7 @@ async fn test_cancel_before_first_poll() {
     use core::future::Future;
     use core::task::{Context, Poll};
 
-    let waker = futures::task::noop_waker();
+    let waker = noop_waker();
     let mut cx = Context::from_waker(&waker);
 
     // Act & Assert
@@ -64,7 +68,7 @@ async fn test_cancel_from_multiple_threads() {
         let token_clone = token.clone();
         let count_clone = waiter_count.clone();
 
-        let handle = tokio::spawn(async move {
+        let handle = spawn(async move {
             token_clone.cancelled().await;
             count_clone.fetch_add(1, Ordering::SeqCst);
         });
@@ -74,8 +78,8 @@ async fn test_cancel_from_multiple_threads() {
     let mut cancel_handles = vec![];
     for _ in 0..5 {
         let token_clone = token.clone();
-        let handle = tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(10)).await;
+        let handle = spawn(async move {
+            sleep(Duration::from_millis(10)).await;
             token_clone.cancel();
         });
         cancel_handles.push(handle);
@@ -88,7 +92,7 @@ async fn test_cancel_from_multiple_threads() {
 
     // Assert
     for handle in waiter_handles {
-        tokio::time::timeout(Duration::from_millis(100), handle)
+        timeout(Duration::from_millis(100), handle)
             .await
             .expect("Waiter should complete")
             .expect("Waiter should not panic");
@@ -134,21 +138,21 @@ async fn test_cancellation_propagates_to_all_clones() {
         let token_clone = token.clone();
         let count_clone = count.clone();
 
-        let handle = tokio::spawn(async move {
+        let handle = spawn(async move {
             token_clone.cancelled().await;
             count_clone.fetch_add(1, Ordering::SeqCst);
         });
         handles.push(handle);
     }
 
-    tokio::time::sleep(Duration::from_millis(20)).await;
+    sleep(Duration::from_millis(20)).await;
 
     // Act
     token.cancel();
 
     // Assert
     for handle in handles {
-        tokio::time::timeout(Duration::from_millis(100), handle)
+        timeout(Duration::from_millis(100), handle)
             .await
             .expect("Task should complete")
             .expect("Task should not panic");
@@ -164,26 +168,26 @@ async fn test_cancellation_with_select_macro() {
     let token_work = token.clone();
 
     #[allow(clippy::never_loop)]
-    let worker = tokio::spawn(async move {
+    let worker = spawn(async move {
         loop {
-            futures::select! {
+            select! {
                 _ = token_work.cancelled().fuse() => {
                     return "cancelled";
                 }
-                _ = tokio::time::sleep(Duration::from_secs(10)).fuse() => {
+                _ = sleep(Duration::from_secs(10)).fuse() => {
                     return "completed";
                 }
             }
         }
     });
     #[deny(clippy::never_loop)]
-    tokio::time::sleep(Duration::from_millis(10)).await;
+    sleep(Duration::from_millis(10)).await;
 
     // Act
     token.cancel();
 
     // Assert
-    let result = tokio::time::timeout(Duration::from_millis(100), worker)
+    let result = timeout(Duration::from_millis(100), worker)
         .await
         .expect("Worker should complete after cancellation")
         .expect("Worker should not panic");
@@ -207,18 +211,18 @@ async fn test_cancelled_waits_until_cancel() {
     let token = CancellationToken::new();
     let token_clone = token.clone();
 
-    let handle = tokio::spawn(async move {
+    let handle = spawn(async move {
         token_clone.cancelled().await;
         true
     });
 
-    tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
+    sleep(Duration::from_millis(10)).await;
 
     // Act
     token.cancel();
 
     // Assert
-    let result = tokio::time::timeout(tokio::time::Duration::from_millis(100), handle).await;
+    let result = timeout(Duration::from_millis(100), handle).await;
     assert!(result.is_ok());
     assert!(result.unwrap().unwrap());
 }
@@ -245,9 +249,8 @@ async fn test_drop_token_before_cancel() {
     let token = CancellationToken::new();
     let token_waiter = token.clone();
 
-    let waiter = tokio::spawn(async move {
-        tokio::time::timeout(Duration::from_millis(100), token_waiter.cancelled()).await
-    });
+    let waiter =
+        spawn(async move { timeout(Duration::from_millis(100), token_waiter.cancelled()).await });
 
     // Act
     drop(token);
@@ -268,25 +271,25 @@ async fn test_interleaved_wait_and_cancel() {
     for _ in 0..5 {
         let token_clone = token.clone();
         let completed_clone = completed.clone();
-        handles.push(tokio::spawn(async move {
+        handles.push(spawn(async move {
             token_clone.cancelled().await;
             completed_clone.fetch_add(1, Ordering::SeqCst);
         }));
     }
 
-    tokio::time::sleep(Duration::from_millis(5)).await;
+    sleep(Duration::from_millis(5)).await;
 
     let token_cancel = token.clone();
-    handles.push(tokio::spawn(async move {
-        tokio::time::sleep(Duration::from_millis(10)).await;
+    handles.push(spawn(async move {
+        sleep(Duration::from_millis(10)).await;
         token_cancel.cancel();
     }));
 
     for _ in 0..5 {
         let token_clone = token.clone();
         let completed_clone = completed.clone();
-        handles.push(tokio::spawn(async move {
-            tokio::time::sleep(Duration::from_millis(5)).await;
+        handles.push(spawn(async move {
+            sleep(Duration::from_millis(5)).await;
             token_clone.cancelled().await;
             completed_clone.fetch_add(1, Ordering::SeqCst);
         }));
@@ -294,7 +297,7 @@ async fn test_interleaved_wait_and_cancel() {
 
     // Act & Assert
     for handle in handles {
-        tokio::time::timeout(Duration::from_millis(200), handle)
+        timeout(Duration::from_millis(200), handle)
             .await
             .expect("Task should complete")
             .ok();
@@ -335,7 +338,7 @@ async fn test_late_waiters_see_cancellation() {
     let mut handles = vec![];
     for _ in 0..10 {
         let token_clone = token.clone();
-        let handle = tokio::spawn(async move {
+        let handle = spawn(async move {
             token_clone.cancelled().await;
         });
         handles.push(handle);
@@ -343,7 +346,7 @@ async fn test_late_waiters_see_cancellation() {
 
     // Assert
     for handle in handles {
-        tokio::time::timeout(Duration::from_millis(50), handle)
+        timeout(Duration::from_millis(50), handle)
             .await
             .expect("Late waiter should complete immediately")
             .expect("Late waiter should not panic");
@@ -358,7 +361,7 @@ async fn test_multiple_waiters_all_notified() {
     let mut handles = vec![];
     for _ in 0..10 {
         let token_clone = token.clone();
-        let handle = tokio::spawn(async move {
+        let handle = spawn(async move {
             token_clone.cancelled().await;
         });
         handles.push(handle);
@@ -369,7 +372,7 @@ async fn test_multiple_waiters_all_notified() {
 
     // Assert
     for handle in handles {
-        let result = tokio::time::timeout(tokio::time::Duration::from_millis(100), handle).await;
+        let result = timeout(Duration::from_millis(100), handle).await;
         assert!(result.is_ok());
     }
 }
@@ -386,7 +389,7 @@ async fn test_nested_cancellation_hierarchies() {
     let child1_clone = child1.clone();
     let child2_clone = child2.clone();
 
-    tokio::spawn(async move {
+    spawn(async move {
         parent_clone.cancelled().await;
         child1_clone.cancel();
         child2_clone.cancel();
@@ -395,28 +398,28 @@ async fn test_nested_cancellation_hierarchies() {
     let completed = Arc::new(AtomicUsize::new(0));
 
     let completed1 = completed.clone();
-    let worker1 = tokio::spawn(async move {
+    let worker1 = spawn(async move {
         child1.cancelled().await;
         completed1.fetch_add(1, Ordering::SeqCst);
     });
 
     let completed2 = completed.clone();
-    let worker2 = tokio::spawn(async move {
+    let worker2 = spawn(async move {
         child2.cancelled().await;
         completed2.fetch_add(1, Ordering::SeqCst);
     });
 
-    tokio::time::sleep(Duration::from_millis(10)).await;
+    sleep(Duration::from_millis(10)).await;
 
     // Act
     parent.cancel();
 
     // Assert
-    tokio::time::timeout(Duration::from_millis(100), worker1)
+    timeout(Duration::from_millis(100), worker1)
         .await
         .unwrap()
         .unwrap();
-    tokio::time::timeout(Duration::from_millis(100), worker2)
+    timeout(Duration::from_millis(100), worker2)
         .await
         .unwrap()
         .unwrap();
@@ -440,14 +443,14 @@ async fn test_race_condition_cancel_during_listen_registration() {
         let token = CancellationToken::new();
         let token_cancel = token.clone();
 
-        let handle = tokio::spawn(async move {
+        let handle = spawn(async move {
             token.cancelled().await;
         });
 
         token_cancel.cancel();
 
         // Assert
-        let result = tokio::time::timeout(tokio::time::Duration::from_millis(100), handle).await;
+        let result = timeout(Duration::from_millis(100), handle).await;
         assert!(result.is_ok());
     }
 }
@@ -463,20 +466,20 @@ async fn test_stress_high_contention() {
     for _ in 0..100 {
         let token_clone = token.clone();
         let completed_clone = completed.clone();
-        handles.push(tokio::spawn(async move {
+        handles.push(spawn(async move {
             token_clone.cancelled().await;
             completed_clone.fetch_add(1, Ordering::SeqCst);
         }));
     }
 
-    tokio::time::sleep(Duration::from_millis(20)).await;
+    sleep(Duration::from_millis(20)).await;
 
     // Act
     token.cancel();
 
     // Assert
     for handle in handles {
-        tokio::time::timeout(Duration::from_millis(500), handle)
+        timeout(Duration::from_millis(500), handle)
             .await
             .expect("Waiter should complete")
             .expect("Waiter should not panic");

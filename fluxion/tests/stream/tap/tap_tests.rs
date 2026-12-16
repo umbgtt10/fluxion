@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::HasTimestamp;
 use fluxion_rx::stream::TapExt;
@@ -18,7 +19,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 #[tokio::test]
-async fn test_tap_empty_stream() -> anyhow::Result<()> {
+async fn test_tap_empty_stream() -> Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -36,7 +37,7 @@ async fn test_tap_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_maintains_order() -> anyhow::Result<()> {
+async fn test_tap_maintains_order() -> Result<()> {
     // Arrange
     let observed = Arc::new(Mutex::new(Vec::new()));
     let observed_clone = observed.clone();
@@ -65,7 +66,7 @@ async fn test_tap_maintains_order() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_multiple_types() -> anyhow::Result<()> {
+async fn test_tap_multiple_types() -> Result<()> {
     // Arrange
     let observed = Arc::new(Mutex::new(Vec::new()));
     let observed_clone = observed.clone();
@@ -97,7 +98,7 @@ async fn test_tap_multiple_types() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_preserves_timestamps() -> anyhow::Result<()> {
+async fn test_tap_preserves_timestamps() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.tap(|_| {});
@@ -128,7 +129,7 @@ async fn test_tap_preserves_timestamps() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_receives_correct_values() -> anyhow::Result<()> {
+async fn test_tap_receives_correct_values() -> Result<()> {
     // Arrange
     let observed = Arc::new(Mutex::new(Vec::new()));
     let observed_clone = observed.clone();
@@ -158,7 +159,7 @@ async fn test_tap_receives_correct_values() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_side_effect_called_for_each_value() -> anyhow::Result<()> {
+async fn test_tap_side_effect_called_for_each_value() -> Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -183,7 +184,7 @@ async fn test_tap_side_effect_called_for_each_value() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_values_pass_through_unchanged() -> anyhow::Result<()> {
+async fn test_tap_values_pass_through_unchanged() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.tap(|_| {});

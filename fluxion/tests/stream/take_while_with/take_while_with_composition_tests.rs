@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::Timestamped;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::CombinedState;
@@ -21,7 +22,7 @@ static COMBINE_FILTER: fn(&CombinedState<TestData, u64>) -> bool = |_| true;
 static LATEST_FILTER: fn(&TestData) -> bool = |_| true;
 
 #[tokio::test]
-async fn test_combine_latest_take_while_with() -> anyhow::Result<()> {
+async fn test_combine_latest_take_while_with() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -68,8 +69,7 @@ async fn test_combine_latest_take_while_with() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_map_ordered_take_while_with_age_difference(
-) -> anyhow::Result<()> {
+async fn test_combine_with_previous_map_ordered_take_while_with_age_difference() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let (predicate_tx, predicate_rx) = test_channel::<Sequenced<bool>>();
@@ -133,8 +133,7 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference(
 }
 
 #[tokio::test]
-async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with(
-) -> anyhow::Result<()> {
+async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let (predicate_tx, predicate_rx) = test_channel::<Sequenced<bool>>();
@@ -200,7 +199,7 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with(
 }
 
 #[tokio::test]
-async fn test_ordered_merge_filter_ordered_take_while_with() -> anyhow::Result<()> {
+async fn test_ordered_merge_filter_ordered_take_while_with() -> Result<()> {
     // Arrange
     let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
     let (other_tx, other_rx) = test_channel::<Sequenced<TestData>>();
@@ -235,7 +234,7 @@ async fn test_ordered_merge_filter_ordered_take_while_with() -> anyhow::Result<(
 }
 
 #[tokio::test]
-async fn test_ordered_merge_take_while_with() -> anyhow::Result<()> {
+async fn test_ordered_merge_take_while_with() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -284,7 +283,7 @@ async fn test_ordered_merge_take_while_with() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_take_while_with() -> anyhow::Result<()> {
+async fn test_take_latest_when_take_while_with() -> Result<()> {
     // Arrange
     let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
     let (latest_filter_tx, latest_filter_rx) = test_channel::<Sequenced<TestData>>();

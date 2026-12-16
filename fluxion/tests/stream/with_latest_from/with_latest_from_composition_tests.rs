@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{HasTimestamp, Timestamped};
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::CombinedState;
@@ -20,7 +21,7 @@ use fluxion_test_utils::{
 static FILTER: fn(&TestData) -> bool = |_| true;
 
 #[tokio::test]
-async fn test_filter_ordered_with_latest_from() -> anyhow::Result<()> {
+async fn test_filter_ordered_with_latest_from() -> Result<()> {
     // Arrange
     let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
     let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();
@@ -73,7 +74,7 @@ async fn test_filter_ordered_with_latest_from() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_into_with_latest_from() -> anyhow::Result<()> {
+async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
     // Arrange
     let (s1_tx, s1_rx) = test_channel::<Sequenced<TestData>>();
     let (s2_tx, s2_rx) = test_channel::<Sequenced<TestData>>();
@@ -129,7 +130,7 @@ async fn test_ordered_merge_into_with_latest_from() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_with_latest_from_custom_selector() -> anyhow::Result<()> {
+async fn test_take_latest_when_with_latest_from_custom_selector() -> Result<()> {
     // Arrange
     let (source_tx, source_rx) = test_channel::<Sequenced<TestData>>();
     let (trigger_tx, trigger_rx) = test_channel::<Sequenced<TestData>>();
@@ -186,7 +187,7 @@ async fn test_take_latest_when_with_latest_from_custom_selector() -> anyhow::Res
 }
 
 #[tokio::test]
-async fn test_with_latest_from_composition_end_of_chain() -> anyhow::Result<()> {
+async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
     let (primary_tx, primary_rx) = test_channel::<Sequenced<TestData>>();
     let (secondary_tx, secondary_rx) = test_channel::<Sequenced<TestData>>();
 

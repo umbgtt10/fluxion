@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::take_latest_when::TakeLatestWhenExt;
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, assert_stream_ended, test_channel, unwrap_stream},
@@ -12,9 +13,10 @@ use fluxion_test_utils::{
         person_charlie, person_dave, TestData,
     },
 };
+use tokio::spawn;
 
 #[tokio::test]
-async fn test_take_latest_when_boundary_empty_string_zero_values() -> anyhow::Result<()> {
+async fn test_take_latest_when_boundary_empty_string_zero_values() -> Result<()> {
     // Arrange
     let filter_fn: fn(&TestData) -> bool = |_: &TestData| true;
 
@@ -52,7 +54,7 @@ async fn test_take_latest_when_boundary_empty_string_zero_values() -> anyhow::Re
 }
 
 #[tokio::test]
-async fn test_take_latest_when_boundary_maximum_concurrent_streams() -> anyhow::Result<()> {
+async fn test_take_latest_when_boundary_maximum_concurrent_streams() -> Result<()> {
     // Arrange
     let filter_fn: fn(&TestData) -> bool = |_: &TestData| true;
 
@@ -60,7 +62,7 @@ async fn test_take_latest_when_boundary_maximum_concurrent_streams() -> anyhow::
     let mut handles = Vec::new();
 
     for i in 0..num_concurrent {
-        let handle = tokio::spawn(async move {
+        let handle = spawn(async move {
             let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
             let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
             let mut result = source_stream.take_latest_when(filter_stream, filter_fn);
@@ -101,7 +103,7 @@ async fn test_take_latest_when_boundary_maximum_concurrent_streams() -> anyhow::
 }
 
 #[tokio::test]
-async fn test_take_latest_when_buffer_does_not_grow_unbounded() -> anyhow::Result<()> {
+async fn test_take_latest_when_buffer_does_not_grow_unbounded() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -157,7 +159,7 @@ async fn test_take_latest_when_buffer_does_not_grow_unbounded() -> anyhow::Resul
 }
 
 #[tokio::test]
-async fn test_take_latest_when_empty_streams() -> anyhow::Result<()> {
+async fn test_take_latest_when_empty_streams() -> Result<()> {
     // Arrange
     let filter_fn = |_: &TestData| -> bool { true };
 
@@ -177,7 +179,7 @@ async fn test_take_latest_when_empty_streams() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_filter_not_satisfied_does_not_emit() -> anyhow::Result<()> {
+async fn test_take_latest_when_filter_not_satisfied_does_not_emit() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -226,7 +228,7 @@ async fn test_take_latest_when_filter_panics() {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_filter_satisfied_emits() -> anyhow::Result<()> {
+async fn test_take_latest_when_filter_satisfied_emits() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -258,7 +260,7 @@ async fn test_take_latest_when_filter_satisfied_emits() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_filter_stream_closes_no_further_emits() -> anyhow::Result<()> {
+async fn test_take_latest_when_filter_stream_closes_no_further_emits() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -299,7 +301,7 @@ async fn test_take_latest_when_filter_stream_closes_no_further_emits() -> anyhow
 }
 
 #[tokio::test]
-async fn test_take_latest_when_filter_toggle_emissions() -> anyhow::Result<()> {
+async fn test_take_latest_when_filter_toggle_emissions() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -360,7 +362,7 @@ async fn test_take_latest_when_filter_toggle_emissions() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_take_latest_when_multiple_emissions_filter_not_satisfied() -> anyhow::Result<()> {
+async fn test_take_latest_when_multiple_emissions_filter_not_satisfied() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -397,7 +399,7 @@ async fn test_take_latest_when_multiple_emissions_filter_not_satisfied() -> anyh
 }
 
 #[tokio::test]
-async fn test_take_latest_when_multiple_emissions_filter_satisfied() -> anyhow::Result<()> {
+async fn test_take_latest_when_multiple_emissions_filter_satisfied() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -435,7 +437,7 @@ async fn test_take_latest_when_multiple_emissions_filter_satisfied() -> anyhow::
 }
 
 #[tokio::test]
-async fn test_take_latest_when_multiple_source_updates_while_filter_false() -> anyhow::Result<()> {
+async fn test_take_latest_when_multiple_source_updates_while_filter_false() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();
@@ -503,7 +505,7 @@ async fn test_take_latest_when_multiple_source_updates_while_filter_false() -> a
 }
 
 #[tokio::test]
-async fn test_take_latest_when_source_publishes_before_filter() -> anyhow::Result<()> {
+async fn test_take_latest_when_source_publishes_before_filter() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel::<Sequenced<TestData>>();
     let (filter_tx, filter_stream) = test_channel::<Sequenced<TestData>>();

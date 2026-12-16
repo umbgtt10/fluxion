@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::{CombineWithPreviousExt, FilterOrderedExt, MapOrderedExt};
 use fluxion_test_utils::{
@@ -12,7 +13,7 @@ use fluxion_test_utils::{
 use futures::StreamExt;
 
 #[tokio::test]
-async fn test_filter_ordered_all_filtered_except_error() -> anyhow::Result<()> {
+async fn test_filter_ordered_all_filtered_except_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -39,7 +40,7 @@ async fn test_filter_ordered_all_filtered_except_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_chain_with_map_after_error() -> anyhow::Result<()> {
+async fn test_filter_ordered_chain_with_map_after_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -80,7 +81,7 @@ async fn test_filter_ordered_chain_with_map_after_error() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_filter_ordered_error_at_start() -> anyhow::Result<()> {
+async fn test_filter_ordered_error_at_start() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -117,7 +118,7 @@ async fn test_filter_ordered_error_at_start() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_predicate_after_error() -> anyhow::Result<()> {
+async fn test_filter_ordered_predicate_after_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -165,7 +166,7 @@ async fn test_filter_ordered_predicate_after_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_filter_ordered_propagates_errors() -> anyhow::Result<()> {
+async fn test_filter_ordered_propagates_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 

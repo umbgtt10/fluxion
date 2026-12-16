@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::TapExt;
 use fluxion_test_utils::helpers::{test_channel_with_errors, unwrap_stream, unwrap_value};
@@ -12,7 +13,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 #[tokio::test]
-async fn test_tap_error_preserves_message() -> anyhow::Result<()> {
+async fn test_tap_error_preserves_message() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.tap(|_| {});
@@ -31,7 +32,7 @@ async fn test_tap_error_preserves_message() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_interleaved_values_and_errors() -> anyhow::Result<()> {
+async fn test_tap_interleaved_values_and_errors() -> Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -60,7 +61,7 @@ async fn test_tap_interleaved_values_and_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_multiple_errors_pass_through() -> anyhow::Result<()> {
+async fn test_tap_multiple_errors_pass_through() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.tap(|_| {});
@@ -96,7 +97,7 @@ async fn test_tap_multiple_errors_pass_through() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_not_called_for_errors() -> anyhow::Result<()> {
+async fn test_tap_not_called_for_errors() -> Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -121,7 +122,7 @@ async fn test_tap_not_called_for_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_only_errors() -> anyhow::Result<()> {
+async fn test_tap_only_errors() -> Result<()> {
     // Arrange
     let counter = Arc::new(AtomicUsize::new(0));
     let counter_clone = counter.clone();
@@ -144,7 +145,7 @@ async fn test_tap_only_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_tap_passes_through_errors() -> anyhow::Result<()> {
+async fn test_tap_passes_through_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut result = stream.tap(|_| {});

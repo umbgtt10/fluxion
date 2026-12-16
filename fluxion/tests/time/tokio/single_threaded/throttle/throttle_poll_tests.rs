@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{ThrottleExt, TokioTimestamped};
@@ -14,7 +15,7 @@ use std::time::Duration;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_throttle_pending_during_throttle_period() -> anyhow::Result<()> {
+async fn test_throttle_pending_during_throttle_period() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -49,7 +50,7 @@ async fn test_throttle_pending_during_throttle_period() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_throttle_pending_then_timer_expires() -> anyhow::Result<()> {
+async fn test_throttle_pending_then_timer_expires() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -87,7 +88,7 @@ async fn test_throttle_pending_then_timer_expires() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_throttle_pending_without_values() -> anyhow::Result<()> {
+async fn test_throttle_pending_without_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
     let mut throttled = stream.throttle(Duration::from_millis(500));
@@ -113,7 +114,7 @@ async fn test_throttle_pending_without_values() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_throttle_returns_pending_while_throttling() -> anyhow::Result<()> {
+async fn test_throttle_returns_pending_while_throttling() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

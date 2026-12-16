@@ -6,6 +6,7 @@
 use fluxion_core::HasTimestamp;
 use fluxion_test_utils::sequenced::Sequenced;
 use std::cmp::Ordering;
+use std::thread::sleep;
 use std::time::Duration;
 
 #[test]
@@ -172,7 +173,7 @@ fn test_sequenced_sequence_monotonic() {
     let items: Vec<Sequenced<i32>> = (0..10)
         .map(|i| {
             let item = Sequenced::new(i);
-            std::thread::sleep(Duration::from_micros(100));
+            sleep(Duration::from_micros(100));
             item
         })
         .collect();

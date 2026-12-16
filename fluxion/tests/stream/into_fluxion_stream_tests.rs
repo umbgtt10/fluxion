@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use async_channel::unbounded;
 use fluxion_core::HasTimestamp;
 use fluxion_core::StreamItem;
@@ -131,7 +132,7 @@ mod no_coverage_helpers {
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_basic_transformation() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_basic_transformation() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<SensorReading>();
 
@@ -168,7 +169,7 @@ async fn test_into_fluxion_stream_basic_transformation() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_can_combine_with_other_streams() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_can_combine_with_other_streams() -> Result<()> {
     // Arrange
     let (tx1, rx1) = unbounded::<SensorReading>();
     let (tx2, rx2) = unbounded::<SensorReading>();
@@ -199,7 +200,7 @@ async fn test_into_fluxion_stream_can_combine_with_other_streams() -> anyhow::Re
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_empty_channel() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_empty_channel() -> Result<()> {
     // Arrange
     let (_tx, rx) = unbounded::<SensorReading>();
 
@@ -215,7 +216,7 @@ async fn test_into_fluxion_stream_empty_channel() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_high_volume() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_high_volume() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<SensorReading>();
 
@@ -242,7 +243,7 @@ async fn test_into_fluxion_stream_high_volume() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_late_sends() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_late_sends() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<SensorReading>();
 
@@ -273,7 +274,7 @@ async fn test_into_fluxion_stream_late_sends() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_multiple_items() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_multiple_items() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<SensorReading>();
 
@@ -306,7 +307,7 @@ async fn test_into_fluxion_stream_multiple_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_no_map() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_no_map() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<SensorReading>();
     let mut stream = rx.into_fluxion_stream();
@@ -329,7 +330,7 @@ async fn test_into_fluxion_stream_no_map() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_preserves_order() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_preserves_order() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<SensorReading>();
 
@@ -362,7 +363,7 @@ async fn test_into_fluxion_stream_preserves_order() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_into_fluxion_stream_transformation_logic() -> anyhow::Result<()> {
+async fn test_into_fluxion_stream_transformation_logic() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<SensorReading>();
     let expected = SensorReading {
@@ -395,7 +396,7 @@ async fn test_into_fluxion_stream_transformation_logic() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_two_heterogeneous_streams_packed_into_enum() -> anyhow::Result<()> {
+async fn test_two_heterogeneous_streams_packed_into_enum() -> Result<()> {
     // Arrange
     let (tx1, rx1) = unbounded::<SensorReading>();
     let (tx2, rx2) = unbounded::<StatusUpdate>();

@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::FluxionSubject;
 use fluxion_core::StreamItem;
 use fluxion_core::Timestamped;
@@ -20,7 +21,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_filter_ordered_then_partition() -> anyhow::Result<()> {
+async fn test_filter_ordered_then_partition() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
 
@@ -61,7 +62,7 @@ async fn test_filter_ordered_then_partition() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_then_partition() -> anyhow::Result<()> {
+async fn test_map_ordered_then_partition() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
 
@@ -94,7 +95,7 @@ async fn test_map_ordered_then_partition() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_share_then_combine_latest() -> anyhow::Result<()> {
+async fn test_partition_share_then_combine_latest() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel();
     let shared = rx.share();
@@ -143,7 +144,7 @@ async fn test_partition_share_then_combine_latest() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_combine_latest() -> anyhow::Result<()> {
+async fn test_partition_then_combine_latest() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -188,7 +189,7 @@ async fn test_partition_then_combine_latest() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_combine_with_previous() -> anyhow::Result<()> {
+async fn test_partition_then_combine_with_previous() -> Result<()> {
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
 
@@ -218,7 +219,7 @@ async fn test_partition_then_combine_with_previous() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_distinct_until_changed() -> anyhow::Result<()> {
+async fn test_partition_then_distinct_until_changed() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -256,7 +257,7 @@ async fn test_partition_then_distinct_until_changed() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_filter_ordered() -> anyhow::Result<()> {
+async fn test_partition_then_filter_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -293,7 +294,7 @@ async fn test_partition_then_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_map_ordered() -> anyhow::Result<()> {
+async fn test_partition_then_map_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -336,7 +337,7 @@ async fn test_partition_then_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_ordered_merge() -> anyhow::Result<()> {
+async fn test_partition_then_ordered_merge() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let (persons, non_persons) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -372,7 +373,7 @@ async fn test_partition_then_ordered_merge() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_scan_ordered() -> anyhow::Result<()> {
+async fn test_partition_then_scan_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -431,7 +432,7 @@ async fn test_partition_then_scan_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_skip_items() -> anyhow::Result<()> {
+async fn test_partition_then_skip_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -464,7 +465,7 @@ async fn test_partition_then_skip_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_take_items() -> anyhow::Result<()> {
+async fn test_partition_then_take_items() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
@@ -499,7 +500,7 @@ async fn test_partition_then_take_items() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_then_with_latest_from() -> anyhow::Result<()> {
+async fn test_partition_then_with_latest_from() -> Result<()> {
     let (tx, stream) = test_channel();
     let (persons, animals) = stream.partition(|data| matches!(data, TestData::Person(_)));
 
@@ -539,7 +540,7 @@ async fn test_partition_then_with_latest_from() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_partition_with_subject_and_filter() -> anyhow::Result<()> {
+async fn test_partition_with_subject_and_filter() -> Result<()> {
     // Arrange
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
     let stream = subject.subscribe().unwrap();
@@ -585,7 +586,7 @@ async fn test_partition_with_subject_and_filter() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_share_then_partition() -> anyhow::Result<()> {
+async fn test_share_then_partition() -> Result<()> {
     // Arrange
     let (tx, rx) = test_channel();
     let shared = rx.share();

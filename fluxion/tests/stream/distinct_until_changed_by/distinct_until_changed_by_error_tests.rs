@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::DistinctUntilChangedByExt;
 use fluxion_test_utils::{
@@ -13,7 +14,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_alternating_errors_and_values() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_alternating_errors_and_values() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
@@ -72,7 +73,7 @@ async fn test_distinct_until_changed_by_alternating_errors_and_values() -> anyho
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_custom_comparer_with_errors() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_custom_comparer_with_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
@@ -129,7 +130,7 @@ async fn test_distinct_until_changed_by_custom_comparer_with_errors() -> anyhow:
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_error_at_start() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_error_at_start() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
@@ -172,7 +173,7 @@ async fn test_distinct_until_changed_by_error_at_start() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_error_between_duplicates() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_error_between_duplicates() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
@@ -237,7 +238,7 @@ async fn test_distinct_until_changed_by_error_between_duplicates() -> anyhow::Re
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_error_only_stream() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_error_only_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
@@ -263,7 +264,7 @@ async fn test_distinct_until_changed_by_error_only_stream() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_multiple_errors() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_multiple_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
@@ -321,7 +322,7 @@ async fn test_distinct_until_changed_by_multiple_errors() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_preserves_state_after_error() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_preserves_state_after_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {
@@ -378,7 +379,7 @@ async fn test_distinct_until_changed_by_preserves_state_after_error() -> anyhow:
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_propagates_errors() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_propagates_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| match (a, b) {

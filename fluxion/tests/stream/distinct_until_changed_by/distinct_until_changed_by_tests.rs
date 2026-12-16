@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::HasTimestamp;
 use fluxion_rx::stream::DistinctUntilChangedByExt;
 use fluxion_test_utils::{
@@ -14,7 +15,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_alternating() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_alternating() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<i32>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
@@ -35,7 +36,7 @@ async fn test_distinct_until_changed_by_alternating() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_case_insensitive() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_case_insensitive() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     // Case-insensitive comparison by name
@@ -129,7 +130,7 @@ async fn test_distinct_until_changed_by_case_insensitive() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_custom_logic() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_custom_logic() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<i32>>();
     // Consider values "same" if they have the same parity (both even or both odd)
@@ -189,7 +190,7 @@ async fn test_distinct_until_changed_by_custom_logic() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_empty_stream() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<i32>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
@@ -204,7 +205,7 @@ async fn test_distinct_until_changed_by_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_field_comparison() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_field_comparison() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -282,7 +283,7 @@ async fn test_distinct_until_changed_by_field_comparison() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_many_duplicates() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_many_duplicates() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -362,7 +363,7 @@ async fn test_distinct_until_changed_by_many_duplicates() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_preserves_timestamps() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_preserves_timestamps() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<i32>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
@@ -399,7 +400,7 @@ async fn test_distinct_until_changed_by_preserves_timestamps() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_single_value() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_single_value() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<i32>>();
     let mut distinct = stream.distinct_until_changed_by(|a, b| a == b);
@@ -422,7 +423,7 @@ async fn test_distinct_until_changed_by_single_value() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_distinct_until_changed_by_threshold() -> anyhow::Result<()> {
+async fn test_distinct_until_changed_by_threshold() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     // Only emit if age difference is >= 5 years

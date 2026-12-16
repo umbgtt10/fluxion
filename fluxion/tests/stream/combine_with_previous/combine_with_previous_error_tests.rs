@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `combine_with_previous` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::CombineWithPreviousExt;
 use fluxion_test_utils::{
@@ -13,7 +14,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_combine_with_previous_error_at_first_item() -> anyhow::Result<()> {
+async fn test_combine_with_previous_error_at_first_item() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -43,7 +44,7 @@ async fn test_combine_with_previous_error_at_first_item() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_multiple_errors() -> anyhow::Result<()> {
+async fn test_combine_with_previous_multiple_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -100,7 +101,7 @@ async fn test_combine_with_previous_multiple_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_preserves_pairing_after_error() -> anyhow::Result<()> {
+async fn test_combine_with_previous_preserves_pairing_after_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -148,7 +149,7 @@ async fn test_combine_with_previous_preserves_pairing_after_error() -> anyhow::R
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_propagates_errors() -> anyhow::Result<()> {
+async fn test_combine_with_previous_propagates_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -196,7 +197,7 @@ async fn test_combine_with_previous_propagates_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_single_item_stream_with_error() -> anyhow::Result<()> {
+async fn test_combine_with_previous_single_item_stream_with_error() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 

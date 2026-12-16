@@ -8,6 +8,7 @@
 //! The `merge_with` operator now handles `StreamItem<T>` directly and passes errors
 //! through unchanged, allowing error handling at the stream consumer level.
 
+use anyhow::Result;
 use fluxion_core::{into_stream::IntoStream, FluxionError, StreamItem};
 use fluxion_rx::stream::MergedStream;
 use fluxion_test_utils::{
@@ -19,10 +20,13 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
     test_data::{person, person_alice, person_bob, person_diane, TestData},
 };
+use futures::select;
 use futures::{FutureExt, StreamExt};
+use std::time::Duration;
+use tokio::time::sleep;
 
 #[tokio::test]
-async fn test_merge_with_empty_stream_with_only_errors() -> anyhow::Result<()> {
+async fn test_merge_with_empty_stream_with_only_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -50,7 +54,7 @@ async fn test_merge_with_empty_stream_with_only_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_error_at_start_filtered() -> anyhow::Result<()> {
+async fn test_merge_with_error_at_start_filtered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -77,7 +81,7 @@ async fn test_merge_with_error_at_start_filtered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_error_before_stream_ends() -> anyhow::Result<()> {
+async fn test_merge_with_error_before_stream_ends() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -106,7 +110,7 @@ async fn test_merge_with_error_before_stream_ends() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_errors_interleaved_with_values() -> anyhow::Result<()> {
+async fn test_merge_with_errors_interleaved_with_values() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -154,7 +158,7 @@ async fn test_merge_with_errors_interleaved_with_values() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_merge_with_into_fluxion_stream_error_handling() -> anyhow::Result<()> {
+async fn test_merge_with_into_fluxion_stream_error_handling() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -189,7 +193,7 @@ async fn test_merge_with_into_fluxion_stream_error_handling() -> anyhow::Result<
 }
 
 #[tokio::test]
-async fn test_merge_with_multiple_streams_error_filtering() -> anyhow::Result<()> {
+async fn test_merge_with_multiple_streams_error_filtering() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -228,7 +232,7 @@ async fn test_merge_with_multiple_streams_error_filtering() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_merge_with_poll_pending_simulation() -> anyhow::Result<()> {
+async fn test_merge_with_poll_pending_simulation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -241,8 +245,8 @@ async fn test_merge_with_poll_pending_simulation() -> anyhow::Result<()> {
         });
 
     // Act
-    futures::select! {
-        _ = tokio::time::sleep(tokio::time::Duration::from_millis(10)).fuse() => {
+    select! {
+        _ = sleep(Duration::from_millis(10)).fuse() => {
             tx.unbounded_send(StreamItem::Value(Sequenced::new(person("A".to_string(), 10))))?;
         }
         result = merged.next().fuse() => {
@@ -268,7 +272,7 @@ async fn test_merge_with_poll_pending_simulation() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_merge_with_propagates_errors_from_first_stream() -> anyhow::Result<()> {
+async fn test_merge_with_propagates_errors_from_first_stream() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -308,7 +312,7 @@ async fn test_merge_with_propagates_errors_from_first_stream() -> anyhow::Result
 }
 
 #[tokio::test]
-async fn test_merge_with_state_preserved_despite_filtered_errors() -> anyhow::Result<()> {
+async fn test_merge_with_state_preserved_despite_filtered_errors() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
@@ -344,7 +348,7 @@ async fn test_merge_with_state_preserved_despite_filtered_errors() -> anyhow::Re
 }
 
 #[tokio::test]
-async fn test_merge_with_three_streams_with_filtered_errors() -> anyhow::Result<()> {
+async fn test_merge_with_three_streams_with_filtered_errors() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<TestData>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<TestData>>();

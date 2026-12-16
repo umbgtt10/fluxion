@@ -4,7 +4,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #[cfg(feature = "runtime-tokio")]
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+#[cfg(feature = "runtime-tokio")]
+use tokio::time::{sleep, Sleep};
 
 #[cfg(feature = "runtime-tokio")]
 use parking_lot::Mutex;
@@ -20,7 +26,7 @@ pub struct TokioRuntime;
 impl Runtime for TokioRuntime {
     type Mutex<T: ?Sized> = Arc<Mutex<T>>;
     type Timer = TokioTimer;
-    type Instant = std::time::Instant;
+    type Instant = Instant;
 }
 
 #[cfg(feature = "runtime-tokio")]
@@ -29,15 +35,15 @@ pub struct TokioTimer;
 
 #[cfg(feature = "runtime-tokio")]
 impl Timer for TokioTimer {
-    type Sleep = tokio::time::Sleep;
+    type Sleep = Sleep;
 
-    type Instant = std::time::Instant;
+    type Instant = Instant;
 
     fn sleep_future(&self, duration: Duration) -> Self::Sleep {
-        tokio::time::sleep(duration)
+        sleep(duration)
     }
 
     fn now(&self) -> Self::Instant {
-        std::time::Instant::now()
+        Instant::now()
     }
 }

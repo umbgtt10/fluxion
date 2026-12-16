@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::{
     helpers::{assert_no_element_emitted, test_channel, unwrap_stream, unwrap_value},
@@ -11,7 +12,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_combine_latest_combine_with_previous_map_ordered() -> anyhow::Result<()> {
+async fn test_combine_latest_combine_with_previous_map_ordered() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -50,7 +51,7 @@ async fn test_combine_latest_combine_with_previous_map_ordered() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_map_ordered() -> anyhow::Result<()> {
+async fn test_combine_with_previous_map_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -95,7 +96,7 @@ async fn test_combine_with_previous_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_map_ordered_filter_age_change() -> anyhow::Result<()> {
+async fn test_combine_with_previous_map_ordered_filter_age_change() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
@@ -146,7 +147,7 @@ async fn test_combine_with_previous_map_ordered_filter_age_change() -> anyhow::R
 }
 
 #[tokio::test]
-async fn test_combine_with_previous_map_ordered_to_struct() -> anyhow::Result<()> {
+async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
     // Arrange
     #[derive(Debug, PartialEq, Clone, Ord, PartialOrd, Eq)]
     struct AgeComparison {
@@ -228,7 +229,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_filter_ordered_map_ordered() -> anyhow::Result<()> {
+async fn test_filter_ordered_map_ordered() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
     let mut stream = stream
@@ -279,7 +280,7 @@ async fn test_filter_ordered_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_ordered_merge_combine_with_previous_map_ordered() -> anyhow::Result<()> {
+async fn test_ordered_merge_combine_with_previous_map_ordered() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();
@@ -320,7 +321,7 @@ async fn test_ordered_merge_combine_with_previous_map_ordered() -> anyhow::Resul
 }
 
 #[tokio::test]
-async fn test_triple_ordered_merge_combine_with_previous_map_ordered() -> anyhow::Result<()> {
+async fn test_triple_ordered_merge_combine_with_previous_map_ordered() -> Result<()> {
     // Arrange
     let (person_tx, person_rx) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_rx) = test_channel::<Sequenced<TestData>>();

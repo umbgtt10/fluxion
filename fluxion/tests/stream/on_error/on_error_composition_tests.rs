@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::{CombineWithPreviousExt, FilterOrderedExt, MapOrderedExt, OnErrorExt};
@@ -14,7 +15,7 @@ use fluxion_test_utils::{
 use std::sync::Arc;
 
 #[tokio::test]
-async fn test_on_error_chain_of_responsibility() -> anyhow::Result<()> {
+async fn test_on_error_chain_of_responsibility() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let network_errors = Arc::new(Mutex::new(0));
@@ -81,7 +82,7 @@ async fn test_on_error_chain_of_responsibility() -> anyhow::Result<()> {
     let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
     assert_eq!(&val.value, &person_charlie());
 
-    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "unknown error",
     )))?;
     assert_no_element_emitted(&mut stream, 100).await;
@@ -117,7 +118,7 @@ async fn test_on_error_chain_of_responsibility() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_on_error_in_middle_of_chain() -> anyhow::Result<()> {
+async fn test_on_error_in_middle_of_chain() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let early_errors = Arc::new(Mutex::new(0));
@@ -163,14 +164,14 @@ async fn test_on_error_in_middle_of_chain() -> anyhow::Result<()> {
     let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
     assert_eq!(&val.value, &person_bob());
 
-    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "late error 1",
     )))?;
     assert_no_element_emitted(&mut stream, 100).await;
     assert_eq!(*early_errors.lock(), 1);
     assert_eq!(*late_errors.lock(), 1);
 
-    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "early error 2",
     )))?;
     assert_no_element_emitted(&mut stream, 100).await;
@@ -181,7 +182,7 @@ async fn test_on_error_in_middle_of_chain() -> anyhow::Result<()> {
     let val = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
     assert_eq!(&val.value, &person_charlie());
 
-    tx.unbounded_send(StreamItem::Error(fluxion_core::FluxionError::stream_error(
+    tx.unbounded_send(StreamItem::Error(FluxionError::stream_error(
         "late error 2",
     )))?;
     assert_no_element_emitted(&mut stream, 100).await;

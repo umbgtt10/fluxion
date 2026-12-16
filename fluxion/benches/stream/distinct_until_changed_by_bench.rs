@@ -11,6 +11,7 @@ use futures::{
     stream::{self, StreamExt},
     Stream,
 };
+use std::cmp::Ordering;
 use std::hint::black_box;
 use tokio::runtime::Runtime;
 
@@ -27,16 +28,14 @@ struct OrderedF64(f64);
 impl Eq for OrderedF64 {}
 
 impl PartialOrd for OrderedF64 {
-    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
 impl Ord for OrderedF64 {
-    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
-        self.0
-            .partial_cmp(&other.0)
-            .unwrap_or(std::cmp::Ordering::Equal)
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.0.partial_cmp(&other.0).unwrap_or(Ordering::Equal)
     }
 }
 

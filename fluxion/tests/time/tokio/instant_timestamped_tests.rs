@@ -9,6 +9,8 @@ use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::InstantTimestamped;
 use std::cmp::Ordering;
 use std::f64::consts::PI;
+use std::thread::sleep;
+use std::time::Duration;
 
 #[test]
 fn test_instant_timestamped_clone() {
@@ -79,7 +81,7 @@ fn test_instant_timestamped_deref_with_complex_type() {
 fn test_instant_timestamped_equality() {
     let timer = TokioTimer;
     let instant1 = timer.now();
-    std::thread::sleep(std::time::Duration::from_millis(1));
+    sleep(Duration::from_millis(1));
     let instant2 = timer.now();
 
     let item1: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant1);
@@ -131,7 +133,7 @@ fn test_instant_timestamped_new() {
 fn test_instant_timestamped_ordering() {
     let timer = TokioTimer;
     let instant1 = timer.now();
-    std::thread::sleep(std::time::Duration::from_millis(1));
+    sleep(Duration::from_millis(1));
     let instant2 = timer.now();
 
     let item1: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(100, instant1);
@@ -189,9 +191,9 @@ fn test_instant_timestamped_trait_bounds() {
 fn test_instant_timestamped_vector_sorting() {
     let timer = TokioTimer;
     let instant1 = timer.now();
-    std::thread::sleep(std::time::Duration::from_millis(1));
+    sleep(Duration::from_millis(1));
     let instant2 = timer.now();
-    std::thread::sleep(std::time::Duration::from_millis(1));
+    sleep(Duration::from_millis(1));
     let instant3 = timer.now();
 
     let mut items = [

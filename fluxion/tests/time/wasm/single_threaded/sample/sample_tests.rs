@@ -7,6 +7,7 @@ use crate::time::wasm::helpers::{person_alice, test_channel, unwrap_stream, Pers
 use fluxion_rx::runtime::impls::wasm::WasmTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{SampleExt, WasmTimestamped};
+use gloo_timers::future::sleep;
 use std::time::Duration;
 use wasm_bindgen_test::*;
 
@@ -21,7 +22,7 @@ async fn test_sample_basic() {
     tx.try_send(WasmTimestamped::new(person_alice(), timer.now()))
         .unwrap();
 
-    gloo_timers::future::sleep(Duration::from_millis(150)).await;
+    sleep(Duration::from_millis(150)).await;
 
     // Assert
     assert_eq!(

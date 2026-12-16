@@ -13,6 +13,21 @@ use parking_lot::Mutex;
 use crate::runtime::{runtime::Runtime, timer::Timer};
 
 #[cfg(feature = "runtime-async-std")]
+use async_io::Timer as AsyncIoTimer;
+
+#[cfg(feature = "runtime-async-std")]
+use core::future::Future;
+
+#[cfg(feature = "runtime-async-std")]
+use core::pin::Pin;
+
+#[cfg(feature = "runtime-async-std")]
+use core::task::{Context, Poll};
+
+#[cfg(feature = "runtime-async-std")]
+use std::time::{Duration, Instant};
+
+#[cfg(feature = "runtime-async-std")]
 #[derive(Debug)]
 pub struct AsyncStdRuntime;
 
@@ -20,7 +35,7 @@ pub struct AsyncStdRuntime;
 impl Runtime for AsyncStdRuntime {
     type Mutex<T: ?Sized> = Arc<Mutex<T>>;
     type Timer = AsyncStdTimer;
-    type Instant = std::time::Instant;
+    type Instant = Instant;
 }
 
 #[cfg(feature = "runtime-async-std")]
@@ -29,27 +44,24 @@ pub struct AsyncStdTimer;
 
 #[cfg(feature = "runtime-async-std")]
 pub struct AsyncStdSleep {
-    timer: async_io::Timer,
+    timer: AsyncIoTimer,
 }
 
 #[cfg(feature = "runtime-async-std")]
 impl AsyncStdSleep {
-    fn new(duration: std::time::Duration) -> Self {
+    fn new(duration: Duration) -> Self {
         Self {
-            timer: async_io::Timer::after(duration),
+            timer: AsyncIoTimer::after(duration),
         }
     }
 }
 
 #[cfg(feature = "runtime-async-std")]
-impl core::future::Future for AsyncStdSleep {
+impl Future for AsyncStdSleep {
     type Output = ();
 
-    fn poll(
-        mut self: core::pin::Pin<&mut Self>,
-        cx: &mut core::task::Context<'_>,
-    ) -> core::task::Poll<Self::Output> {
-        core::pin::Pin::new(&mut self.timer).poll(cx).map(|_| ())
+    fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
+        Pin::new(&mut self.timer).poll(cx).map(|_| ())
     }
 }
 
@@ -57,13 +69,13 @@ impl core::future::Future for AsyncStdSleep {
 impl Timer for AsyncStdTimer {
     type Sleep = AsyncStdSleep;
 
-    type Instant = std::time::Instant;
+    type Instant = Instant;
 
-    fn sleep_future(&self, duration: std::time::Duration) -> Self::Sleep {
+    fn sleep_future(&self, duration: Duration) -> Self::Sleep {
         AsyncStdSleep::new(duration)
     }
 
     fn now(&self) -> Self::Instant {
-        std::time::Instant::now()
+        Instant::now()
     }
 }

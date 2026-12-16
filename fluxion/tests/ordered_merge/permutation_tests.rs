@@ -15,6 +15,7 @@ use fluxion_test_utils::test_data::{
 use futures::channel::mpsc;
 use futures::channel::mpsc::UnboundedReceiver;
 use futures::{Stream, StreamExt};
+use tokio::task::yield_now;
 
 /// Generate all permutations of [0, 1, 2]
 fn all_channel_permutations() -> Vec<[usize; 3]> {
@@ -115,7 +116,7 @@ async fn assert_every_permutation_merges_in_send_order(merge: fn(Channels) -> Me
             drop(animal_tx);
             drop(plant_tx);
 
-            tokio::task::yield_now().await;
+            yield_now().await;
 
             for (i, expected_value) in expected_order.iter().enumerate() {
                 let result = results.next().await;

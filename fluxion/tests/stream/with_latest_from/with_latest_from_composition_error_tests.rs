@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, HasTimestamp, StreamItem};
 use fluxion_rx::stream::{MapOrderedExt, WithLatestFromExt};
 use fluxion_test_utils::{
@@ -12,7 +13,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_with_latest_from_error_propagation_at_end_of_chain() -> anyhow::Result<()> {
+async fn test_with_latest_from_error_propagation_at_end_of_chain() -> Result<()> {
     // Arrange
     let (tx1, stream1) = test_channel_with_errors::<Sequenced<Person>>();
     let (tx2, stream2) = test_channel_with_errors::<Sequenced<Person>>();

@@ -5,6 +5,7 @@
 
 use core::fmt::Debug;
 use core::future::Future;
+use core::result::Result as CoreResult;
 use fluxion_core::{CancellationToken, Result};
 use futures::stream::{Stream, StreamExt};
 
@@ -17,7 +18,7 @@ pub async fn subscribe_impl<S, T, F, Fut, E, OnError>(
 where
     S: Stream<Item = T> + Unpin,
     F: Fn(T, CancellationToken) -> Fut + Clone,
-    Fut: Future<Output = core::result::Result<(), E>>,
+    Fut: Future<Output = CoreResult<(), E>>,
     OnError: Fn(E) + Clone,
     T: Debug + Clone,
 {
@@ -44,6 +45,7 @@ macro_rules! define_subscribe_impl {
         use async_trait::async_trait;
         use core::fmt::Debug;
         use core::future::Future;
+        use core::result::Result as CoreResult;
         use fluxion_core::{CancellationToken, Result};
         use futures::stream::Stream;
         use crate::exec::subscribe::implementation::subscribe_impl;
@@ -80,7 +82,7 @@ macro_rules! define_subscribe_impl {
             ) -> Result<()>
             where
                 F: Fn(T, CancellationToken) -> Fut + Clone + $($bounds)* 'static,
-                Fut: Future<Output = core::result::Result<(), E>> + $($bounds)* 'static,
+                Fut: Future<Output = CoreResult<(), E>> + $($bounds)* 'static,
                 OnError: Fn(E) + Clone + $($bounds)* 'static,
                 T: Debug + Clone + $($bounds)* 'static,
                 E: $($bounds)* 'static;
@@ -100,7 +102,7 @@ macro_rules! define_subscribe_impl {
             ) -> Result<()>
             where
                 F: Fn(T, CancellationToken) -> Fut + Clone + $($bounds)* 'static,
-                Fut: Future<Output = core::result::Result<(), E>> + $($bounds)* 'static,
+                Fut: Future<Output = CoreResult<(), E>> + $($bounds)* 'static,
                 OnError: Fn(E) + Clone + $($bounds)* 'static,
                 T: Debug + Clone + $($bounds)* 'static,
                 E: $($bounds)* 'static,

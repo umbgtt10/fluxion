@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_rx::stream::combine_with_previous::CombineWithPreviousExt;
 use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream, unwrap_value};
@@ -12,7 +13,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_map_ordered_basic_transformation() -> anyhow::Result<()> {
+async fn test_map_ordered_basic_transformation() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
@@ -51,7 +52,7 @@ async fn test_map_ordered_basic_transformation() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_boolean_logic() -> anyhow::Result<()> {
+async fn test_map_ordered_boolean_logic() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
@@ -98,7 +99,7 @@ async fn test_map_ordered_boolean_logic() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_empty_stream() -> anyhow::Result<()> {
+async fn test_map_ordered_empty_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -115,7 +116,7 @@ async fn test_map_ordered_empty_stream() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_extract_age_difference() -> anyhow::Result<()> {
+async fn test_map_ordered_extract_age_difference() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -171,7 +172,7 @@ async fn test_map_ordered_extract_age_difference() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_multiple_transformations() -> anyhow::Result<()> {
+async fn test_map_ordered_multiple_transformations() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
@@ -210,7 +211,7 @@ async fn test_map_ordered_multiple_transformations() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_preserves_ordering() -> anyhow::Result<()> {
+async fn test_map_ordered_preserves_ordering() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
@@ -257,7 +258,7 @@ async fn test_map_ordered_preserves_ordering() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_single_value() -> anyhow::Result<()> {
+async fn test_map_ordered_single_value() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
@@ -276,7 +277,7 @@ async fn test_map_ordered_single_value() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_to_struct() -> anyhow::Result<()> {
+async fn test_map_ordered_to_struct() -> Result<()> {
     // Arrange
     #[derive(Debug, PartialEq, Clone, Ord, PartialOrd, Eq)]
     struct AgeComparison {
@@ -348,7 +349,7 @@ async fn test_map_ordered_to_struct() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_map_ordered_with_complex_closure() -> anyhow::Result<()> {
+async fn test_map_ordered_with_complex_closure() -> Result<()> {
     // Arrange
     #[derive(Debug, PartialEq, Clone, Ord, PartialOrd, Eq)]
     struct PersonSummary {

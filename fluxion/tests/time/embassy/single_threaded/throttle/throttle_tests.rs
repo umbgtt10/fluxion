@@ -6,9 +6,13 @@
 use crate::time::embassy::helpers::{
     person_alice, person_bob, test_channel, unwrap_stream, Person,
 };
+use embassy_executor::Executor;
+use embassy_time::Duration as EmbassyDuration;
+use embassy_time::Timer as TimerFuture;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{EmbassyTimestamped, ThrottleExt};
+use std::panic;
 use std::time::Duration;
 
 #[embassy_executor::task]
@@ -28,7 +32,7 @@ async fn test_impl() {
     tx.try_send(EmbassyTimestamped::new(person_bob(), timer.now()))
         .unwrap();
 
-    embassy_time::Timer::after(embassy_time::Duration::from_millis(150)).await;
+    TimerFuture::after(EmbassyDuration::from_millis(150)).await;
 
     tx.try_send(EmbassyTimestamped::new(person_bob(), timer.now()))
         .unwrap();
@@ -43,9 +47,8 @@ async fn test_impl() {
 /// Runs on Embassy executor with nightly Rust.
 #[test]
 fn test_throttle_basic() {
-    use std::panic;
     let result = panic::catch_unwind(|| {
-        let executor = Box::leak(Box::new(embassy_executor::Executor::new()));
+        let executor = Box::leak(Box::new(Executor::new()));
         executor.run(|spawner| {
             spawner.must_spawn(test_impl());
         });

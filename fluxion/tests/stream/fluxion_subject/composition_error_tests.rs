@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, FluxionSubject, HasTimestamp, StreamItem};
 use fluxion_rx::stream::{
     CombineLatestExt, CombineWithPreviousExt, FilterOrderedExt, MapOrderedExt, OnErrorExt,
@@ -16,7 +17,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn subject_at_end_forwarding_chain_propagates_error() -> anyhow::Result<()> {
+async fn subject_at_end_forwarding_chain_propagates_error() -> Result<()> {
     let (tx, rx) = test_channel_with_errors::<Sequenced<TestData>>();
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
@@ -44,7 +45,7 @@ async fn subject_at_end_forwarding_chain_propagates_error() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn subject_at_start_complex_chain_propagates_error() -> anyhow::Result<()> {
+async fn subject_at_start_complex_chain_propagates_error() -> Result<()> {
     let subject: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 
     let mut stream = subject
@@ -99,7 +100,7 @@ async fn subject_at_start_complex_chain_propagates_error() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn subject_in_middle_gate_error_terminates_stream() -> anyhow::Result<()> {
+async fn subject_in_middle_gate_error_terminates_stream() -> Result<()> {
     // source -> take_latest_when(gate subject) -> assertions
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
     let gate: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
@@ -125,7 +126,7 @@ async fn subject_in_middle_gate_error_terminates_stream() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn subject_on_error_with_ordered_merge_skips_transient() -> anyhow::Result<()> {
+async fn subject_on_error_with_ordered_merge_skips_transient() -> Result<()> {
     let (tx, err_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let gate: FluxionSubject<Sequenced<TestData>> = FluxionSubject::new();
 

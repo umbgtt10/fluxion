@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, HasTimestamp, StreamItem};
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::take_latest_when::TakeLatestWhenExt;
@@ -16,7 +17,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_take_latest_when_complex_chain_with_scan_and_map() -> anyhow::Result<()> {
+async fn test_take_latest_when_complex_chain_with_scan_and_map() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -116,7 +117,7 @@ async fn test_take_latest_when_complex_chain_with_scan_and_map() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn test_take_latest_when_propagates_error_from_filtered_trigger() -> anyhow::Result<()> {
+async fn test_take_latest_when_propagates_error_from_filtered_trigger() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -187,7 +188,7 @@ async fn test_take_latest_when_propagates_error_from_filtered_trigger() -> anyho
 }
 
 #[tokio::test]
-async fn test_take_latest_when_propagates_error_from_mapped_source() -> anyhow::Result<()> {
+async fn test_take_latest_when_propagates_error_from_mapped_source() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<TestData>>();
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();

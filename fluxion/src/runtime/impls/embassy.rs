@@ -34,7 +34,25 @@ use crate::runtime::mutex::MutexLike;
 use spin::{Mutex, MutexGuard};
 
 #[cfg(feature = "runtime-embassy")]
-impl<T: ?Sized> MutexLike<T> for alloc::sync::Arc<Mutex<T>> {
+use alloc::sync::Arc;
+
+#[cfg(feature = "runtime-embassy")]
+use core::ops::{Add, AddAssign, Sub, SubAssign};
+
+#[cfg(feature = "runtime-embassy")]
+use core::time::Duration;
+
+#[cfg(feature = "runtime-embassy")]
+use embassy_time::Duration as EmbassyDuration;
+
+#[cfg(feature = "runtime-embassy")]
+use embassy_time::Instant;
+
+#[cfg(feature = "runtime-embassy")]
+use embassy_time::Timer as TimerFuture;
+
+#[cfg(feature = "runtime-embassy")]
+impl<T: ?Sized> MutexLike<T> for Arc<Mutex<T>> {
     type Guard<'a>
         = MutexGuard<'a, T>
     where
@@ -45,7 +63,7 @@ impl<T: ?Sized> MutexLike<T> for alloc::sync::Arc<Mutex<T>> {
     where
         T: Sized,
     {
-        alloc::sync::Arc::new(Mutex::new(value))
+        Arc::new(Mutex::new(value))
     }
 
     fn lock(&self) -> Self::Guard<'_> {
@@ -59,57 +77,57 @@ pub struct EmbassyRuntime;
 
 #[cfg(feature = "runtime-embassy")]
 impl Runtime for EmbassyRuntime {
-    type Mutex<T: ?Sized> = alloc::sync::Arc<Mutex<T>>;
+    type Mutex<T: ?Sized> = Arc<Mutex<T>>;
     type Timer = EmbassyTimer;
     type Instant = EmbassyInstant;
 }
 
 #[cfg(feature = "runtime-embassy")]
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
-pub struct EmbassyInstant(embassy_time::Instant);
+pub struct EmbassyInstant(Instant);
 
 #[cfg(feature = "runtime-embassy")]
 impl EmbassyInstant {
-    pub fn from_embassy(instant: embassy_time::Instant) -> Self {
+    pub fn from_embassy(instant: Instant) -> Self {
         Self(instant)
     }
 
-    pub fn into_embassy(self) -> embassy_time::Instant {
+    pub fn into_embassy(self) -> Instant {
         self.0
     }
 }
 
 #[cfg(feature = "runtime-embassy")]
-fn to_embassy_duration(duration: core::time::Duration) -> embassy_time::Duration {
-    embassy_time::Duration::from_micros(duration.as_micros() as u64)
+fn to_embassy_duration(duration: Duration) -> EmbassyDuration {
+    EmbassyDuration::from_micros(duration.as_micros() as u64)
 }
 
 #[cfg(feature = "runtime-embassy")]
-fn to_core_duration(duration: embassy_time::Duration) -> core::time::Duration {
-    core::time::Duration::from_micros(duration.as_micros())
+fn to_core_duration(duration: EmbassyDuration) -> Duration {
+    Duration::from_micros(duration.as_micros())
 }
 
 #[cfg(feature = "runtime-embassy")]
-impl core::ops::Add<core::time::Duration> for EmbassyInstant {
+impl Add<Duration> for EmbassyInstant {
     type Output = EmbassyInstant;
 
-    fn add(self, duration: core::time::Duration) -> Self::Output {
+    fn add(self, duration: Duration) -> Self::Output {
         EmbassyInstant(self.0 + to_embassy_duration(duration))
     }
 }
 
 #[cfg(feature = "runtime-embassy")]
-impl core::ops::Sub<core::time::Duration> for EmbassyInstant {
+impl Sub<Duration> for EmbassyInstant {
     type Output = EmbassyInstant;
 
-    fn sub(self, duration: core::time::Duration) -> Self::Output {
+    fn sub(self, duration: Duration) -> Self::Output {
         EmbassyInstant(self.0 - to_embassy_duration(duration))
     }
 }
 
 #[cfg(feature = "runtime-embassy")]
-impl core::ops::Sub<EmbassyInstant> for EmbassyInstant {
-    type Output = core::time::Duration;
+impl Sub<EmbassyInstant> for EmbassyInstant {
+    type Output = Duration;
 
     fn sub(self, other: EmbassyInstant) -> Self::Output {
         to_core_duration(self.0 - other.0)
@@ -117,15 +135,15 @@ impl core::ops::Sub<EmbassyInstant> for EmbassyInstant {
 }
 
 #[cfg(feature = "runtime-embassy")]
-impl core::ops::AddAssign<core::time::Duration> for EmbassyInstant {
-    fn add_assign(&mut self, duration: core::time::Duration) {
+impl AddAssign<Duration> for EmbassyInstant {
+    fn add_assign(&mut self, duration: Duration) {
         self.0 += to_embassy_duration(duration);
     }
 }
 
 #[cfg(feature = "runtime-embassy")]
-impl core::ops::SubAssign<core::time::Duration> for EmbassyInstant {
-    fn sub_assign(&mut self, duration: core::time::Duration) {
+impl SubAssign<Duration> for EmbassyInstant {
+    fn sub_assign(&mut self, duration: Duration) {
         self.0 -= to_embassy_duration(duration);
     }
 }
@@ -136,14 +154,14 @@ pub struct EmbassyTimer;
 
 #[cfg(feature = "runtime-embassy")]
 impl Timer for EmbassyTimer {
-    type Sleep = embassy_time::Timer;
+    type Sleep = TimerFuture;
     type Instant = EmbassyInstant;
 
-    fn sleep_future(&self, duration: core::time::Duration) -> Self::Sleep {
-        embassy_time::Timer::after(to_embassy_duration(duration))
+    fn sleep_future(&self, duration: Duration) -> Self::Sleep {
+        TimerFuture::after(to_embassy_duration(duration))
     }
 
     fn now(&self) -> Self::Instant {
-        EmbassyInstant(embassy_time::Instant::now())
+        EmbassyInstant(Instant::now())
     }
 }

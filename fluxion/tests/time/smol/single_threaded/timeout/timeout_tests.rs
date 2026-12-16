@@ -8,11 +8,12 @@ use fluxion_rx::runtime::impls::smol::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{SmolTimestamped, TimeoutExt};
 use futures::StreamExt;
+use smol::block_on;
 use std::time::Duration;
 
 #[test]
 fn test_timeout_smol_single_threaded() {
-    smol::block_on(async {
+    block_on(async {
         // Arrange
         let (tx, rx) = test_channel();
         let mut timed = rx.timeout(Duration::from_millis(100));

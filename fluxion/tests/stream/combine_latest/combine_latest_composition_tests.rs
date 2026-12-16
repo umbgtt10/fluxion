@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::Timestamped;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::CombinedState;
@@ -15,7 +16,7 @@ use fluxion_test_utils::{
 static COMBINE_FILTER: fn(&CombinedState<TestData, u64>) -> bool = |_| true;
 
 #[tokio::test]
-async fn test_fluxion_stream_combine_latest_composition() -> anyhow::Result<()> {
+async fn test_fluxion_stream_combine_latest_composition() -> Result<()> {
     // Arrange
     let (person_tx, person_stream) = test_channel::<Sequenced<TestData>>();
     let (animal_tx, animal_stream) = test_channel::<Sequenced<TestData>>();

@@ -5,6 +5,7 @@
 
 //! Error propagation tests for `emit_when` operator.
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::EmitWhenExt;
 use fluxion_test_utils::{
@@ -12,9 +13,11 @@ use fluxion_test_utils::{
     sequenced::Sequenced,
 };
 use futures::StreamExt;
+use tokio::time::sleep;
+use tokio::time::Duration;
 
 #[tokio::test]
-async fn test_emit_when_alternating_false_conditions() -> anyhow::Result<()> {
+async fn test_emit_when_alternating_false_conditions() -> Result<()> {
     // Test alternating between passing and failing conditions
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -35,7 +38,7 @@ async fn test_emit_when_alternating_false_conditions() -> anyhow::Result<()> {
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(3, 3)))?;
 
     // Should NOT emit (3 > 5 = false)
-    tokio::time::sleep(tokio::time::Duration::from_millis(50)).await;
+    sleep(Duration::from_millis(50)).await;
 
     source_tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(20, 4)))?;
 
@@ -52,7 +55,7 @@ async fn test_emit_when_alternating_false_conditions() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_both_streams_have_errors() -> anyhow::Result<()> {
+async fn test_emit_when_both_streams_have_errors() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -93,7 +96,7 @@ async fn test_emit_when_both_streams_have_errors() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_error_before_filter_ready() -> anyhow::Result<()> {
+async fn test_emit_when_error_before_filter_ready() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -125,7 +128,7 @@ async fn test_emit_when_error_before_filter_ready() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_filter_returns_false_on_filter_update() -> anyhow::Result<()> {
+async fn test_emit_when_filter_returns_false_on_filter_update() -> Result<()> {
     // This tests the branch where filter updates causing condition to become false
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -159,7 +162,7 @@ async fn test_emit_when_filter_returns_false_on_filter_update() -> anyhow::Resul
 }
 
 #[tokio::test]
-async fn test_emit_when_filter_returns_false_on_source_update() -> anyhow::Result<()> {
+async fn test_emit_when_filter_returns_false_on_source_update() -> Result<()> {
     // This tests the branch where source updates but filter condition is false
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -188,7 +191,7 @@ async fn test_emit_when_filter_returns_false_on_source_update() -> anyhow::Resul
 }
 
 #[tokio::test]
-async fn test_emit_when_multiple_filter_updates_no_source() -> anyhow::Result<()> {
+async fn test_emit_when_multiple_filter_updates_no_source() -> Result<()> {
     // Test multiple filter updates before source emits
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -215,7 +218,7 @@ async fn test_emit_when_multiple_filter_updates_no_source() -> anyhow::Result<()
 }
 
 #[tokio::test]
-async fn test_emit_when_predicate_continues_after_error() -> anyhow::Result<()> {
+async fn test_emit_when_predicate_continues_after_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -248,7 +251,7 @@ async fn test_emit_when_predicate_continues_after_error() -> anyhow::Result<()> 
 }
 
 #[tokio::test]
-async fn test_emit_when_propagates_filter_error() -> anyhow::Result<()> {
+async fn test_emit_when_propagates_filter_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -291,7 +294,7 @@ async fn test_emit_when_propagates_filter_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_propagates_source_error() -> anyhow::Result<()> {
+async fn test_emit_when_propagates_source_error() -> Result<()> {
     // Arrange
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -327,7 +330,7 @@ async fn test_emit_when_propagates_source_error() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_source_none_on_filter_update() -> anyhow::Result<()> {
+async fn test_emit_when_source_none_on_filter_update() -> Result<()> {
     // This tests the branch where filter updates but source hasn't emitted yet
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();
     let (filter_tx, filter_stream) = test_channel_with_errors::<Sequenced<i32>>();
@@ -352,7 +355,7 @@ async fn test_emit_when_source_none_on_filter_update() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_emit_when_source_none_on_source_update() -> anyhow::Result<()> {
+async fn test_emit_when_source_none_on_source_update() -> Result<()> {
     // This tests an edge case that shouldn't normally occur, but ensures robustness
     // When source updates, it sets source to Some, so this tests the initial state
     let (source_tx, source_stream) = test_channel_with_errors::<Sequenced<i32>>();

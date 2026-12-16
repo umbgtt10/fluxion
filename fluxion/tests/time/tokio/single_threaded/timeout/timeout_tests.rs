@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
@@ -18,7 +19,7 @@ use tokio::spawn;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_timeout_no_emission() -> anyhow::Result<()> {
+async fn test_timeout_no_emission() -> Result<()> {
     // Arrange
     pause();
 
@@ -53,7 +54,7 @@ async fn test_timeout_no_emission() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_timeout_timer_reset_on_each_emission() -> anyhow::Result<()> {
+async fn test_timeout_timer_reset_on_each_emission() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -106,7 +107,7 @@ async fn test_timeout_timer_reset_on_each_emission() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_timeout_with_emissions() -> anyhow::Result<()> {
+async fn test_timeout_with_emissions() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -154,7 +155,7 @@ async fn test_timeout_with_emissions() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_timeout_zero_duration() -> anyhow::Result<()> {
+async fn test_timeout_zero_duration() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

@@ -5,6 +5,7 @@
 
 //! Composition tests for `sample_ratio` operator.
 
+use anyhow::Result;
 use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, SampleRatioExt};
 use fluxion_test_utils::helpers::{
     assert_no_element_emitted, test_channel, unwrap_all, unwrap_stream, unwrap_value,
@@ -17,7 +18,7 @@ use fluxion_test_utils::test_data::{
 };
 
 #[tokio::test]
-async fn test_chained_sample_ratios() -> anyhow::Result<()> {
+async fn test_chained_sample_ratios() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream.sample_ratio(1.0, 42).sample_ratio(1.0, 99);
@@ -44,7 +45,7 @@ async fn test_chained_sample_ratios() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_chained_sample_ratios_zero_in_chain() -> anyhow::Result<()> {
+async fn test_chained_sample_ratios_zero_in_chain() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.sample_ratio(1.0, 42).sample_ratio(0.0, 99);
@@ -60,7 +61,7 @@ async fn test_chained_sample_ratios_zero_in_chain() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_after_filter_ordered() -> anyhow::Result<()> {
+async fn test_sample_ratio_after_filter_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream
@@ -90,7 +91,7 @@ async fn test_sample_ratio_after_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_after_map_ordered() -> anyhow::Result<()> {
+async fn test_sample_ratio_after_map_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream
@@ -118,7 +119,7 @@ async fn test_sample_ratio_after_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_before_filter_ordered() -> anyhow::Result<()> {
+async fn test_sample_ratio_before_filter_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream
@@ -148,7 +149,7 @@ async fn test_sample_ratio_before_filter_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_before_map_ordered() -> anyhow::Result<()> {
+async fn test_sample_ratio_before_map_ordered() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream
@@ -176,7 +177,7 @@ async fn test_sample_ratio_before_map_ordered() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_complex_pipeline() -> anyhow::Result<()> {
+async fn test_sample_ratio_complex_pipeline() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel();
     let mut result = stream
@@ -206,7 +207,7 @@ async fn test_sample_ratio_complex_pipeline() -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-async fn test_sample_ratio_maintains_determinism_in_composition() -> anyhow::Result<()> {
+async fn test_sample_ratio_maintains_determinism_in_composition() -> Result<()> {
     // Arrange
     let items = vec![
         person_alice(),

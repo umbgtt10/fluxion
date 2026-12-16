@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
@@ -18,7 +19,7 @@ use tokio::spawn;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
-async fn test_throttle_propagates_errors_during_throttle() -> anyhow::Result<()> {
+async fn test_throttle_propagates_errors_during_throttle() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();
@@ -69,7 +70,7 @@ async fn test_throttle_propagates_errors_during_throttle() -> anyhow::Result<()>
 }
 
 #[tokio::test]
-async fn test_throttle_propagates_errors_immediately() -> anyhow::Result<()> {
+async fn test_throttle_propagates_errors_immediately() -> Result<()> {
     // Arrange
     let timer = TokioTimer;
     pause();

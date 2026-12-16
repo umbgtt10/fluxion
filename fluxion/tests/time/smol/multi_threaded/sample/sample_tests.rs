@@ -7,14 +7,17 @@ use crate::time::smol::helpers::{person_alice, test_channel};
 use fluxion_rx::runtime::impls::smol::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{SampleExt, SmolTimestamped};
+use futures::executor::block_on;
 use futures::StreamExt;
+use smol::Executor;
+use smol::Timer as TimerFuture;
 use std::time::Duration;
 
 #[test]
 fn test_sample_smol_multi_threaded() {
     // Arrange
-    let executor = smol::Executor::new();
-    futures::executor::block_on(executor.run(async {
+    let executor = Executor::new();
+    block_on(executor.run(async {
         let (tx, rx) = test_channel();
         let mut sampled = rx.sample(Duration::from_millis(50));
         let timer = SmolTimer;
@@ -25,7 +28,7 @@ fn test_sample_smol_multi_threaded() {
                 for _ in 0..5 {
                     tx.try_send(SmolTimestamped::new(person_alice(), timer.now()))
                         .unwrap();
-                    smol::Timer::after(Duration::from_millis(15)).await;
+                    TimerFuture::after(Duration::from_millis(15)).await;
                 }
             })
             .detach();

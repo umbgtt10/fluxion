@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use anyhow::Result;
 use fluxion_core::{FluxionError, StreamItem};
 use fluxion_rx::stream::StartWithExt;
 use fluxion_test_utils::{
@@ -11,7 +12,7 @@ use fluxion_test_utils::{
 };
 
 #[tokio::test]
-async fn test_start_with_propagates_errors_from_initial_values() -> anyhow::Result<()> {
+async fn test_start_with_propagates_errors_from_initial_values() -> Result<()> {
     // Arrange
     let (_tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
@@ -45,7 +46,7 @@ async fn test_start_with_propagates_errors_from_initial_values() -> anyhow::Resu
 }
 
 #[tokio::test]
-async fn test_start_with_propagates_errors_from_source_stream() -> anyhow::Result<()> {
+async fn test_start_with_propagates_errors_from_source_stream() -> Result<()> {
     // Arrange
     let (tx, stream) = test_channel_with_errors::<Sequenced<i32>>();
 
