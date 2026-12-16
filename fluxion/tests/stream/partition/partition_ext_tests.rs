@@ -58,19 +58,19 @@ async fn test_filter_ordered_then_partition() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut young_adults, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut young_adults, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut seniors, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut seniors, 500).await)).value(),
         &person_charlie()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut young_adults, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut young_adults, 500).await)).value(),
         &person_dave()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut seniors, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut seniors, 500).await)).value(),
         &person_diane()
     );
 
@@ -99,11 +99,11 @@ async fn test_filter_then_partition_error_propagation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value(),
         &person_bob()
     );
     assert!(matches!(
@@ -215,19 +215,19 @@ async fn test_partition_age_threshold() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut under_or_equal_30, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut under_or_equal_30, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut over_30, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut over_30, 500).await)).value(),
         &person_charlie()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut over_30, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut over_30, 500).await)).value(),
         &person_diane()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut under_or_equal_30, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut under_or_equal_30, 500).await)).value(),
         &person_bob()
     );
 
@@ -251,15 +251,15 @@ async fn test_partition_all_to_false() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value(),
         &person_bob()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut false_stream, 500).await)).value(),
         &animal_dog()
     );
     assert_stream_ended(&mut false_stream, 500).await;
@@ -285,15 +285,15 @@ async fn test_partition_all_to_true() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value(),
         &person_bob()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut true_stream, 500).await)).value(),
         &animal_dog()
     );
     assert_stream_ended(&mut true_stream, 500).await;
@@ -316,7 +316,7 @@ async fn test_partition_basic_predicate() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_alice()
     );
 
@@ -325,7 +325,7 @@ async fn test_partition_basic_predicate() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut non_persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut non_persons, 500).await)).value(),
         &animal_dog()
     );
 
@@ -334,7 +334,7 @@ async fn test_partition_basic_predicate() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_bob()
     );
 
@@ -361,19 +361,19 @@ async fn test_partition_by_animal_legs() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut four_legged, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut four_legged, 500).await)).value(),
         &animal_dog()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut other_legged, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut other_legged, 500).await)).value(),
         &animal_spider()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut four_legged, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut four_legged, 500).await)).value(),
         &animal_cat()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut other_legged, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut other_legged, 500).await)).value(),
         &animal_bird()
     );
 
@@ -399,25 +399,25 @@ async fn test_partition_by_type() -> Result<()> {
     // Assert
     // Non-animals: Alice, Rose, Bob
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut non_animals, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut non_animals, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut non_animals, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut non_animals, 500).await)).value(),
         &plant_rose()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut non_animals, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut non_animals, 500).await)).value(),
         &person_bob()
     );
 
     // Animals: Dog, Spider
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut animals, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut animals, 500).await)).value(),
         &animal_dog()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut animals, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut animals, 500).await)).value(),
         &animal_spider()
     );
 
@@ -497,15 +497,15 @@ async fn test_partition_drop_one_stream_early() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_bob()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_charlie()
     );
     assert_stream_ended(&mut persons, 500).await;
@@ -550,11 +550,11 @@ async fn test_partition_error_after_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_bob()
     );
 
@@ -713,15 +713,15 @@ async fn test_partition_mixed_values_and_error() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut non_persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut non_persons, 500).await)).value(),
         &animal_dog()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons, 500).await)).value(),
         &person_bob()
     );
 
@@ -764,19 +764,19 @@ async fn test_partition_multiple_types_complex() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut valid, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut valid, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut valid, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut valid, 500).await)).value(),
         &animal_dog()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut valid, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut valid, 500).await)).value(),
         &plant_rose()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut valid, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut valid, 500).await)).value(),
         &person_dave()
     );
 
@@ -803,15 +803,15 @@ async fn test_partition_plant_height_threshold() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut short_plants, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut short_plants, 500).await)).value(),
         &plant_rose()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut tall_plants, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut tall_plants, 500).await)).value(),
         &plant_sunflower()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut tall_plants, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut tall_plants, 500).await)).value(),
         &plant_fern()
     );
 
@@ -838,19 +838,19 @@ async fn test_partition_preserves_temporal_order() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value(),
         person_bob()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value(),
         person_alice()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut adults, 500).await)).value(),
         person_charlie()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut young, 500).await)).value(),
         person_dave()
     );
 
@@ -1012,25 +1012,31 @@ async fn test_partition_then_combine_with_previous() -> Result<()> {
     let item1 = unwrap_value(Some(unwrap_stream(&mut persons_with_prev, 500).await));
 
     // Assert
-    assert!(item1.current.value == person_alice() && item1.previous.is_none());
+    assert!(*item1.current().value() == person_alice() && item1.previous().is_none());
 
     // Act
     let item2 = unwrap_value(Some(unwrap_stream(&mut animals_with_prev, 500).await));
 
     // Assert
-    assert!(item2.current.value == animal_dog() && item2.previous.is_none());
+    assert!(*item2.current().value() == animal_dog() && item2.previous().is_none());
 
     // Act
     let item3 = unwrap_value(Some(unwrap_stream(&mut persons_with_prev, 500).await));
 
     // Assert
-    assert!(item3.current.value == person_bob() && item3.previous.unwrap().value == person_alice());
+    assert!(
+        *item3.current().value() == person_bob()
+            && *item3.previous().unwrap().value() == person_alice()
+    );
 
     // Act
     let item4 = unwrap_value(Some(unwrap_stream(&mut animals_with_prev, 500).await));
 
     // Assert
-    assert!(item4.current.value == animal_cat() && item4.previous.unwrap().value == animal_dog());
+    assert!(
+        *item4.current().value() == animal_cat()
+            && *item4.previous().unwrap().value() == animal_dog()
+    );
 
     Ok(())
 }
@@ -1057,19 +1063,19 @@ async fn test_partition_then_distinct_until_changed() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons_distinct, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons_distinct, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut animals_distinct, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut animals_distinct, 500).await)).value(),
         &animal_dog()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons_distinct, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons_distinct, 500).await)).value(),
         &person_bob()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut animals_distinct, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut animals_distinct, 500).await)).value(),
         &animal_cat()
     );
 
@@ -1101,15 +1107,15 @@ async fn test_partition_then_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut older_persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut older_persons, 500).await)).value(),
         &person_bob()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut animals, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut animals, 500).await)).value(),
         &animal_dog()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut older_persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut older_persons, 500).await)).value(),
         &person_charlie()
     );
 
@@ -1141,11 +1147,11 @@ async fn test_partition_then_filter_ordered_error_propagation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut filtered_persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut filtered_persons, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut filtered_animals, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut filtered_animals, 500).await)).value(),
         &animal_dog()
     );
     assert!(matches!(
@@ -1426,15 +1432,15 @@ async fn test_partition_then_skip_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons_skip1, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons_skip1, 500).await)).value(),
         &person_bob()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut animals_skip1, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut animals_skip1, 500).await)).value(),
         &animal_cat()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons_skip1, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons_skip1, 500).await)).value(),
         &person_charlie()
     );
 
@@ -1462,16 +1468,16 @@ async fn test_partition_then_take_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut animals_take1, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut animals_take1, 500).await)).value(),
         &animal_dog()
     );
     assert_stream_ended(&mut animals_take1, 500).await;
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons_take2, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons_take2, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons_take2, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons_take2, 500).await)).value(),
         &person_bob()
     );
     assert_stream_ended(&mut persons_take2, 500).await;
@@ -1557,19 +1563,19 @@ async fn test_partition_with_subject_and_filter() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut older_persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut older_persons, 500).await)).value(),
         &person_charlie()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut four_legged, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut four_legged, 500).await)).value(),
         &animal_dog()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut older_persons, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut older_persons, 500).await)).value(),
         &person_diane()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut four_legged, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut four_legged, 500).await)).value(),
         &animal_spider()
     );
 
@@ -1603,15 +1609,15 @@ async fn test_share_then_partition() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut young1, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut young1, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut persons2, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut persons2, 500).await)).value(),
         &person_alice()
     );
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut adults1, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut adults1, 500).await)).value(),
         &person_charlie()
     );
 

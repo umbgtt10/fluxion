@@ -763,7 +763,7 @@ async fn main() {
 
     // Receive in temporal order
     let first = merged.next().await.unwrap().unwrap();
-    assert_eq!(first.value, 100);  // seq=1 emitted first
+    assert_eq!(*first.value(), 100);  // seq=1 emitted first
 }
 ```
 
@@ -833,7 +833,7 @@ async fn main() -> anyhow::Result<()> {
 
     // Items 1 and 2 are now emitted
     let first = gated.next().await.unwrap().unwrap();
-    assert_eq!(first.value, 1);
+    assert_eq!(*first.value(), 1);
 
     Ok(())
 }
@@ -864,15 +864,15 @@ async fn main() -> anyhow::Result<()> {
 
     // First sum: 0 + 10 = 10
     let first = running_sum.next().await.unwrap().unwrap();
-    assert_eq!(first.value, 10);
+    assert_eq!(*first.value(), 10);
 
     // Second sum: 10 + 20 = 30
     let second = running_sum.next().await.unwrap().unwrap();
-    assert_eq!(second.value, 30);
+    assert_eq!(*second.value(), 30);
 
     // Third sum: 30 + 30 = 60
     let third = running_sum.next().await.unwrap().unwrap();
-    assert_eq!(third.value, 60);
+    assert_eq!(*third.value(), 60);
 
     Ok(())
 }

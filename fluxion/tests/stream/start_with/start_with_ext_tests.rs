@@ -77,21 +77,21 @@ async fn test_combine_with_previous_start_with() -> Result<()> {
 
     // Assert
     let item1 = unwrap_stream(&mut result, 100).await.unwrap();
-    assert!(item1.previous.is_none() && item1.current.into_inner() == person_alice());
+    assert!(item1.previous().is_none() && *item1.current().value() == person_alice());
 
     let item2 = unwrap_stream(&mut result, 100).await.unwrap();
     assert!(
-        item2.previous.clone().map(|p| p.into_inner()) == Some(person_alice())
-            && item2.current.into_inner() == person_bob()
+        item2.previous().map(|p| p.value().clone()) == Some(person_alice())
+            && *item2.current().value() == person_bob()
     );
 
     let item3 = unwrap_stream(&mut result, 100).await.unwrap();
-    assert!(item3.previous.is_none() && item3.current.into_inner() == person_charlie());
+    assert!(item3.previous().is_none() && *item3.current().value() == person_charlie());
 
     let item4 = unwrap_stream(&mut result, 100).await.unwrap();
     assert!(
-        item4.previous.clone().map(|p| p.into_inner()) == Some(person_charlie())
-            && item4.current.into_inner() == person_dave()
+        item4.previous().map(|p| p.value().clone()) == Some(person_charlie())
+            && *item4.current().value() == person_dave()
     );
 
     Ok(())
@@ -148,11 +148,11 @@ async fn test_ordered_merge_then_start_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_alice()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_bob()
     );
 
@@ -161,7 +161,7 @@ async fn test_ordered_merge_then_start_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_charlie()
     );
 
@@ -170,7 +170,7 @@ async fn test_ordered_merge_then_start_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_dave()
     );
 

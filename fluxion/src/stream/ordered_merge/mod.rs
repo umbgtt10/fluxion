@@ -38,9 +38,9 @@
 //! tx1.unbounded_send((3, 300).into()).unwrap();
 //!
 //! // Assert - values emitted in temporal order
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value, 1);
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value, 2);
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value, 3);
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value(), 1);
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value(), 2);
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut merged, 500).await)).value(), 3);
 //! # }
 //! ```
 

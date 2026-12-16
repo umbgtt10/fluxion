@@ -24,8 +24,8 @@ fn test_instant_timestamped_clone() {
     let cloned = item.clone();
 
     // Assert
-    assert_eq!(cloned.value, item.value);
-    assert_eq!(cloned.timestamp, item.timestamp);
+    assert_eq!(cloned.value(), item.value());
+    assert_eq!(cloned.timestamp(), item.timestamp());
 }
 
 #[test]
@@ -156,8 +156,8 @@ fn test_instant_timestamped_new() {
     let item: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(42, instant);
 
     // Assert
-    assert_eq!(item.value, 42);
-    assert_eq!(item.timestamp, instant);
+    assert_eq!(*item.value(), 42);
+    assert_eq!(item.timestamp(), instant);
 }
 
 #[test]
@@ -232,6 +232,20 @@ fn test_instant_timestamped_trait_bounds() {
 }
 
 #[test]
+fn test_instant_timestamped_value() {
+    // Arrange
+    let timer = TokioTimer;
+    let item: InstantTimestamped<String, TokioRuntime> =
+        InstantTimestamped::new(String::from("hello"), timer.now());
+
+    // Act
+    let value = item.value();
+
+    // Assert
+    assert_eq!(value, "hello");
+}
+
+#[test]
 fn test_instant_timestamped_vector_sorting() {
     // Arrange
     let timer = TokioTimer;
@@ -249,9 +263,9 @@ fn test_instant_timestamped_vector_sorting() {
     items.sort();
 
     // Assert
-    assert_eq!(items[0].value, 1);
-    assert_eq!(items[1].value, 2);
-    assert_eq!(items[2].value, 3);
+    assert_eq!(*items[0].value(), 1);
+    assert_eq!(*items[1].value(), 2);
+    assert_eq!(*items[2].value(), 3);
 }
 
 #[test]
@@ -284,8 +298,8 @@ fn test_instant_timestamped_with_timestamp() {
         InstantTimestamped::with_timestamp(42, instant1);
 
     // Assert
-    assert_eq!(item.value, 42);
-    assert_eq!(item.timestamp, instant1);
+    assert_eq!(*item.value(), 42);
+    assert_eq!(item.timestamp(), instant1);
 
     // Act
     // Test replacing timestamp
@@ -293,6 +307,6 @@ fn test_instant_timestamped_with_timestamp() {
         InstantTimestamped::with_timestamp(100, instant2);
 
     // Assert
-    assert_eq!(item2.value, 100);
-    assert_eq!(item2.timestamp, instant2);
+    assert_eq!(*item2.value(), 100);
+    assert_eq!(item2.timestamp(), instant2);
 }

@@ -83,7 +83,7 @@ async fn test_debounce_across_threads() {
 
     // Assert
     let result = handle.await;
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 }
 
 #[async_std::test]
@@ -101,7 +101,7 @@ async fn test_debounce_basic() {
 
     // Assert
     let result = unwrap_stream(&mut debounced, 200).await;
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 }
 
 #[async_std::test]
@@ -123,7 +123,7 @@ async fn test_delay_across_threads() {
 
     // Assert
     let result = handle.await;
-    assert_eq!(result.unwrap().unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().unwrap().value(), person_alice());
 }
 
 #[async_std::test]
@@ -142,7 +142,7 @@ async fn test_delay_basic() {
     let result = unwrap_stream(&mut delayed, 200).await;
     let elapsed = timer.now().duration_since(start);
 
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
     assert!(elapsed >= Duration::from_millis(100));
 }
 
@@ -166,7 +166,7 @@ async fn test_sample_across_threads() {
 
     // Assert
     let result = handle.await;
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 }
 
 #[async_std::test]
@@ -184,7 +184,7 @@ async fn test_sample_basic() {
 
     // Assert
     let result = unwrap_stream(&mut sampled, 200).await;
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 }
 
 #[async_std::test]
@@ -245,7 +245,7 @@ async fn test_throttle_across_threads() {
 
     // Assert
     let result = handle.await;
-    assert_eq!(result.unwrap().unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().unwrap().value(), person_alice());
 }
 
 #[async_std::test]
@@ -261,7 +261,7 @@ async fn test_throttle_basic() {
 
     // Assert
     let result = unwrap_stream(&mut throttled, 200).await;
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 }
 
 #[async_std::test]
@@ -282,7 +282,7 @@ async fn test_timeout_across_threads() {
 
     // Assert
     let result = handle.await;
-    assert_eq!(result.unwrap().unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().unwrap().value(), person_alice());
 }
 
 #[async_std::test]
@@ -298,5 +298,5 @@ async fn test_timeout_basic() {
 
     // Assert
     let result = unwrap_stream(&mut timed, 300).await;
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 }

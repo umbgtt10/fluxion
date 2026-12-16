@@ -41,7 +41,7 @@
 //! tx_data.unbounded_send((1, 2).into()).unwrap();
 //!
 //! // Assert
-//! assert_eq!(&unwrap_value(Some(unwrap_stream(&mut gated, 500).await)).value, &1);
+//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut gated, 500).await)).value(), &1);
 //! # }
 //! ```
 //!

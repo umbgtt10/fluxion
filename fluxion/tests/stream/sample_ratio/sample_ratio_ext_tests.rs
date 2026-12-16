@@ -31,7 +31,7 @@ async fn test_chained_sample_ratios() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -40,7 +40,7 @@ async fn test_chained_sample_ratios() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -58,7 +58,7 @@ async fn test_chained_sample_ratios_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -76,7 +76,7 @@ async fn test_chained_sample_ratios_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -107,7 +107,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
         .filter_ordered(|item| matches!(item, TestData::Person(_)))
         .sample_ratio(1.0, 42)
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Pipeline: {}", p.name),
                     ..p
@@ -132,7 +132,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
 
@@ -150,7 +150,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
 
@@ -170,7 +170,7 @@ async fn test_sample_ratio_after_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -180,7 +180,7 @@ async fn test_sample_ratio_after_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -200,7 +200,7 @@ async fn test_sample_ratio_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -218,7 +218,7 @@ async fn test_sample_ratio_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -231,7 +231,7 @@ async fn test_sample_ratio_after_map_ordered() -> Result<()> {
     let (tx, stream) = test_channel();
     let mut result = stream
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Dr. {}", p.name),
                     ..p
@@ -246,7 +246,7 @@ async fn test_sample_ratio_after_map_ordered() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Dr. ")
     ));
 
@@ -266,7 +266,7 @@ async fn test_sample_ratio_before_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -276,7 +276,7 @@ async fn test_sample_ratio_before_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -296,7 +296,7 @@ async fn test_sample_ratio_before_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -319,7 +319,7 @@ async fn test_sample_ratio_before_map_ordered() -> Result<()> {
     let mut result = stream
         .sample_ratio(1.0, 42)
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Sampled {}", p.name),
                     ..p
@@ -333,7 +333,7 @@ async fn test_sample_ratio_before_map_ordered() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Sampled ")
     ));
 
@@ -355,7 +355,7 @@ async fn test_sample_ratio_boundary_values() -> Result<()> {
     // Assert
     assert_no_element_emitted(&mut result1, 500).await;
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result2, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result2, 500).await)).value(),
         person_alice()
     );
 
@@ -370,7 +370,7 @@ async fn test_sample_ratio_complex_pipeline() -> Result<()> {
         .filter_ordered(|item| matches!(item, TestData::Person(_)))
         .sample_ratio(1.0, 42)
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Pipeline: {}", p.name),
                     ..p
@@ -385,7 +385,7 @@ async fn test_sample_ratio_complex_pipeline() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
 
@@ -428,12 +428,12 @@ async fn test_sample_ratio_deterministic_with_same_seed() -> Result<()> {
         unwrap_all(&mut result1, 100)
             .await
             .into_iter()
-            .map(|s| s.value)
+            .map(|s| s.into_inner())
             .collect::<Vec<_>>(),
         unwrap_all(&mut result2, 100)
             .await
             .into_iter()
-            .map(|s| s.value)
+            .map(|s| s.into_inner())
             .collect::<Vec<_>>()
     );
 
@@ -475,12 +475,12 @@ async fn test_sample_ratio_different_seeds_produce_different_results() -> Result
         unwrap_all(&mut result1, 100)
             .await
             .into_iter()
-            .map(|s| s.value)
+            .map(|s| s.into_inner())
             .collect::<Vec<_>>(),
         unwrap_all(&mut result2, 100)
             .await
             .into_iter()
-            .map(|s| s.value)
+            .map(|s| s.into_inner())
             .collect::<Vec<_>>()
     );
 
@@ -565,7 +565,7 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -580,7 +580,7 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -595,7 +595,7 @@ async fn test_sample_ratio_interleaved_errors_and_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_charlie()
     );
 
@@ -637,12 +637,12 @@ async fn test_sample_ratio_maintains_determinism_in_composition() -> Result<()> 
         unwrap_all(&mut result1, 100)
             .await
             .into_iter()
-            .map(|s| s.value)
+            .map(|s| s.into_inner())
             .collect::<Vec<_>>(),
         unwrap_all(&mut result2, 100)
             .await
             .into_iter()
-            .map(|s| s.value)
+            .map(|s| s.into_inner())
             .collect::<Vec<_>>(),
     );
 
@@ -690,7 +690,7 @@ async fn test_sample_ratio_one_emits_all() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -699,7 +699,7 @@ async fn test_sample_ratio_one_emits_all() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &animal_dog()
     );
 
@@ -708,7 +708,7 @@ async fn test_sample_ratio_one_emits_all() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &plant_rose()
     );
 
@@ -746,7 +746,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> Result<()> 
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -764,7 +764,7 @@ async fn test_sample_ratio_passes_through_errors_with_ratio_one() -> Result<()> 
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -815,15 +815,15 @@ async fn test_sample_ratio_preserves_item_order() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_alice()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_bob()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_charlie()
     );
 
@@ -852,7 +852,7 @@ async fn test_sample_ratio_with_map_ordered_and_errors() -> Result<()> {
     let mut result = stream
         .sample_ratio(1.0, 42)
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Mapped: {}", p.name),
                     ..p
@@ -866,7 +866,7 @@ async fn test_sample_ratio_with_map_ordered_and_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Mapped: ")
     ));
 

@@ -169,7 +169,7 @@ async fn test_filter_ordered_take_latest_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_bob()
     );
 
@@ -180,7 +180,7 @@ async fn test_filter_ordered_take_latest_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_charlie()
     );
 
@@ -210,7 +210,7 @@ async fn test_ordered_merge_take_latest_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value(),
         person_alice()
     );
 
@@ -220,7 +220,7 @@ async fn test_ordered_merge_take_latest_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value(),
         animal_dog()
     );
 
@@ -230,7 +230,7 @@ async fn test_ordered_merge_take_latest_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value(),
         person_bob()
     );
 
@@ -355,7 +355,7 @@ async fn test_take_latest_when_boundary_empty_string_zero_values() -> Result<()>
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person(String::new(), 0)
     );
 
@@ -365,7 +365,7 @@ async fn test_take_latest_when_boundary_empty_string_zero_values() -> Result<()>
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_alice()
     );
 
@@ -396,7 +396,7 @@ async fn test_take_latest_when_boundary_maximum_concurrent_streams() -> Result<(
 
             // Assert
             let item = unwrap_stream(&mut result, 500).await.unwrap();
-            assert_eq!(&item.value, &person(format!("Person{i}"), i));
+            assert_eq!(item.value(), &person(format!("Person{i}"), i));
 
             // Act
             source_tx
@@ -408,7 +408,7 @@ async fn test_take_latest_when_boundary_maximum_concurrent_streams() -> Result<(
 
             // Assert
             let result2 = unwrap_stream(&mut result, 500).await.unwrap();
-            assert_eq!(&result2.value, &person_bob());
+            assert_eq!(result2.value(), &person_bob());
         });
 
         handles.push(handle);
@@ -450,7 +450,7 @@ async fn test_take_latest_when_buffer_does_not_grow_unbounded() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person(String::from("Person9999"), 9999u32)
     );
     assert_no_element_emitted(&mut result, 100).await;
@@ -469,7 +469,7 @@ async fn test_take_latest_when_buffer_does_not_grow_unbounded() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person(String::from("Person19999"), 19999u32)
     );
     assert_no_element_emitted(&mut result, 100).await;
@@ -491,7 +491,7 @@ async fn test_take_latest_when_complex_chain_with_scan_and_map() -> Result<()> {
     });
 
     let mapped_trigger = trigger_stream.map_ordered(|x| {
-        if let TestData::Animal(a) = &x.value {
+        if let TestData::Animal(a) = x.value() {
             Sequenced::with_timestamp(animal(a.species.clone(), a.legs * 2), x.timestamp())
         } else {
             x.clone()
@@ -537,7 +537,7 @@ async fn test_take_latest_when_complex_chain_with_scan_and_map() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Sum" && p.age == 55)
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Sum" && p.age == 55)
     ));
 
     // Act
@@ -571,7 +571,7 @@ async fn test_take_latest_when_complex_chain_with_scan_and_map() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Sum" && p.age == 90)
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Sum" && p.age == 90)
     ));
 
     Ok(())
@@ -770,7 +770,7 @@ async fn test_take_latest_when_filter_satisfied_emits() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_alice()
     );
 
@@ -798,7 +798,7 @@ async fn test_take_latest_when_filter_stream_closes_no_further_emits() -> Result
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_alice()
     );
 
@@ -841,7 +841,7 @@ async fn test_take_latest_when_filter_toggle_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_alice()
     );
 
@@ -857,7 +857,7 @@ async fn test_take_latest_when_filter_toggle_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_bob()
     );
 
@@ -872,7 +872,7 @@ async fn test_take_latest_when_filter_toggle_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_charlie()
     );
 
@@ -902,7 +902,7 @@ async fn test_take_latest_when_multiple_emissions_filter_not_satisfied() -> Resu
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_charlie()
     );
 
@@ -939,7 +939,7 @@ async fn test_take_latest_when_multiple_emissions_filter_satisfied() -> Result<(
 
     // Assert
     let first_item = unwrap_stream(&mut result, 500).await.unwrap();
-    assert_eq!(first_item.value, person_alice());
+    assert_eq!(*first_item.value(), person_alice());
 
     // Act
     source_tx.unbounded_send(Sequenced::new(person_bob()))?;
@@ -947,7 +947,7 @@ async fn test_take_latest_when_multiple_emissions_filter_satisfied() -> Result<(
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_bob()
     );
 
@@ -1004,7 +1004,7 @@ async fn test_take_latest_when_multiple_source_updates_while_filter_false() -> R
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_dave()
     );
     assert_no_element_emitted(&mut result, 100).await;
@@ -1015,7 +1015,7 @@ async fn test_take_latest_when_multiple_source_updates_while_filter_false() -> R
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_alice()
     );
 
@@ -1094,7 +1094,7 @@ async fn test_take_latest_when_propagates_error_from_filtered_trigger() -> Resul
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Alice")
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
 
     // Act
@@ -1121,7 +1121,7 @@ async fn test_take_latest_when_propagates_error_from_filtered_trigger() -> Resul
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Bob")
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Bob")
     ));
 
     Ok(())
@@ -1134,7 +1134,7 @@ async fn test_take_latest_when_propagates_error_from_mapped_source() -> Result<(
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
     let mapped_source = source_stream.map_ordered(|x| {
-        if let TestData::Person(p) = &x.value {
+        if let TestData::Person(p) = x.value() {
             Sequenced::with_timestamp(person(format!("{} Jr.", p.name), p.age), x.timestamp())
         } else {
             x.clone()
@@ -1167,7 +1167,7 @@ async fn test_take_latest_when_propagates_error_from_mapped_source() -> Result<(
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Alice Jr.")
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice Jr.")
     ));
 
     // Act
@@ -1194,7 +1194,7 @@ async fn test_take_latest_when_propagates_error_from_mapped_source() -> Result<(
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Bob Jr.")
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Bob Jr.")
     ));
 
     Ok(())
@@ -1360,7 +1360,7 @@ async fn test_take_latest_when_source_publishes_before_filter() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_alice()
     );
 
@@ -1376,7 +1376,7 @@ async fn test_take_latest_when_source_publishes_before_filter() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut result, 500).await.unwrap().value,
+        *unwrap_stream(&mut result, 500).await.unwrap().value(),
         person_bob()
     );
 

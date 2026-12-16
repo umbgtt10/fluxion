@@ -38,7 +38,7 @@ async fn debounce_task() {
 
     // Assert
     assert!(before.is_none());
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 
     panic!("Test passed - using panic to exit executor");
 }
@@ -60,7 +60,7 @@ async fn delay_task() {
 
     // Assert
     assert!(before.is_none());
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 
     panic!("Test passed - using panic to exit executor");
 }
@@ -108,7 +108,7 @@ async fn sample_task() {
     // Assert
     assert!(after_alice.is_none());
     assert!(after_bob.is_none());
-    assert_eq!(result.unwrap().value, person_bob());
+    assert_eq!(*result.unwrap().value(), person_bob());
 
     panic!("Test passed - using panic to exit executor");
 }
@@ -137,7 +137,7 @@ async fn throttle_task() {
         .unwrap();
 
     let result = unwrap_stream(&mut throttled).await;
-    assert_eq!(result.unwrap().value, person_alice());
+    assert_eq!(*result.unwrap().value(), person_alice());
 
     tx.try_send(EmbassyTimestamped::new(person_bob(), timer.now()))
         .unwrap();
@@ -148,7 +148,7 @@ async fn throttle_task() {
         .unwrap();
 
     let result = unwrap_stream(&mut throttled).await;
-    assert_eq!(result.unwrap().value, person_bob());
+    assert_eq!(*result.unwrap().value(), person_bob());
 
     panic!("Test passed - using panic to exit executor");
 }
@@ -169,7 +169,7 @@ async fn timeout_task() {
     let result: StreamItem<EmbassyTimestamped<Person>> = timed.next().await.unwrap();
     assert!(matches!(result, StreamItem::Value(_)));
     if let StreamItem::Value(v) = result {
-        assert_eq!(v.value, person_alice());
+        assert_eq!(*v.value(), person_alice());
     }
 
     assert!(timed.next().now_or_never().is_none());

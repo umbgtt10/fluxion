@@ -124,7 +124,7 @@ async fn main() -> Result<()> {
 
     // Assert
     let result1 = unwrap_stream(&mut pipeline, 500).await.unwrap();
-    assert!(matches!(&result1.value, Value::Int(30)));
+    assert!(matches!(result1.value(), Value::Int(30)));
     assert_eq!(result1.timestamp(), 4);
 
     // Act
@@ -133,7 +133,7 @@ async fn main() -> Result<()> {
 
     // Assert
     let result2 = unwrap_stream(&mut pipeline, 500).await.unwrap();
-    assert!(matches!(&result2.value, Value::Int(40)));
+    assert!(matches!(result2.value(), Value::Int(40)));
     assert_eq!(result2.timestamp(), 6);
 
     // Act
@@ -142,7 +142,7 @@ async fn main() -> Result<()> {
 
     // Assert
     let result3 = unwrap_stream(&mut pipeline, 500).await.unwrap();
-    assert!(matches!(&result3.value, Value::Int(50)));
+    assert!(matches!(result3.value(), Value::Int(50)));
     assert_eq!(result3.timestamp(), 8);
 
     Ok(())
@@ -331,21 +331,21 @@ async fn main() -> Result<()> {
 
     // Assert
     let state1 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state1.value.total_users, 1);
-    assert_eq!(state1.value.total_orders, 0);
-    assert_eq!(state1.value.total_revenue, 0);
+    assert_eq!(state1.value().total_users, 1);
+    assert_eq!(state1.value().total_orders, 0);
+    assert_eq!(state1.value().total_revenue, 0);
 
     let state2 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state2.value.total_users, 2);
+    assert_eq!(state2.value().total_users, 2);
 
     let state3 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state3.value.total_orders, 1);
+    assert_eq!(state3.value().total_orders, 1);
 
     let state4 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state4.value.total_revenue, 100);
+    assert_eq!(state4.value().total_revenue, 100);
 
     let state5 = unwrap_stream(&mut repository_stream, 500).await.unwrap();
-    assert_eq!(state5.value.total_orders, 2);
+    assert_eq!(state5.value().total_orders, 2);
 
     Ok(())
 }

@@ -548,6 +548,22 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
   the 40 tests, the bench's three, the guides' and the module doc's examples.
 - stern4rust 5 to 4.
 
+## S7e4, as built
+
+- `WithPrevious`, `InstantTimestamped` and `Sequenced` are objects, their fields private, for grout4rust's
+  records-and-objects: `previous()` is an `Option<&T>`, `current()` and `value()` a `&T`, and an
+  `InstantTimestamped`'s instant comes from `HasTimestamp::timestamp()`. Five tests, red first: each getter's.
+- About a thousand reads followed, driven by the compiler: a read of a borrowed item calls the getter and
+  dereferences it where it is compared; an owned item, whose field the old code moved out, calls `into_inner()`; a
+  test building a new value from a borrowed one clones it. The time tests compile under one runtime only, so they
+  were converted under tokio alone, then all twelve configurations.
+- `test_sequenced_clone_independence` pushed onto the clone's field, which no longer exists: it pushes onto the
+  clone's moved-out value instead, with the same three assertions.
+- `WithPrevious::as_pair` stays until the owner decides on its two tests; stern4rust's distinct-tuple-elements entry
+  stays with it.
+- The doc tests, the README, the guides and the embassy-sensors and wasm-dashboard examples read the getters.
+- grout4rust 42 to 39.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

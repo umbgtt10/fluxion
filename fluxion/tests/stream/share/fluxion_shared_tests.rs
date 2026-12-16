@@ -389,7 +389,7 @@ async fn shared_multiple_errors_propagate_in_order() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut sub, 500).await,
-        StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
 
     assert!(matches!(
@@ -423,15 +423,15 @@ async fn shared_propagates_error_and_closes_all_subscribers() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut sub1, 500).await,
-        StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
     assert!(matches!(
         unwrap_stream(&mut sub2, 500).await,
-        StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
     assert!(matches!(
         unwrap_stream(&mut sub3, 500).await,
-        StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
 
     assert!(matches!(
@@ -475,7 +475,7 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Resu
     // Assert
     assert!(!first1.has_previous());
     assert!(matches!(
-        first1.current.into_inner(),
+        *first1.current().value(),
         TestData::Person(ref p) if p.name == "Alice"
     ));
 
@@ -485,11 +485,11 @@ async fn shared_with_combine_with_previous_tracks_state_per_subscriber() -> Resu
     // Assert
     assert!(second1.has_previous());
     assert!(matches!(
-        second1.current.into_inner(),
+        *second1.current().value(),
         TestData::Person(ref p) if p.name == "Bob"
     ));
     assert!(matches!(
-        second1.previous.unwrap().into_inner(),
+        *second1.previous().unwrap().value(),
         TestData::Person(ref p) if p.name == "Alice"
     ));
 
@@ -729,11 +729,11 @@ async fn shared_with_on_error_allows_selective_handling() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut tolerant, 500).await,
-        StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
     assert!(matches!(
         unwrap_stream(&mut strict, 500).await,
-        StreamItem::Value(ref v) if matches!(v.value, TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
     ));
 
     // Note: After error, the shared stream closes, so we check strict first

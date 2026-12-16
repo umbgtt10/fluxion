@@ -49,7 +49,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         55
     );
 
@@ -58,7 +58,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         60
     );
 
@@ -67,7 +67,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         65
     );
 
@@ -76,7 +76,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         70
     );
 
@@ -86,7 +86,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         60
     );
 
@@ -161,7 +161,7 @@ async fn test_distinct_until_changed_alternating_errors_and_values() -> Result<(
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value
+        StreamItem::Value(v) if *v.value()
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("E1")))?;
@@ -173,7 +173,7 @@ async fn test_distinct_until_changed_alternating_errors_and_values() -> Result<(
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(false, 2)))?;
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if !v.value
+        StreamItem::Value(v) if !v.value()
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("E2")))?;
@@ -193,7 +193,7 @@ async fn test_distinct_until_changed_alternating_errors_and_values() -> Result<(
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(true, 4)))?;
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value
+        StreamItem::Value(v) if *v.value()
     ));
 
     drop(tx);
@@ -418,7 +418,7 @@ async fn test_distinct_until_changed_error_at_start() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_alice()
+        StreamItem::Value(v) if *v.value() == person_alice()
     ));
 
     // Act
@@ -435,7 +435,7 @@ async fn test_distinct_until_changed_error_at_start() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_bob()
+        StreamItem::Value(v) if *v.value() == person_bob()
     ));
 
     // Act
@@ -462,7 +462,7 @@ async fn test_distinct_until_changed_error_between_duplicates() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_alice()
+        StreamItem::Value(v) if *v.value() == person_alice()
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
@@ -493,7 +493,7 @@ async fn test_distinct_until_changed_error_between_duplicates() -> Result<()> {
     )))?;
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_bob()
+        StreamItem::Value(v) if *v.value() == person_bob()
     ));
 
     drop(tx);
@@ -607,7 +607,7 @@ async fn test_distinct_until_changed_multiple_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_alice()
+        StreamItem::Value(v) if *v.value() == person_alice()
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error 1")))?;
@@ -639,7 +639,7 @@ async fn test_distinct_until_changed_multiple_errors() -> Result<()> {
     )))?;
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_bob()
+        StreamItem::Value(v) if *v.value() == person_bob()
     ));
 
     drop(tx);
@@ -655,7 +655,7 @@ async fn test_distinct_until_changed_multiple_errors_in_composition() -> Result<
 
     let mut result = stream
         .map_ordered(|s| {
-            let doubled = s.value * 2;
+            let doubled = s.value() * 2;
             Sequenced::new(doubled)
         })
         .distinct_until_changed();
@@ -665,7 +665,7 @@ async fn test_distinct_until_changed_multiple_errors_in_composition() -> Result<
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         2
     );
 
@@ -698,7 +698,7 @@ async fn test_distinct_until_changed_multiple_errors_in_composition() -> Result<
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         4
     );
 
@@ -722,7 +722,7 @@ async fn test_distinct_until_changed_preserves_state_after_error() -> Result<()>
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_alice()
+        StreamItem::Value(v) if *v.value() == person_alice()
     ));
 
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(
@@ -731,7 +731,7 @@ async fn test_distinct_until_changed_preserves_state_after_error() -> Result<()>
     )))?;
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_bob()
+        StreamItem::Value(v) if *v.value() == person_bob()
     ));
 
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
@@ -751,7 +751,7 @@ async fn test_distinct_until_changed_preserves_state_after_error() -> Result<()>
     )))?;
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_alice()
+        StreamItem::Value(v) if *v.value() == person_alice()
     ));
 
     drop(tx);
@@ -775,7 +775,7 @@ async fn test_distinct_until_changed_propagates_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_alice()
+        StreamItem::Value(v) if *v.value() == person_alice()
     ));
 
     // Act
@@ -800,7 +800,7 @@ async fn test_distinct_until_changed_propagates_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == person_bob()
+        StreamItem::Value(v) if *v.value() == person_bob()
     ));
 
     // Act
@@ -849,7 +849,7 @@ async fn test_distinct_until_changed_with_combine_with_previous_composition() ->
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == person_alice() && val.previous.is_none()
+        StreamItem::Value(val) if *val.current().value() == person_alice() && val.previous().is_none()
     ));
 
     // Act
@@ -859,7 +859,7 @@ async fn test_distinct_until_changed_with_combine_with_previous_composition() ->
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == person_bob() && matches!(&val.previous, Some(prev) if prev.value == person_alice())
+        StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
     ));
 
     // Act
@@ -870,7 +870,7 @@ async fn test_distinct_until_changed_with_combine_with_previous_composition() ->
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == person_charlie() && matches!(&val.previous, Some(prev) if prev.value == person_bob())
+        StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
     ));
 
     drop(tx);
@@ -945,7 +945,7 @@ async fn test_distinct_until_changed_with_map_composition() -> Result<()> {
 
     let mut result = stream
         .map_ordered(|s| {
-            let age = match &s.value {
+            let age = match s.value() {
                 TestData::Person(p) => p.age,
                 _ => 0,
             };
@@ -958,7 +958,7 @@ async fn test_distinct_until_changed_with_map_composition() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         25
     );
 
@@ -968,7 +968,7 @@ async fn test_distinct_until_changed_with_map_composition() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         30
     );
 
@@ -979,7 +979,7 @@ async fn test_distinct_until_changed_with_map_composition() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         35
     );
 
@@ -1002,7 +1002,7 @@ async fn test_filter_ordered_distinct_until_changed() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         person_alice()
     );
 
@@ -1012,7 +1012,7 @@ async fn test_filter_ordered_distinct_until_changed() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         person_bob()
     );
 
@@ -1022,7 +1022,7 @@ async fn test_filter_ordered_distinct_until_changed() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         person_charlie()
     );
 

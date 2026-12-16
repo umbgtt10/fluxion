@@ -86,7 +86,7 @@ async fn test_debounce_basic() {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 200).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 200).await.unwrap().value(),
         person_alice()
     );
 }
@@ -112,7 +112,7 @@ async fn test_delay_basic() {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut delayed, 200).await.unwrap().value,
+        *unwrap_stream(&mut delayed, 200).await.unwrap().value(),
         person_alice()
     );
 }
@@ -138,7 +138,7 @@ async fn test_sample_basic() {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut sampled, 200).await.unwrap().value,
+        *unwrap_stream(&mut sampled, 200).await.unwrap().value(),
         person_alice()
     );
 }
@@ -203,7 +203,7 @@ async fn test_throttle_basic() {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 200).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 200).await.unwrap().value(),
         person_alice()
     );
 }
@@ -229,7 +229,7 @@ async fn test_timeout_basic() {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut timed, 200).await.unwrap().value,
+        *unwrap_stream(&mut timed, 200).await.unwrap().value(),
         person_alice()
     );
 }

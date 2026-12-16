@@ -135,10 +135,10 @@ async fn test_filter_then_ordered_merge_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 7))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 7))
     );
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Animal(ref a) if a.legs == 8))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Animal(ref a) if a.legs == 8))
     );
 
     Ok(())
@@ -220,17 +220,17 @@ async fn test_ordered_merge_chained_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 10))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 10))
     );
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 20))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 20))
     );
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 30))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 30))
     );
 
     Ok(())
@@ -259,7 +259,7 @@ async fn test_ordered_merge_consecutive_errors_same_stream() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == plant_oak())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == plant_oak())
     );
 
     Ok(())
@@ -285,13 +285,19 @@ async fn test_ordered_merge_continues_after_multiple_errors() -> Result<()> {
         unwrap_stream(&mut merged, 100).await,
         StreamItem::Error(_)
     ));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 1));
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 1)
+    );
     assert!(matches!(
         unwrap_stream(&mut merged, 100).await,
         StreamItem::Error(_)
     ));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 2));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 3));
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 2)
+    );
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 3)
+    );
 
     Ok(())
 }
@@ -453,10 +459,10 @@ async fn test_ordered_merge_error_after_filter() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 2))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 2))
     );
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 4))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 4))
     );
 
     Ok(())
@@ -484,7 +490,7 @@ async fn test_ordered_merge_error_at_start() -> Result<()> {
     ));
 
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == person_dave())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == person_dave())
     );
 
     Ok(())
@@ -507,7 +513,7 @@ async fn test_ordered_merge_error_before_stream_ends() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == animal_bird())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == animal_bird())
     );
 
     assert!(matches!(
@@ -541,14 +547,22 @@ async fn test_ordered_merge_error_ordering_by_timestamp() -> Result<()> {
     tx1.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(4, 4)))?;
 
     // Assert
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 1));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 2));
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 1)
+    );
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 2)
+    );
     assert!(matches!(
         unwrap_stream(&mut merged, 100).await,
         StreamItem::Error(_)
     ));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 3));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 4));
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 3)
+    );
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 4)
+    );
 
     Ok(())
 }
@@ -756,7 +770,7 @@ async fn test_ordered_merge_map_filter_chain_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 6))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 6))
     );
 
     Ok(())
@@ -880,7 +894,7 @@ async fn test_ordered_merge_multiple_errors_from_different_streams() -> Result<(
     ));
 
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == plant_rose())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == plant_rose())
     );
 
     assert!(matches!(
@@ -889,7 +903,7 @@ async fn test_ordered_merge_multiple_errors_from_different_streams() -> Result<(
     ));
 
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == animal_spider())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == animal_spider())
     );
 
     Ok(())
@@ -934,10 +948,10 @@ async fn test_ordered_merge_multiple_errors_through_map() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if v.value == "P1")
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if v.value() == "P1")
     );
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if v.value == "P2")
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if v.value() == "P2")
     );
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
@@ -1152,7 +1166,7 @@ async fn test_ordered_merge_propagates_error_from_first_stream() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == person_alice())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == person_alice())
     );
 
     assert!(matches!(
@@ -1161,7 +1175,7 @@ async fn test_ordered_merge_propagates_error_from_first_stream() -> Result<()> {
     ));
 
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == animal_dog())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == animal_dog())
     );
 
     Ok(())
@@ -1195,11 +1209,11 @@ async fn test_ordered_merge_propagates_error_from_second_stream() -> Result<()> 
     ));
 
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == person_bob())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == person_bob())
     );
 
     assert!(
-        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == person_charlie())
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == person_charlie())
     );
 
     Ok(())
@@ -1269,10 +1283,10 @@ async fn test_ordered_merge_then_filter_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 30))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 30))
     );
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 40))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 40))
     );
 
     Ok(())
@@ -1345,10 +1359,10 @@ async fn test_ordered_merge_then_map_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 20))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 20))
     );
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 30))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 30))
     );
 
     Ok(())
@@ -1428,10 +1442,10 @@ async fn test_ordered_merge_three_streams_filter_map_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Person(ref p) if p.age == 1))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 1))
     );
     assert!(
-        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value, TestData::Animal(ref a) if a.legs == 2))
+        matches!(&unwrap_stream(&mut result, 100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Animal(ref a) if a.legs == 2))
     );
 
     Ok(())
@@ -1458,13 +1472,19 @@ async fn test_ordered_merge_three_streams_with_errors() -> Result<()> {
         unwrap_stream(&mut merged, 100).await,
         StreamItem::Error(_)
     ));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 1));
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 1)
+    );
     assert!(matches!(
         unwrap_stream(&mut merged, 100).await,
         StreamItem::Error(_)
     ));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 2));
-    assert!(matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if v.value == 3));
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 2)
+    );
+    assert!(
+        matches!(&unwrap_stream(&mut merged, 100).await, StreamItem::Value(v) if *v.value() == 3)
+    );
 
     Ok(())
 }

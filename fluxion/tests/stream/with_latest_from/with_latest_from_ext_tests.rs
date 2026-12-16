@@ -162,7 +162,7 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Bob with Alice"
     );
 
@@ -171,7 +171,7 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Dog with Alice"
     );
 
@@ -181,7 +181,7 @@ async fn test_ordered_merge_into_with_latest_from() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Dave with Charlie"
     );
 
@@ -332,7 +332,7 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Combined age: 55"
     );
 
@@ -341,7 +341,7 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Combined age: 60"
     );
 
@@ -351,7 +351,7 @@ async fn test_with_latest_from_composition_end_of_chain() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Combined age: 68"
     );
 
@@ -442,7 +442,7 @@ async fn test_with_latest_from_error_propagation_at_end_of_chain() -> Result<()>
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value.age == 20
+        StreamItem::Value(ref v) if v.value().age == 20
     ));
 
     // Act
@@ -463,7 +463,7 @@ async fn test_with_latest_from_error_propagation_at_end_of_chain() -> Result<()>
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value.age == 22
+        StreamItem::Value(ref v) if v.value().age == 22
     ));
 
     Ok(())

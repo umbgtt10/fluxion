@@ -51,7 +51,7 @@ async fn test_chained_window_by_count_propagates_error() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![
             vec![animal_dog(), animal_cat()],
             vec![plant_rose(), person_charlie()]
@@ -77,7 +77,7 @@ async fn test_filter_ordered_then_window_by_count() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), person_bob()]
     );
 
@@ -88,7 +88,7 @@ async fn test_filter_ordered_then_window_by_count() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_charlie(), person_alice()]
     );
 
@@ -121,7 +121,7 @@ async fn test_filter_ordered_then_window_by_count_propagates_error() -> Result<(
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_bob(), person_charlie()]
     );
 
@@ -152,7 +152,7 @@ async fn test_map_ordered_identity_then_window_by_count_propagates_error() -> Re
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_bob(), animal_dog()]
     );
 
@@ -175,7 +175,7 @@ async fn test_map_ordered_then_window_by_count() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), person_alice()]
     );
 
@@ -185,7 +185,7 @@ async fn test_map_ordered_then_window_by_count() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), person_alice()]
     );
 
@@ -218,7 +218,7 @@ async fn test_map_ordered_then_window_by_count_propagates_error() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), person_alice()]
     );
 
@@ -241,7 +241,7 @@ async fn test_window_by_count_chain_different_sizes() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![
             vec![person_alice(), person_bob()],
             vec![animal_dog(), animal_cat()]
@@ -277,7 +277,7 @@ async fn test_window_by_count_continues_after_error() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), person_bob()]
     );
 
@@ -296,7 +296,7 @@ async fn test_window_by_count_error_at_window_boundary() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), person_bob()]
     );
 
@@ -317,7 +317,7 @@ async fn test_window_by_count_error_at_window_boundary() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![animal_dog(), animal_cat()]
     );
 
@@ -348,7 +348,7 @@ async fn test_window_by_count_error_clears_partial_window() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![animal_dog(), animal_cat(), person_charlie()]
     );
 
@@ -406,7 +406,7 @@ async fn test_window_by_count_multiple_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![animal_dog(), animal_cat()]
     );
 
@@ -435,7 +435,7 @@ async fn test_window_by_count_partial_after_error_on_close() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), person_bob()]
     );
 
@@ -536,7 +536,7 @@ async fn test_window_by_count_then_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), animal_dog()]
     );
 
@@ -546,7 +546,7 @@ async fn test_window_by_count_then_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_bob(), person_charlie()]
     );
 
@@ -580,7 +580,7 @@ async fn test_window_by_count_then_filter_ordered_propagates_error() -> Result<(
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_alice(), animal_dog()]
     );
 
@@ -594,7 +594,7 @@ async fn test_window_by_count_then_map_ordered() -> Result<()> {
     let mut result = stream
         .window_by_count::<Sequenced<Vec<TestData>>>(2)
         .map_ordered(|window: Sequenced<Vec<TestData>>| {
-            let first = window.value.first().cloned().unwrap_or(person_alice());
+            let first = window.value().first().cloned().unwrap_or(person_alice());
             Sequenced::with_timestamp(first, window.timestamp())
         });
 
@@ -604,7 +604,7 @@ async fn test_window_by_count_then_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         person_alice()
     );
 
@@ -614,7 +614,7 @@ async fn test_window_by_count_then_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         animal_dog()
     );
 
@@ -628,7 +628,7 @@ async fn test_window_by_count_then_map_ordered_propagates_error() -> Result<()> 
     let mut result = stream
         .window_by_count::<Sequenced<Vec<TestData>>>(2)
         .map_ordered(|window: Sequenced<Vec<TestData>>| {
-            let first = window.value.first().cloned().unwrap_or(person_alice());
+            let first = window.value().first().cloned().unwrap_or(person_alice());
             Sequenced::with_timestamp(first, window.timestamp())
         });
 
@@ -638,7 +638,7 @@ async fn test_window_by_count_then_map_ordered_propagates_error() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         person_alice()
     );
 
@@ -659,7 +659,7 @@ async fn test_window_by_count_then_map_ordered_propagates_error() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         animal_dog()
     );
 
@@ -683,13 +683,16 @@ async fn test_window_by_count_with_combine_with_previous() -> Result<()> {
     // Assert
     let first = unwrap_value(Some(unwrap_stream(&mut result, 100).await));
     assert_eq!(
-        (first.current.value, first.previous),
+        (first.current().value().clone(), first.previous().cloned()),
         (vec![person_alice(), person_bob()], None)
     );
 
     let second = unwrap_value(Some(unwrap_stream(&mut result, 100).await));
     assert_eq!(
-        (second.current.value, second.previous.map(|p| p.value)),
+        (
+            second.current().value().clone(),
+            second.previous().map(|p| p.value().clone())
+        ),
         (
             vec![animal_dog(), animal_cat()],
             Some(vec![person_alice(), person_bob()])
@@ -713,9 +716,9 @@ async fn test_window_by_count_with_combine_with_previous_propagates_error() -> R
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await))
-            .current
-            .value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await))
+            .current()
+            .value(),
         vec![person_alice(), person_bob()]
     );
 
@@ -734,9 +737,9 @@ async fn test_window_by_count_with_combine_with_previous_propagates_error() -> R
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await))
-            .current
-            .value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await))
+            .current()
+            .value(),
         vec![animal_dog(), animal_cat()]
     );
 
@@ -750,7 +753,7 @@ async fn test_window_by_count_with_map_extracts_first() -> Result<()> {
     let mut result = stream
         .window_by_count::<Sequenced<Vec<TestData>>>(2)
         .map_ordered(|window: Sequenced<Vec<TestData>>| {
-            let first = window.value.first().cloned().unwrap_or(person_alice());
+            let first = window.value().first().cloned().unwrap_or(person_alice());
             Sequenced::with_timestamp(first, window.timestamp())
         });
 
@@ -762,11 +765,11 @@ async fn test_window_by_count_with_map_extracts_first() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         person_alice()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         animal_dog()
     );
 
@@ -832,7 +835,7 @@ async fn test_window_by_count_with_test_data_propagates_error() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         vec![person_bob(), person_charlie()]
     );
 
@@ -856,7 +859,7 @@ async fn test_window_emits_complete_windows() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_alice(), person_bob()]
     );
 
@@ -871,7 +874,7 @@ async fn test_window_emits_complete_windows() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_charlie(), animal_dog()]
     );
 
@@ -896,7 +899,7 @@ async fn test_window_emits_partial_on_completion() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_alice(), person_bob()]
     );
 
@@ -955,7 +958,7 @@ async fn test_window_large_size() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![
             person_alice(),
             person_bob(),
@@ -981,7 +984,7 @@ async fn test_window_mixed_types() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_alice(), animal_dog(), plant_rose()]
     );
 
@@ -1004,15 +1007,15 @@ async fn test_window_multiple_complete_windows() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_alice(), person_bob()]
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![animal_dog(), animal_cat()]
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![plant_rose(), person_charlie()]
     );
 
@@ -1044,7 +1047,7 @@ async fn test_window_no_emission_until_complete() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_alice(), person_bob(), person_charlie()]
     );
 
@@ -1081,7 +1084,7 @@ async fn test_window_size_one() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_alice()]
     );
 
@@ -1090,7 +1093,7 @@ async fn test_window_size_one() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_bob()]
     );
 
@@ -1099,7 +1102,7 @@ async fn test_window_size_one() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         vec![person_charlie()]
     );
 

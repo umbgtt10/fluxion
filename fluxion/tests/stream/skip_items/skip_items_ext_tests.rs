@@ -151,7 +151,7 @@ async fn test_ordered_merge_then_skip_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_dave()
     );
 
@@ -160,7 +160,7 @@ async fn test_ordered_merge_then_skip_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_diane()
     );
 
@@ -182,7 +182,7 @@ async fn test_skip_counts_errors_as_items() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 1
+        StreamItem::Value(ref v) if *v.value() == 1
     ));
 
     Ok(())

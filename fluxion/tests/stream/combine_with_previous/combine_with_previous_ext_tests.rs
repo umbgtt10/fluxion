@@ -53,14 +53,14 @@ async fn subject_at_start_complex_chain_propagates_error() -> Result<()> {
         .filter_ordered(|data| matches!(data, TestData::Person(_)))
         .combine_with_previous()
         .map_ordered(|with_prev| {
-            let ts = with_prev.current.timestamp();
-            let current_age = match with_prev.current.into_inner() {
+            let ts = with_prev.current().timestamp();
+            let current_age = match with_prev.current().value() {
                 TestData::Person(p) => p.age,
                 _ => unreachable!(),
             };
             let prev_age = with_prev
-                .previous
-                .map(|p| match p.into_inner() {
+                .previous()
+                .map(|p| match p.value() {
                     TestData::Person(pp) => pp.age,
                     _ => 0,
                 })
@@ -107,13 +107,13 @@ async fn subject_with_previous_computes_age_deltas() -> Result<()> {
         .unwrap()
         .combine_with_previous()
         .map_ordered(|pair| {
-            let ts = pair.current.timestamp();
-            let current_age = match pair.current.into_inner() {
+            let ts = pair.current().timestamp();
+            let current_age = match pair.current().value() {
                 TestData::Person(p) => p.age,
                 _ => 0,
             };
-            let prev_age = match pair.previous.as_ref() {
-                Some(prev) => match prev.clone().into_inner() {
+            let prev_age = match pair.previous().as_ref() {
+                Some(prev) => match prev.value() {
                     TestData::Person(p) => p.age,
                     _ => 0,
                 },
@@ -161,8 +161,8 @@ async fn test_combine_latest_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
-        StreamItem::Value(val) if val.previous.is_none() && {
-            let state = val.current.clone().into_inner();
+        StreamItem::Value(val) if val.previous().is_none() && {
+            let state = val.current().clone().into_inner();
             let values = state.values();
             values[0] == person_alice() && values[1] == animal_dog()
         }
@@ -175,11 +175,11 @@ async fn test_combine_latest_combine_with_previous() -> Result<()> {
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
         StreamItem::Value(val) if {
-            let prev_state = val.previous.clone().unwrap().into_inner();
+            let prev_state = val.previous().unwrap().clone().into_inner();
             let prev_values = prev_state.values();
             prev_values[0] == person_alice() && prev_values[1] == animal_dog()
         } && {
-            let curr_state = val.current.clone().into_inner();
+            let curr_state = val.current().clone().into_inner();
             let curr_values = curr_state.values();
             curr_values[0] == person_bob() && curr_values[1] == animal_dog()
         }
@@ -218,7 +218,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == 55 && val.previous.is_none()
+        StreamItem::Value(val) if *val.current().value() == 55 && val.previous().is_none()
     ));
 
     // Act
@@ -227,7 +227,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == 60 && matches!(&val.previous, Some(prev) if prev.value == 55)
+        StreamItem::Value(val) if *val.current().value() == 60 && matches!(&val.previous(), Some(prev) if *prev.value() == 55)
     ));
 
     // Act
@@ -236,7 +236,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == 65 && matches!(&val.previous, Some(prev) if prev.value == 60)
+        StreamItem::Value(val) if *val.current().value() == 65 && matches!(&val.previous(), Some(prev) if *prev.value() == 60)
     ));
 
     // Act
@@ -251,7 +251,7 @@ async fn test_combine_latest_with_distinct_until_changed_composition() -> Result
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == 58 && matches!(&val.previous, Some(prev) if prev.value == 65)
+        StreamItem::Value(val) if *val.current().value() == 58 && matches!(&val.previous(), Some(prev) if *prev.value() == 65)
     ));
 
     // Act
@@ -274,7 +274,10 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
     // Assert
     let item = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
-        (item.previous.map(|s| s.value), item.current.value),
+        (
+            item.previous().map(|s| s.value().clone()),
+            item.current().value().clone()
+        ),
         (None, person(String::new(), 0))
     );
 
@@ -284,7 +287,10 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
     // Assert
     let result2 = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
-        (result2.previous.map(|s| s.value), result2.current.value),
+        (
+            result2.previous().map(|s| s.value().clone()),
+            result2.current().value().clone()
+        ),
         (Some(person(String::new(), 0)), person(String::new(), 0))
     );
 
@@ -294,7 +300,10 @@ async fn test_combine_with_previous_boundary_empty_string_zero_values() -> Resul
     // Assert
     let result3 = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
-        (result3.previous.map(|s| s.value), result3.current.value),
+        (
+            result3.previous().map(|s| s.value().clone()),
+            result3.current().value().clone()
+        ),
         (Some(person(String::new(), 0)), person_alice())
     );
 
@@ -319,7 +328,10 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
             // Assert
             let item = unwrap_stream(&mut result, 500).await.unwrap();
             assert_eq!(
-                (item.previous.map(|s| s.value), item.current.value),
+                (
+                    item.previous().map(|s| s.value().clone()),
+                    item.current().value().clone()
+                ),
                 (None, person(format!("Person{i}"), i))
             );
 
@@ -329,7 +341,10 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
             // Assert
             let result2 = unwrap_stream(&mut result, 500).await.unwrap();
             assert_eq!(
-                (result2.previous.map(|s| s.value), result2.current.value),
+                (
+                    result2.previous().map(|s| s.value().clone()),
+                    result2.current().value().clone()
+                ),
                 (Some(person(format!("Person{i}"), i)), person_alice())
             );
 
@@ -339,7 +354,10 @@ async fn test_combine_with_previous_boundary_maximum_concurrent_streams() -> Res
             // Assert
             let result3 = unwrap_stream(&mut result, 500).await.unwrap();
             assert_eq!(
-                (result3.previous.map(|s| s.value), result3.current.value),
+                (
+                    result3.previous().map(|s| s.value().clone()),
+                    result3.current().value().clone()
+                ),
                 (Some(person_alice()), person_bob())
             );
         });
@@ -397,8 +415,8 @@ async fn test_combine_with_previous_for_types() -> Result<()> {
     let first_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            first_result.previous.map(|s| s.value),
-            first_result.current.value
+            first_result.previous().map(|s| s.value().clone()),
+            first_result.current().value().clone()
         ),
         (None, person_alice())
     );
@@ -410,8 +428,8 @@ async fn test_combine_with_previous_for_types() -> Result<()> {
     let second_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            second_result.previous.map(|s| s.value),
-            second_result.current.value
+            second_result.previous().map(|s| s.value().clone()),
+            second_result.current().value().clone()
         ),
         (Some(person_alice()), person_bob())
     );
@@ -438,12 +456,18 @@ async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
     // Assert
     let first = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
-        (first.previous.map(|s| s.value), first.current.value),
+        (
+            first.previous().map(|s| s.value().clone()),
+            first.current().value().clone()
+        ),
         (None, person_alice())
     );
     let second = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
-        (second.previous.map(|s| s.value), second.current.value),
+        (
+            second.previous().map(|s| s.value().clone()),
+            second.current().value().clone()
+        ),
         (Some(person_alice()), person_bob())
     );
 
@@ -452,8 +476,8 @@ async fn test_combine_with_previous_high_volume_sequential() -> Result<()> {
     let mut last_curr = None;
     for _ in 0..198 {
         let item = unwrap_stream(&mut result, 500).await.unwrap();
-        last_prev = item.previous.map(|s| s.value);
-        last_curr = Some(item.current.value);
+        last_prev = item.previous().map(|s| s.value().clone());
+        last_curr = Some(item.current().value().clone());
     }
 
     // Assert
@@ -534,8 +558,8 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
     let first_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            first_result.previous.map(|s| s.value),
-            first_result.current.value
+            first_result.previous().map(|s| s.value().clone()),
+            first_result.current().value().clone()
         ),
         (None, person_alice())
     );
@@ -547,8 +571,8 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
     let second_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            second_result.previous.map(|s| s.value),
-            second_result.current.value
+            second_result.previous().map(|s| s.value().clone()),
+            second_result.current().value().clone()
         ),
         (Some(person_alice()), person_bob())
     );
@@ -560,8 +584,8 @@ async fn test_combine_with_previous_multiple_values() -> Result<()> {
     let third_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            third_result.previous.map(|s| s.value),
-            third_result.current.value
+            third_result.previous().map(|s| s.value().clone()),
+            third_result.current().value().clone()
         ),
         (Some(person_bob()), person_charlie())
     );
@@ -581,7 +605,10 @@ async fn test_combine_with_previous_no_previous_value_emits() -> Result<()> {
     // Assert
     let result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
-        (result.previous.map(|s| s.value), result.current.value),
+        (
+            result.previous().map(|s| s.value().clone()),
+            result.current().value().clone()
+        ),
         (None, person_alice())
     );
 
@@ -718,8 +745,8 @@ async fn test_combine_with_previous_single_previous_value() -> Result<()> {
     let first_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            first_result.previous.map(|s| s.value),
-            first_result.current.value
+            first_result.previous().map(|s| s.value().clone()),
+            first_result.current().value().clone()
         ),
         (None, person_alice())
     );
@@ -731,8 +758,8 @@ async fn test_combine_with_previous_single_previous_value() -> Result<()> {
     let second_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            second_result.previous.map(|s| s.value),
-            second_result.current.value
+            second_result.previous().map(|s| s.value().clone()),
+            second_result.current().value().clone()
         ),
         (Some(person_alice()), person_bob())
     );
@@ -754,7 +781,10 @@ async fn test_combine_with_previous_single_value_stream() -> Result<()> {
 
     // Assert
     assert_eq!(
-        (item.previous.map(|s| s.value), item.current.value),
+        (
+            item.previous().map(|s| s.value().clone()),
+            item.current().value().clone()
+        ),
         (None, person_alice())
     );
 
@@ -776,8 +806,8 @@ async fn test_combine_with_previous_stream_ends() -> Result<()> {
     let first_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            first_result.previous.map(|s| s.value),
-            first_result.current.value
+            first_result.previous().map(|s| s.value().clone()),
+            first_result.current().value().clone()
         ),
         (None, person_alice())
     );
@@ -789,8 +819,8 @@ async fn test_combine_with_previous_stream_ends() -> Result<()> {
     let second_result = unwrap_stream(&mut result, 500).await.unwrap();
     assert_eq!(
         (
-            second_result.previous.map(|s| s.value),
-            second_result.current.value
+            second_result.previous().map(|s| s.value().clone()),
+            second_result.current().value().clone()
         ),
         (Some(person_alice()), person_bob())
     );
@@ -823,7 +853,7 @@ async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> R
     // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.previous.is_none() && val.current.value == person_alice()
+        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
     ));
 
     // Act
@@ -832,7 +862,7 @@ async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> R
     // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.current.value == person_bob() && matches!(&val.previous, Some(prev) if prev.value == person_alice())
+        StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
     ));
 
     // Act
@@ -841,7 +871,7 @@ async fn test_complex_composition_ordered_merge_and_combine_with_previous() -> R
     // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.current.value == person_charlie() && matches!(&val.previous, Some(prev) if prev.value == person_bob())
+        StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
     ));
 
     Ok(())
@@ -869,7 +899,7 @@ async fn test_distinct_until_changed_error_propagation_in_composition() -> Resul
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == person_alice() && val.previous.is_none()
+        StreamItem::Value(val) if *val.current().value() == person_alice() && val.previous().is_none()
     ));
 
     // Act
@@ -899,7 +929,7 @@ async fn test_distinct_until_changed_error_propagation_in_composition() -> Resul
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(val) if val.current.value == person_bob() && val.previous.as_ref().map(|p| &p.value) == Some(&person_alice())
+        StreamItem::Value(val) if *val.current().value() == person_bob() && val.previous().as_ref().map(|p| p.value()) == Some(&person_alice())
     ));
 
     drop(tx);
@@ -931,7 +961,7 @@ async fn test_filter_ordered_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.previous.is_none() && val.current.value == person_bob()
+        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_bob()
     ));
 
     // Act
@@ -940,7 +970,7 @@ async fn test_filter_ordered_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.current.value == person_charlie() && matches!(&val.previous, Some(prev) if prev.value == person_bob())
+        StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
     ));
 
     // Act
@@ -949,7 +979,7 @@ async fn test_filter_ordered_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut stream, 500).await,
-        StreamItem::Value(val) if val.current.value == person_dave() && matches!(&val.previous, Some(prev) if prev.value == person_charlie())
+        StreamItem::Value(val) if *val.current().value() == person_dave() && matches!(&val.previous(), Some(prev) if *prev.value() == person_charlie())
     ));
 
     Ok(())
@@ -1032,7 +1062,7 @@ async fn test_ordered_merge_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
-        StreamItem::Value(val) if val.previous.is_none() && val.current.value == person_alice()
+        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
     ));
 
     // Act
@@ -1041,7 +1071,7 @@ async fn test_ordered_merge_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
-        StreamItem::Value(val) if val.current.value == animal_dog() && matches!(&val.previous, Some(prev) if prev.value == person_alice())
+        StreamItem::Value(val) if *val.current().value() == animal_dog() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
     ));
 
     // Act
@@ -1050,7 +1080,7 @@ async fn test_ordered_merge_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
-        StreamItem::Value(val) if val.current.value == person_bob() && matches!(&val.previous, Some(prev) if prev.value == animal_dog())
+        StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == animal_dog())
     ));
 
     Ok(())
@@ -1073,7 +1103,7 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
-        StreamItem::Value(val) if val.previous.is_none() && val.current.value == person_alice()
+        StreamItem::Value(val) if val.previous().is_none() && *val.current().value() == person_alice()
     ));
 
     // Act
@@ -1083,7 +1113,7 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
-        StreamItem::Value(val) if val.current.value == person_bob() && matches!(&val.previous, Some(prev) if prev.value == person_alice())
+        StreamItem::Value(val) if *val.current().value() == person_bob() && matches!(&val.previous(), Some(prev) if *prev.value() == person_alice())
     ));
 
     // Act
@@ -1093,7 +1123,7 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
-        StreamItem::Value(val) if val.current.value == person_charlie() && matches!(&val.previous, Some(prev) if prev.value == person_bob())
+        StreamItem::Value(val) if *val.current().value() == person_charlie() && matches!(&val.previous(), Some(prev) if *prev.value() == person_bob())
     ));
 
     // Act
@@ -1103,7 +1133,7 @@ async fn test_take_latest_when_combine_with_previous() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut composed, 500).await,
-        StreamItem::Value(val) if val.current.value == person_dave() && matches!(&val.previous, Some(prev) if prev.value == person_charlie())
+        StreamItem::Value(val) if *val.current().value() == person_dave() && matches!(&val.previous(), Some(prev) if *prev.value() == person_charlie())
     ));
 
     Ok(())

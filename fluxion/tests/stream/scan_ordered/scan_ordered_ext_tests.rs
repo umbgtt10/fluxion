@@ -117,7 +117,7 @@ async fn test_chained_scan_ordered_error_propagation() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<i32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 1
+        StreamItem::Value(ref v) if *v.value() == 1
     ));
 
     // Act
@@ -138,7 +138,7 @@ async fn test_chained_scan_ordered_error_propagation() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 2
+        StreamItem::Value(ref v) if *v.value() == 2
     ));
 
     // Act
@@ -150,7 +150,7 @@ async fn test_chained_scan_ordered_error_propagation() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 3
+        StreamItem::Value(ref v) if *v.value() == 3
     ));
 
     Ok(())
@@ -191,7 +191,7 @@ async fn test_combine_latest_scan_ordered_total_age() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value::<Sequenced<u32>>(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value::<Sequenced<u32>>(Some(unwrap_stream(&mut stream, 500).await)).value(),
         25
     );
 
@@ -200,7 +200,7 @@ async fn test_combine_latest_scan_ordered_total_age() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value::<Sequenced<u32>>(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value::<Sequenced<u32>>(Some(unwrap_stream(&mut stream, 500).await)).value(),
         55
     );
 
@@ -209,7 +209,7 @@ async fn test_combine_latest_scan_ordered_total_age() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value::<Sequenced<u32>>(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value::<Sequenced<u32>>(Some(unwrap_stream(&mut stream, 500).await)).value(),
         90
     );
 
@@ -247,7 +247,7 @@ async fn test_filter_ordered_error_propagation_into_scan_ordered() -> Result<()>
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<i32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 1
+        StreamItem::Value(ref v) if *v.value() == 1
     ));
 
     // Act
@@ -268,7 +268,7 @@ async fn test_filter_ordered_error_propagation_into_scan_ordered() -> Result<()>
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 2
+        StreamItem::Value(ref v) if *v.value() == 2
     ));
 
     Ok(())
@@ -299,7 +299,7 @@ async fn test_map_ordered_error_propagation_into_scan_ordered() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<u32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 20
+        StreamItem::Value(ref v) if *v.value() == 20
     ));
 
     // Act
@@ -320,7 +320,7 @@ async fn test_map_ordered_error_propagation_into_scan_ordered() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 30
+        StreamItem::Value(ref v) if *v.value() == 30
     ));
 
     Ok(())
@@ -356,7 +356,7 @@ async fn test_ordered_merge_scan_ordered_name_change() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value::<Sequenced<String>>(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value::<Sequenced<String>>(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "First entry: Alice"
     );
 
@@ -365,7 +365,7 @@ async fn test_ordered_merge_scan_ordered_name_change() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value::<Sequenced<String>>(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value::<Sequenced<String>>(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Same name: Alice"
     );
 
@@ -374,7 +374,7 @@ async fn test_ordered_merge_scan_ordered_name_change() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value::<Sequenced<String>>(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value::<Sequenced<String>>(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Name changed from Alice to Bob"
     );
 
@@ -398,7 +398,7 @@ async fn test_scan_ordered_alternating_values_and_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<u32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 25
+        StreamItem::Value(ref v) if *v.value() == 25
     ));
 
     // Act
@@ -416,7 +416,7 @@ async fn test_scan_ordered_alternating_values_and_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<u32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 55
+        StreamItem::Value(ref v) if *v.value() == 55
     ));
 
     // Act
@@ -434,7 +434,7 @@ async fn test_scan_ordered_alternating_values_and_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<u32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 90
+        StreamItem::Value(ref v) if *v.value() == 90
     ));
 
     Ok(())
@@ -551,10 +551,10 @@ async fn test_scan_ordered_chained() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(
+        *unwrap_value(Some(
             unwrap_stream::<Sequenced<i32>, _>(&mut result, 500).await,
         ))
-        .value,
+        .value(),
         1
     );
 
@@ -563,7 +563,7 @@ async fn test_scan_ordered_chained() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         2
     );
 
@@ -572,7 +572,7 @@ async fn test_scan_ordered_chained() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         3
     );
 
@@ -644,10 +644,10 @@ async fn test_scan_ordered_composed_with_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(
+        *unwrap_value(Some(
             unwrap_stream::<Sequenced<i32>, _>(&mut result, 500).await
         ))
-        .value,
+        .value(),
         10
     );
 
@@ -656,7 +656,7 @@ async fn test_scan_ordered_composed_with_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         20
     );
 
@@ -665,7 +665,7 @@ async fn test_scan_ordered_composed_with_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         30
     );
 
@@ -762,7 +762,7 @@ async fn test_scan_ordered_error_at_start() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<i32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 101
+        StreamItem::Value(ref v) if *v.value() == 101
     ));
 
     // Act
@@ -771,7 +771,7 @@ async fn test_scan_ordered_error_at_start() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<i32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 102
+        StreamItem::Value(ref v) if *v.value() == 102
     ));
 
     Ok(())
@@ -792,7 +792,7 @@ async fn test_scan_ordered_error_between_values() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<Vec<TestData>>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == vec![person_alice()]
+        StreamItem::Value(ref v) if *v.value() == vec![person_alice()]
     ));
 
     // Act
@@ -810,7 +810,7 @@ async fn test_scan_ordered_error_between_values() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<Vec<TestData>>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == vec![person_alice(), person_bob()]
+        StreamItem::Value(ref v) if *v.value() == vec![person_alice(), person_bob()]
     ));
 
     // Act
@@ -828,7 +828,7 @@ async fn test_scan_ordered_error_between_values() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<Vec<TestData>>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == vec![person_alice(), person_bob(), person_charlie()]
+        StreamItem::Value(ref v) if *v.value() == vec![person_alice(), person_bob(), person_charlie()]
     ));
 
     Ok(())
@@ -855,7 +855,7 @@ async fn test_scan_ordered_error_doesnt_reset_complex_state() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<(u32, u32)>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == (25, 25)
+        StreamItem::Value(ref v) if *v.value() == (25, 25)
     ));
 
     // Act
@@ -864,7 +864,7 @@ async fn test_scan_ordered_error_doesnt_reset_complex_state() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<(u32, u32)>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == (25, 30)
+        StreamItem::Value(ref v) if *v.value() == (25, 30)
     ));
 
     // Act
@@ -882,7 +882,7 @@ async fn test_scan_ordered_error_doesnt_reset_complex_state() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<(u32, u32)>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == (25, 35)
+        StreamItem::Value(ref v) if *v.value() == (25, 35)
     ));
 
     Ok(())
@@ -906,7 +906,7 @@ async fn test_scan_ordered_error_with_string_accumulation() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<String>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == "Person[name=Alice, age=25]"
+        StreamItem::Value(ref v) if v.value() == "Person[name=Alice, age=25]"
     ));
 
     // Act
@@ -924,7 +924,7 @@ async fn test_scan_ordered_error_with_string_accumulation() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<String>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == "Person[name=Alice, age=25], Person[name=Bob, age=30]"
+        StreamItem::Value(ref v) if v.value() == "Person[name=Alice, age=25], Person[name=Bob, age=30]"
     ));
 
     Ok(())
@@ -945,7 +945,7 @@ async fn test_scan_ordered_error_with_type_transformation() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<String>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == "Item #1: Person[name=Alice, age=25]"
+        StreamItem::Value(ref v) if v.value() == "Item #1: Person[name=Alice, age=25]"
     ));
 
     // Act
@@ -963,7 +963,7 @@ async fn test_scan_ordered_error_with_type_transformation() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<String>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == "Item #2: Person[name=Bob, age=30]"
+        StreamItem::Value(ref v) if v.value() == "Item #2: Person[name=Bob, age=30]"
     ));
 
     Ok(())
@@ -1064,7 +1064,7 @@ async fn test_scan_ordered_multiple_consecutive_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<Vec<String>>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == vec!["Alice"]
+        StreamItem::Value(ref v) if *v.value() == vec!["Alice"]
     ));
 
     // Act
@@ -1100,7 +1100,7 @@ async fn test_scan_ordered_multiple_consecutive_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<Vec<String>>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == vec!["Alice", "Bob"]
+        StreamItem::Value(ref v) if *v.value() == vec!["Alice", "Bob"]
     ));
 
     Ok(())
@@ -1219,7 +1219,7 @@ async fn test_scan_ordered_propagates_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<i32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 1
+        StreamItem::Value(ref v) if *v.value() == 1
     ));
 
     // Act
@@ -1237,7 +1237,7 @@ async fn test_scan_ordered_propagates_errors() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream::<Sequenced<i32>, _>(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 2
+        StreamItem::Value(ref v) if *v.value() == 2
     ));
 
     Ok(())

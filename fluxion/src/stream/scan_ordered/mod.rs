@@ -47,9 +47,9 @@
 //! tx.unbounded_send((20, 2).into())?;
 //! tx.unbounded_send((30, 3).into())?;
 //!
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value, 10);  // 0 + 10
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value, 30);  // 10 + 20
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value, 60);  // 30 + 30
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value(), 10);  // 0 + 10
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value(), 30);  // 10 + 20
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut sums, 500).await)).value(), 60);  // 30 + 30
 //! # Ok(())
 //! # }
 //! ```
@@ -75,8 +75,8 @@
 //! tx.unbounded_send(("apple".to_string(), 1).into())?;
 //! tx.unbounded_send(("banana".to_string(), 2).into())?;
 //!
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut counts, 500).await)).value, "Item #1");
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut counts, 500).await)).value, "Item #2");
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut counts, 500).await)).value(), "Item #1");
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut counts, 500).await)).value(), "Item #2");
 //! # Ok(())
 //! # }
 //! ```
@@ -103,9 +103,9 @@
 //! tx.unbounded_send((20, 2).into())?;
 //! tx.unbounded_send((30, 3).into())?;
 //!
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value, vec![10]);
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value, vec![10, 20]);
-//! assert_eq!(unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value, vec![10, 20, 30]);
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value(), vec![10]);
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value(), vec![10, 20]);
+//! assert_eq!(*unwrap_value(Some(unwrap_stream(&mut history, 500).await)).value(), vec![10, 20, 30]);
 //! # Ok(())
 //! # }
 //! ```

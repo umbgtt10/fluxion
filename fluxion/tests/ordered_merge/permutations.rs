@@ -125,7 +125,7 @@ pub async fn assert_every_permutation_merges_in_send_order(merge: fn(Channels) -
                     send_order
                 );
                 assert_eq!(
-                    &result.unwrap().value,
+                    result.unwrap().value(),
                     expected_value,
                     "Value mismatch at position {} for channel_order={:?}, send_order={:?}",
                     i,

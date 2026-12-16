@@ -12,7 +12,7 @@ static GLOBAL_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug, Clone)]
 pub struct Sequenced<T> {
-    pub value: T,
+    value: T,
     timestamp: u64,
 }
 
@@ -38,6 +38,10 @@ impl<T> Sequenced<T> {
 
     pub fn into_inner(self) -> T {
         self.value
+    }
+
+    pub fn value(&self) -> &T {
+        &self.value
     }
 }
 

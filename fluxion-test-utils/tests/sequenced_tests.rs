@@ -11,15 +11,17 @@ use std::cmp::Ordering;
 fn test_sequenced_clone_independence() {
     // Arrange
     let original = Sequenced::new(vec![1, 2, 3]);
-    let mut cloned = original.clone();
+    let cloned = original.clone();
+    let cloned_timestamp = cloned.timestamp();
 
     // Act
-    cloned.value.push(4);
+    let mut cloned_values = cloned.into_inner();
+    cloned_values.push(4);
 
     // Assert
-    assert_eq!(original.value, vec![1, 2, 3]);
-    assert_eq!(cloned.value, vec![1, 2, 3, 4]);
-    assert_eq!(original.timestamp(), cloned.timestamp());
+    assert_eq!(*original.value(), vec![1, 2, 3]);
+    assert_eq!(cloned_values, vec![1, 2, 3, 4]);
+    assert_eq!(original.timestamp(), cloned_timestamp);
 }
 
 #[test]
@@ -42,7 +44,7 @@ fn test_sequenced_display() {
     let timestamped = Sequenced::new("hello world");
 
     // Act
-    let displayed = timestamped.value.to_string();
+    let displayed = timestamped.value().to_string();
 
     // Assert
     assert_eq!(displayed, "hello world");
@@ -54,7 +56,7 @@ fn test_sequenced_display_with_number() {
     let timestamped = Sequenced::new(12345);
 
     // Act
-    let displayed = format!("{}", timestamped.value);
+    let displayed = format!("{}", timestamped.value());
 
     // Assert
     assert_eq!(displayed, "12345");
@@ -207,10 +209,22 @@ fn test_sequenced_sorting_by_sequence() {
 }
 
 #[test]
+fn test_sequenced_value() {
+    // Arrange
+    let seq = Sequenced::with_timestamp(String::from("hello"), 7);
+
+    // Act
+    let value = seq.value();
+
+    // Assert
+    assert_eq!(value, "hello");
+}
+
+#[test]
 fn test_sequenced_value_field_public() {
     // Arrange
     let timestamped = Sequenced::new(String::from("public"));
 
     // Act & Assert
-    assert_eq!(timestamped.value, "public");
+    assert_eq!(timestamped.value(), "public");
 }

@@ -78,7 +78,7 @@
 //!
 //! // Items are emitted in temporal order (seq 1, then seq 2)
 //! let first = unwrap_stream(&mut merged, 500).await.unwrap();
-//! assert_eq!(first.value, 100); // seq=1 arrives first despite being sent second
+//! assert_eq!(*first.value(), 100); // seq=1 arrives first despite being sent second
 //! # }
 //! ```
 //!
@@ -247,7 +247,7 @@
 //! service2_tx.unbounded_send(("service2: ready".to_string(), 2).into()).unwrap();
 //!
 //! let first = unwrap_value(Some(unwrap_stream(&mut unified_log, 500).await));
-//! assert_eq!(first.value, "service1: started");
+//! assert_eq!(*first.value(), "service1: started");
 //! # }
 //! ```
 //!
@@ -275,14 +275,14 @@
 //! tx.unbounded_send((2, 3).into()).unwrap(); // Changed!
 //!
 //! let result = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
-//! assert!(result.previous.is_none()); // First has no previous
+//! assert!(result.previous().is_none()); // First has no previous
 //!
 //! let result = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
-//! let changed = result.previous.as_ref().unwrap().value != result.current.value;
+//! let changed = result.previous().unwrap().value() != result.current().value();
 //! assert!(!changed); // 1 == 1, no change
 //!
 //! let result = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
-//! let changed = result.previous.as_ref().unwrap().value != result.current.value;
+//! let changed = result.previous().unwrap().value() != result.current().value();
 //! assert!(changed); // 1 != 2, changed!
 //! # }
 //! ```
@@ -315,7 +315,7 @@
 //! event_tx.unbounded_send((999, 2).into()).unwrap();
 //!
 //! let result = unwrap_value(Some(unwrap_stream(&mut notifications, 500).await));
-//! assert_eq!(result.value, 999);
+//! assert_eq!(*result.value(), 999);
 //! # }
 //! ```
 //!
@@ -400,8 +400,8 @@
 //! filter_tx.unbounded_send(Sequenced::new(1)).unwrap();
 //!
 //! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
-//! assert!(item.previous.is_none());
-//! assert_eq!(&item.current.value, &42);
+//! assert!(item.previous().is_none());
+//! assert_eq!(item.current().value(), &42);
 //! }
 //! ```
 //!
@@ -424,13 +424,13 @@
 //! // Chain: filter positives, map to string
 //! let mut composed = stream
 //!     .filter_ordered(|&n| n > 0)  // filter_ordered receives &T::Inner
-//!     .map_ordered(|seq| Sequenced::new(format!("Value: {}", seq.value)));  // map_ordered receives T
+//!     .map_ordered(|seq| Sequenced::new(format!("Value: {}", seq.value())));  // map_ordered receives T
 //!
 //! tx.unbounded_send(Sequenced::new(-1)).unwrap();
 //! tx.unbounded_send(Sequenced::new(5)).unwrap();
 //!
 //! let result = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
-//! assert_eq!(result.value, "Value: 5");
+//! assert_eq!(*result.value(), "Value: 5");
 //! }
 //! ```
 //!
@@ -459,8 +459,8 @@
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
 //!
 //! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
-//! assert!(item.previous.is_none());
-//! assert_eq!(item.current.values().len(), 2);
+//! assert!(item.previous().is_none());
+//! assert_eq!(item.current().values().len(), 2);
 //! }
 //! ```
 //!
@@ -498,13 +498,13 @@
 //!
 //! tx1.unbounded_send(Sequenced::new(1)).unwrap();
 //! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
-//! assert!(item.previous.is_none());
-//! assert_eq!(&item.current.value, &1);
+//! assert!(item.previous().is_none());
+//! assert_eq!(item.current().value(), &1);
 //!
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
 //! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
-//! assert_eq!(&item.previous.unwrap().value, &1);
-//! assert_eq!(&item.current.value, &2);
+//! assert_eq!(item.previous().unwrap().value(), &1);
+//! assert_eq!(item.current().value(), &2);
 //! }
 //! ```
 //!
@@ -533,13 +533,13 @@
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
 //!
 //! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
-//! assert!(item.previous.is_none());
-//! assert_eq!(item.current.values().len(), 2);
+//! assert!(item.previous().is_none());
+//! assert_eq!(item.current().values().len(), 2);
 //!
 //! tx1.unbounded_send(Sequenced::new(3)).unwrap();
 //! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
 //! // Previous state had [1, 2], current has [3, 2]
-//! assert!(item.previous.is_some());
+//! assert!(item.previous().is_some());
 //! }
 //! ```
 //!
@@ -599,11 +599,11 @@
 //! filter_tx.unbounded_send(Sequenced::new(true)).unwrap();
 //! tx1.unbounded_send(Sequenced::new(1)).unwrap();
 //!
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value.clone();
+//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value().clone();
 //! assert_eq!(item, 1);
 //!
 //! tx2.unbounded_send(Sequenced::new(2)).unwrap();
-//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value.clone();
+//! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value().clone();
 //! assert_eq!(item, 2);
 //! }
 //! ```
@@ -633,13 +633,13 @@
 //! filter_tx.unbounded_send(Sequenced::new(0)).unwrap();
 //!
 //! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
-//! assert!(item.previous.is_none());
-//! assert_eq!(&item.current.value, &42);
+//! assert!(item.previous().is_none());
+//! assert_eq!(item.current().value(), &42);
 //!
 //! source_tx.unbounded_send(Sequenced::new(99)).unwrap();
 //! let item = unwrap_value(Some(unwrap_stream(&mut composed, 500).await));
-//! assert_eq!(&item.previous.unwrap().value, &42);
-//! assert_eq!(&item.current.value, &99);
+//! assert_eq!(item.previous().unwrap().value(), &42);
+//! assert_eq!(item.current().value(), &99);
 //! }
 //! ```
 //!

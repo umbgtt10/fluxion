@@ -121,11 +121,11 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference()
         .combine_with_previous()
         .map_ordered(|stream_item| {
             let item = stream_item;
-            let current_age = match &item.current.value {
+            let current_age = match item.current().value() {
                 TestData::Person(p) => p.age,
                 _ => 0,
             };
-            let previous_age = item.previous.and_then(|prev| match &prev.value {
+            let previous_age = item.previous().and_then(|prev| match prev.value() {
                 TestData::Person(p) => Some(p.age),
                 _ => None,
             });
@@ -143,7 +143,7 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         0
     );
 
@@ -152,7 +152,7 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         5
     );
 
@@ -161,7 +161,7 @@ async fn test_combine_with_previous_map_ordered_take_while_with_age_difference()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         -2
     );
 
@@ -189,11 +189,11 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with()
         .combine_with_previous()
         .map_ordered(|stream_item| {
             let item = stream_item;
-            let current = match &item.current.value {
+            let current = match item.current().value() {
                 TestData::Person(p) => p.name.clone(),
                 _ => unreachable!(),
             };
-            let previous = item.previous.map(|prev| match &prev.value {
+            let previous = item.previous().map(|prev| match prev.value() {
                 TestData::Person(p) => p.name.clone(),
                 _ => unreachable!(),
             });
@@ -208,7 +208,7 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Current: Bob, Previous: None"
     );
 
@@ -217,7 +217,7 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Current: Charlie, Previous: Some(\"Bob\")"
     );
 
@@ -227,7 +227,7 @@ async fn test_filter_ordered_map_ordered_combine_with_previous_take_while_with()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Current: Diane, Previous: Some(\"Charlie\")"
     );
 
@@ -260,7 +260,7 @@ async fn test_ordered_merge_filter_ordered_take_while_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_bob()
     );
 
@@ -269,7 +269,7 @@ async fn test_ordered_merge_filter_ordered_take_while_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         person_charlie()
     );
 
@@ -293,7 +293,7 @@ async fn test_ordered_merge_take_while_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value(),
         person_alice()
     );
 
@@ -302,7 +302,7 @@ async fn test_ordered_merge_take_while_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value(),
         animal_dog()
     );
 
@@ -311,7 +311,7 @@ async fn test_ordered_merge_take_while_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value(),
         person_bob()
     );
 
@@ -345,7 +345,7 @@ async fn test_take_latest_when_take_while_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value(),
         person_alice()
     );
 
@@ -355,7 +355,7 @@ async fn test_take_latest_when_take_while_with() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut composed, 500).await)).value(),
         person_bob()
     );
 
@@ -390,7 +390,7 @@ async fn test_take_while_always_true() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_cat()
     );
 
@@ -399,7 +399,7 @@ async fn test_take_while_always_true() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_dog()
     );
 
@@ -408,7 +408,7 @@ async fn test_take_while_always_true() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_alice()
     );
 
@@ -435,7 +435,7 @@ async fn test_take_while_basic() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_cat()
     );
 
@@ -444,7 +444,7 @@ async fn test_take_while_basic() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_dog()
     );
 
@@ -453,7 +453,7 @@ async fn test_take_while_basic() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_alice()
     );
 
@@ -495,7 +495,7 @@ async fn test_take_while_complex_predicate() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_cat()
     );
 
@@ -504,7 +504,7 @@ async fn test_take_while_complex_predicate() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_dog()
     );
 
@@ -578,7 +578,7 @@ async fn test_take_while_filter_changes_back_to_true() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_cat()
     );
 
@@ -621,7 +621,7 @@ async fn test_take_while_filter_updates_without_source() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_cat()
     );
 
@@ -630,7 +630,7 @@ async fn test_take_while_filter_updates_without_source() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_dog()
     );
     Ok(())
@@ -656,7 +656,7 @@ async fn test_take_while_interleaved_updates() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_cat()
     );
 
@@ -666,7 +666,7 @@ async fn test_take_while_interleaved_updates() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_dog()
     );
 
@@ -676,7 +676,7 @@ async fn test_take_while_interleaved_updates() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_alice()
     );
 
@@ -706,7 +706,7 @@ async fn test_take_while_multiple_source_items_same_filter() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_cat()
     );
 
@@ -715,7 +715,7 @@ async fn test_take_while_multiple_source_items_same_filter() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_dog()
     );
 
@@ -724,7 +724,7 @@ async fn test_take_while_multiple_source_items_same_filter() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_alice()
     );
 
@@ -733,7 +733,7 @@ async fn test_take_while_multiple_source_items_same_filter() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_bob()
     );
 
@@ -762,7 +762,7 @@ async fn test_take_while_with_already_terminated() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(_)
     ));
 
@@ -798,7 +798,7 @@ async fn test_take_while_with_alternating_filter_values() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(_)
     ));
 
@@ -808,7 +808,7 @@ async fn test_take_while_with_alternating_filter_values() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(_)
     ));
 
@@ -818,7 +818,7 @@ async fn test_take_while_with_alternating_filter_values() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(_)
     ));
 
@@ -893,7 +893,7 @@ async fn test_take_while_with_error_propagation_at_end_of_chain() -> Result<()> 
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value.age == 11
+        StreamItem::Value(ref v) if v.value().age == 11
     ));
 
     // Act
@@ -914,7 +914,7 @@ async fn test_take_while_with_error_propagation_at_end_of_chain() -> Result<()> 
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value.age == 21
+        StreamItem::Value(ref v) if v.value().age == 21
     ));
 
     // Act
@@ -926,7 +926,7 @@ async fn test_take_while_with_error_propagation_at_end_of_chain() -> Result<()> 
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value.age == 31
+        StreamItem::Value(ref v) if v.value().age == 31
     ));
 
     Ok(())
@@ -1097,7 +1097,7 @@ async fn test_take_while_with_filter_updates_then_source() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(_)
     ));
 
@@ -1271,7 +1271,7 @@ async fn test_take_while_with_source_before_filter() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(_)
     ));
 

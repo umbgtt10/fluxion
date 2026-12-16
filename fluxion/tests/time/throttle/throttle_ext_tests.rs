@@ -5,7 +5,9 @@
 
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::stream::map_ordered::map_ordered_ext::MapOrderedExt;
@@ -36,12 +38,12 @@ async fn test_throttle_before_map_ordered() -> Result<()> {
     let throttled = stream
         .throttle(Duration::from_millis(100))
         .map_ordered(|x| {
-            let val = if let TestData::Person(p) = x.value {
-                TestData::Person(Person::new(p.name, p.age * 2))
+            let val = if let TestData::Person(p) = x.value() {
+                TestData::Person(Person::new(p.name.clone(), p.age * 2))
             } else {
-                x.value
+                x.value().clone()
             };
-            TokioTimestamped::new(val, x.timestamp)
+            TokioTimestamped::new(val, x.timestamp())
         });
 
     let (result_tx, mut result_rx) = unbounded();
@@ -50,7 +52,7 @@ async fn test_throttle_before_map_ordered() -> Result<()> {
         let mut stream = throttled;
         while let Some(item) = stream.next().await {
             if let StreamItem::Value(val) = item {
-                let _ = result_tx.unbounded_send(val.value);
+                let _ = result_tx.unbounded_send(val.into_inner());
             }
         }
     });
@@ -82,12 +84,12 @@ async fn test_throttle_chained_with_map() -> Result<()> {
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
     let throttled = stream
         .map_ordered(|x| {
-            let val = if let TestData::Person(p) = x.value {
-                TestData::Person(Person::new(p.name, p.age * 2))
+            let val = if let TestData::Person(p) = x.value() {
+                TestData::Person(Person::new(p.name.clone(), p.age * 2))
             } else {
-                x.value
+                x.value().clone()
             };
-            TokioTimestamped::new(val, x.timestamp)
+            TokioTimestamped::new(val, x.timestamp())
         })
         .throttle(Duration::from_millis(100));
 
@@ -96,7 +98,7 @@ async fn test_throttle_chained_with_map() -> Result<()> {
     spawn(async move {
         let mut stream = throttled;
         while let Some(item) = stream.next().await {
-            let _ = result_tx.unbounded_send(item.unwrap().value);
+            let _ = result_tx.unbounded_send(item.unwrap().into_inner());
         }
     });
 
@@ -137,12 +139,12 @@ async fn test_throttle_chained_with_map_error_propagation() -> Result<()> {
 
     let throttled = stream
         .map_ordered(|x| {
-            let val = if let TestData::Person(p) = x.value {
-                TestData::Person(Person::new(p.name, p.age * 2))
+            let val = if let TestData::Person(p) = x.value() {
+                TestData::Person(Person::new(p.name.clone(), p.age * 2))
             } else {
-                x.value
+                x.value().clone()
             };
-            TokioTimestamped::new(val, x.timestamp)
+            TokioTimestamped::new(val, x.timestamp())
         })
         .throttle(Duration::from_millis(100));
 
@@ -178,12 +180,12 @@ async fn test_throttle_chained_with_map_error_propagation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 1000)
+        *recv_timeout(&mut result_rx, 1000)
             .await
             .unwrap()
             .ok()
             .expect("Expected Value")
-            .value,
+            .value(),
         TestData::Person(Person::new("Alice".to_string(), 50))
     );
 
@@ -206,7 +208,7 @@ async fn test_throttle_chained_with_take_while_with() -> Result<()> {
     let (result_tx, mut result_rx) = unbounded();
 
     spawn(async move {
-        let mut stream = throttled.map(|item| item.map(|x| x.value));
+        let mut stream = throttled.map(|item| item.map(|x| x.into_inner()));
         while let Some(item) = stream.next().await {
             let _ = result_tx.unbounded_send(item.unwrap());
         }
@@ -255,7 +257,7 @@ async fn test_throttle_chained_with_throttle() -> Result<()> {
     let (result_tx, mut result_rx) = unbounded();
 
     spawn(async move {
-        let mut stream = throttled.map(|x| x.map(|v| v.value));
+        let mut stream = throttled.map(|x| x.map(|v| v.into_inner()));
         while let Some(item) = stream.next().await {
             let _ = result_tx.unbounded_send(item.unwrap());
         }
@@ -305,7 +307,7 @@ async fn test_throttle_drops_intermediate_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         TestData::Person(Person::new("Alice".to_string(), 0))
     );
 
@@ -335,7 +337,7 @@ async fn test_throttle_drops_intermediate_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         TestData::Person(Person::new("Alice".to_string(), 10))
     );
 
@@ -356,7 +358,7 @@ async fn test_throttle_pending_during_throttle_period() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -391,7 +393,7 @@ async fn test_throttle_pending_then_timer_expires() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -408,7 +410,7 @@ async fn test_throttle_pending_then_timer_expires() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -435,7 +437,7 @@ async fn test_throttle_pending_without_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -533,12 +535,12 @@ async fn test_throttle_propagates_errors_immediately() -> Result<()> {
 
     // Assert
     assert_eq!(
-        recv_timeout(&mut result_rx, 1000)
+        *recv_timeout(&mut result_rx, 1000)
             .await
             .unwrap()
             .ok()
             .expect("Expected Value")
-            .value,
+            .value(),
         person_alice()
     );
 
@@ -559,7 +561,7 @@ async fn test_throttle_returns_pending_while_throttling() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -575,7 +577,7 @@ async fn test_throttle_returns_pending_while_throttling() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -595,7 +597,9 @@ async fn test_throttle_with_instant_timestamped() -> Result<()> {
     spawn(async move {
         let mut stream = throttled;
         while let Some(item) = stream.next().await {
-            result_tx.unbounded_send(item.unwrap().value).unwrap();
+            result_tx
+                .unbounded_send(item.unwrap().into_inner())
+                .unwrap();
         }
     });
 
@@ -643,7 +647,7 @@ async fn test_throttle_zero_duration() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -653,7 +657,7 @@ async fn test_throttle_zero_duration() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_bob()
     );
 
@@ -663,7 +667,7 @@ async fn test_throttle_zero_duration() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_charlie()
     );
 

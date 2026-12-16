@@ -85,7 +85,7 @@ async fn test_combine_with_previous_emit_when_map_ordered() -> Result<()> {
 
     let mut stream = source_stream
         .combine_with_previous()
-        .map_ordered(|wp| wp.current)
+        .map_ordered(|wp| wp.current().clone())
         .emit_when(threshold_stream, filter_fn);
 
     // Act
@@ -98,7 +98,7 @@ async fn test_combine_with_previous_emit_when_map_ordered() -> Result<()> {
     source_tx.unbounded_send(Sequenced::new(person_charlie()))?; // 35 - above threshold
     let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
 
-    assert_eq!(result.value, person_charlie());
+    assert_eq!(*result.value(), person_charlie());
 
     Ok(())
 }
@@ -133,7 +133,7 @@ async fn test_emit_when_alternating_false_conditions() -> Result<()> {
     // Should NOT emit 3 (3 > 5 = false), should emit 20 (20 > 5)
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(Sequenced { value: 20, .. })
+        StreamItem::Value(item) if *item.value() == 20
     ));
 
     // Act
@@ -211,7 +211,7 @@ async fn test_emit_when_both_values_required() -> Result<()> {
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_alice(),
         "Expected Alice to be emitted after both values are present"
     );
@@ -250,7 +250,7 @@ async fn test_emit_when_complex_multi_condition() -> Result<()> {
 
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
-    assert_eq!(&emitted_item.value, &person_diane());
+    assert_eq!(emitted_item.value(), &person_diane());
 
     // Act
     source_tx.unbounded_send(Sequenced::new(person_bob()))?;
@@ -263,7 +263,7 @@ async fn test_emit_when_complex_multi_condition() -> Result<()> {
 
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
-    assert_eq!(&emitted_item.value, &person_bob());
+    assert_eq!(emitted_item.value(), &person_bob());
 
     // Act
     source_tx.unbounded_send(Sequenced::new(person_alice()))?;
@@ -357,7 +357,7 @@ async fn test_emit_when_delta_based_filtering() -> Result<()> {
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_diane(),
         "Expected Diane to be emitted when age difference > 10"
     );
@@ -444,7 +444,7 @@ async fn test_emit_when_filter_compares_source_and_filter() -> Result<()> {
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_alice(),
         "Expected Alice to be emitted when age > legs"
     );
@@ -455,7 +455,7 @@ async fn test_emit_when_filter_compares_source_and_filter() -> Result<()> {
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_alice(),
         "Expected Alice to be emitted when age > legs (spider)"
     );
@@ -466,7 +466,7 @@ async fn test_emit_when_filter_compares_source_and_filter() -> Result<()> {
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_alice(),
         "Expected Alice to be emitted when age > legs (ant)"
     );
@@ -593,7 +593,7 @@ async fn test_emit_when_filter_stream_closes() -> Result<()> {
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
 
     // Assert
-    assert_eq!(&emitted_item.value, &person_alice());
+    assert_eq!(emitted_item.value(), &person_alice());
 
     // Act
     drop(filter_tx);
@@ -604,7 +604,7 @@ async fn test_emit_when_filter_stream_closes() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_bob(),
         "Expected source updates to continue after filter stream closes"
     );
@@ -639,7 +639,7 @@ async fn test_emit_when_filter_stream_updates_trigger_reevaluation() -> Result<(
 
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
-    assert_eq!(&emitted_item.value, &person_alice());
+    assert_eq!(emitted_item.value(), &person_alice());
 
     // Act
     filter_tx.unbounded_send(Sequenced::new(animal_dog()))?;
@@ -652,7 +652,7 @@ async fn test_emit_when_filter_stream_updates_trigger_reevaluation() -> Result<(
 
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
-    assert_eq!(&emitted_item.value, &person_alice());
+    assert_eq!(emitted_item.value(), &person_alice());
 
     Ok(())
 }
@@ -725,7 +725,7 @@ async fn test_emit_when_multiple_source_updates_with_comparison() -> Result<()> 
 
     // Assert
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_bob(),
         "Expected Bob (30, even) to be emitted"
     );
@@ -737,7 +737,7 @@ async fn test_emit_when_multiple_source_updates_with_comparison() -> Result<()> 
 
     // Assert
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_dave(),
         "Expected Dave (28, even) to be emitted"
     );
@@ -779,7 +779,7 @@ async fn test_emit_when_name_length_comparison() -> Result<()> {
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_charlie(),
         "Expected Charlie to be emitted when name longer than Dog"
     );
@@ -846,7 +846,7 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
     let (trigger_tx, trigger_stream) = test_channel_with_errors::<Sequenced<TestData>>();
 
     let mapped_trigger = trigger_stream.map_ordered(|x| {
-        if let TestData::Animal(a) = &x.value {
+        if let TestData::Animal(a) = x.value() {
             Sequenced::with_timestamp(animal(a.species.clone(), a.legs * 2), x.timestamp())
         } else {
             x.clone()
@@ -878,7 +878,7 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Alice")
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
 
     // Act
@@ -901,7 +901,7 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Alice")
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
 
     // Act
@@ -913,7 +913,7 @@ async fn test_emit_when_propagates_error_from_mapped_trigger() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Bob")
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Bob")
     ));
 
     Ok(())
@@ -966,7 +966,7 @@ async fn test_emit_when_propagates_error_from_scanned_source() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Sum" && p.age == 55)
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Sum" && p.age == 55)
     ));
 
     // Act
@@ -989,7 +989,7 @@ async fn test_emit_when_propagates_error_from_scanned_source() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if matches!(&v.value, TestData::Person(p) if p.name == "Sum" && p.age == 90)
+        StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.name == "Sum" && p.age == 90)
     ));
 
     Ok(())
@@ -1153,7 +1153,7 @@ async fn test_emit_when_source_stream_closes_after_filter() -> Result<()> {
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
 
     // Assert
-    assert_eq!(&emitted_item.value, &person_alice());
+    assert_eq!(emitted_item.value(), &person_alice());
 
     // Act
     drop(source_tx);
@@ -1164,7 +1164,7 @@ async fn test_emit_when_source_stream_closes_after_filter() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_alice(),
         "Expected filter updates to re-emit latest source after source closes"
     );
@@ -1175,7 +1175,7 @@ async fn test_emit_when_source_stream_closes_after_filter() -> Result<()> {
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
 
     // Assert
-    assert_eq!(&emitted_item.value, &person_alice());
+    assert_eq!(emitted_item.value(), &person_alice());
 
     Ok(())
 }
@@ -1217,7 +1217,7 @@ async fn test_emit_when_stateful_comparison() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_charlie(),
         "Expected Charlie to be emitted when age > threshold"
     );
@@ -1229,7 +1229,7 @@ async fn test_emit_when_stateful_comparison() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &person_diane(),
         "Expected Diane to be emitted when age > threshold"
     );
@@ -1277,7 +1277,7 @@ async fn test_emit_when_threshold_comparison() -> Result<()> {
     // Assert
     let emitted_item = unwrap_value(Some(unwrap_stream(&mut result, 500).await));
     assert_eq!(
-        &emitted_item.value,
+        emitted_item.value(),
         &plant_rose(),
         "Expected Rose to be emitted when height difference > 50"
     );
@@ -1340,7 +1340,7 @@ async fn test_ordered_merge_combine_with_previous_emit_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &emitted.current.value,
+        emitted.current().value(),
         &person_charlie(),
         "Expected Charlie (35) to be emitted when >= threshold (30)"
     );
@@ -1358,7 +1358,7 @@ async fn test_ordered_merge_combine_with_previous_emit_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &emitted.current.value,
+        emitted.current().value(),
         &person_diane(),
         "Expected Diane (40) to be emitted when >= threshold (30)"
     );
@@ -1370,7 +1370,7 @@ async fn test_ordered_merge_combine_with_previous_emit_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &emitted.current.value,
+        emitted.current().value(),
         &person_diane(),
         "Expected Diane (40) to be re-emitted when threshold changes to 25"
     );
@@ -1382,7 +1382,7 @@ async fn test_ordered_merge_combine_with_previous_emit_when() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &emitted.current.value,
+        emitted.current().value(),
         &person_bob(),
         "Expected Bob (30) to be emitted when >= threshold (25)"
     );

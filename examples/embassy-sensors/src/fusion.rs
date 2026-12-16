@@ -105,8 +105,8 @@ pub async fn fusion_task(
             .await
         {
             Ok(Some(StreamItem::Value(aggregate))) => {
-                if aggregate.value.is_complete() {
-                    info!("Complete sensor aggregate received: {}", aggregate.value);
+                if aggregate.value().is_complete() {
+                    info!("Complete sensor aggregate received: {}", aggregate.value());
                 }
             }
             Ok(Some(StreamItem::Error(e))) => {

@@ -84,7 +84,7 @@ async fn test_combine_latest_combine_with_previous_map_ordered() -> Result<()> {
         .combine_with_previous()
         .map_ordered(|stream_item| {
             let item = stream_item;
-            let curr_state = item.current.values();
+            let curr_state = item.current().values();
             let count = curr_state.len();
             Sequenced::new(format!("Combined {} streams", count))
         });
@@ -95,7 +95,7 @@ async fn test_combine_latest_combine_with_previous_map_ordered() -> Result<()> {
     // Assert
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Combined 2 streams"
     );
 
@@ -104,7 +104,7 @@ async fn test_combine_latest_combine_with_previous_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Combined 2 streams"
     );
 
@@ -120,8 +120,8 @@ async fn test_combine_with_previous_map_ordered() -> Result<()> {
         let item = stream_item;
         Sequenced::new(format!(
             "Previous: {:?}, Current: {}",
-            item.previous.map(|p| p.value.to_string()),
-            &item.current.value
+            item.previous().map(|p| p.value().to_string()),
+            item.current().value()
         ))
     });
 
@@ -130,7 +130,7 @@ async fn test_combine_with_previous_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Previous: None, Current: Person[name=Alice, age=25]"
     );
 
@@ -139,7 +139,7 @@ async fn test_combine_with_previous_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         String::from(
             "Previous: Some(\"Person[name=Alice, age=25]\"), Current: Person[name=Bob, age=30]"
         )
@@ -150,7 +150,7 @@ async fn test_combine_with_previous_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         String::from(
             "Previous: Some(\"Person[name=Bob, age=30]\"), Current: Person[name=Charlie, age=35]"
         )
@@ -166,11 +166,11 @@ async fn test_combine_with_previous_map_ordered_filter_age_change() -> Result<()
 
     let mut stream = stream.combine_with_previous().map_ordered(|stream_item| {
         let item = stream_item;
-        let current_age = match &item.current.value {
+        let current_age = match item.current().value() {
             TestData::Person(p) => p.age,
             _ => return Sequenced::new(None),
         };
-        let previous_age = item.previous.and_then(|prev| match &prev.value {
+        let previous_age = item.previous().and_then(|prev| match prev.value() {
             TestData::Person(p) => Some(p.age),
             _ => None,
         });
@@ -188,7 +188,7 @@ async fn test_combine_with_previous_map_ordered_filter_age_change() -> Result<()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         None
     ); // No previous
 
@@ -197,7 +197,7 @@ async fn test_combine_with_previous_map_ordered_filter_age_change() -> Result<()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         Some(String::from("Age changed from 25 to 30"))
     );
 
@@ -206,7 +206,7 @@ async fn test_combine_with_previous_map_ordered_filter_age_change() -> Result<()
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         Some(String::from("Age changed from 30 to 35"))
     );
 
@@ -227,11 +227,11 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     let mut stream = stream.combine_with_previous().map_ordered(|stream_item| {
         let item = stream_item;
-        let current_age = match &item.current.value {
+        let current_age = match item.current().value() {
             TestData::Person(p) => p.age,
             _ => 0,
         };
-        let previous_age = item.previous.and_then(|prev| match &prev.value {
+        let previous_age = item.previous().and_then(|prev| match prev.value() {
             TestData::Person(p) => Some(p.age),
             _ => None,
         });
@@ -249,7 +249,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         AgeComparison {
             previous_age: None,
             current_age: 25,
@@ -262,7 +262,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         AgeComparison {
             previous_age: Some(25),
             current_age: 30,
@@ -275,7 +275,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         AgeComparison {
             previous_age: Some(30),
             current_age: 25,
@@ -288,7 +288,7 @@ async fn test_combine_with_previous_map_ordered_to_struct() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         AgeComparison {
             previous_age: Some(25),
             current_age: 35,
@@ -307,7 +307,7 @@ async fn test_error_propagation_through_multiple_operators() -> Result<()> {
     let mut result = stream
         .filter_ordered(|x| *x > 1) // Filter out first item
         .combine_with_previous()
-        .map_ordered(|x| Sequenced::new(x.current.value * 10));
+        .map_ordered(|x| Sequenced::new(x.current().value() * 10));
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(1, 1)))?;
@@ -321,7 +321,7 @@ async fn test_error_propagation_through_multiple_operators() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 20
+        StreamItem::Value(ref v) if *v.value() == 20
     ));
 
     // Act
@@ -339,7 +339,7 @@ async fn test_error_propagation_through_multiple_operators() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 40
+        StreamItem::Value(ref v) if *v.value() == 40
     ));
 
     // Act
@@ -348,7 +348,7 @@ async fn test_error_propagation_through_multiple_operators() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 50
+        StreamItem::Value(ref v) if *v.value() == 50
     ));
 
     drop(tx);
@@ -365,7 +365,7 @@ async fn test_filter_ordered_map_ordered() -> Result<()> {
         .filter_ordered(|test_data| matches!(test_data, TestData::Person(_)))
         .map_ordered(|stream_item| {
             let item = stream_item;
-            Sequenced::new(match &item.value {
+            Sequenced::new(match item.value() {
                 TestData::Person(p) => format!("Person: {}", p.name),
                 _ => unreachable!(),
             })
@@ -376,7 +376,7 @@ async fn test_filter_ordered_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Person: Alice"
     );
 
@@ -391,7 +391,7 @@ async fn test_filter_ordered_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Person: Bob"
     );
 
@@ -406,7 +406,7 @@ async fn test_filter_ordered_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Person: Charlie"
     );
 
@@ -420,8 +420,8 @@ async fn test_map_ordered_basic_transformation() -> Result<()> {
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
         Sequenced::new(format!(
             "Previous: {:?}, Current: {}",
-            stream_item.previous.map(|p| p.value.to_string()),
-            &stream_item.current.value
+            stream_item.previous().map(|p| p.value().to_string()),
+            stream_item.current().value()
         ))
     });
 
@@ -430,7 +430,7 @@ async fn test_map_ordered_basic_transformation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         "Previous: None, Current: Person[name=Alice, age=25]"
     );
 
@@ -439,7 +439,7 @@ async fn test_map_ordered_basic_transformation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         "Previous: Some(\"Person[name=Alice, age=25]\"), Current: Person[name=Bob, age=30]"
     );
 
@@ -448,7 +448,7 @@ async fn test_map_ordered_basic_transformation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         "Previous: Some(\"Person[name=Bob, age=30]\"), Current: Person[name=Charlie, age=35]"
     );
 
@@ -461,12 +461,12 @@ async fn test_map_ordered_boolean_logic() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
         // Returns true if age increased from previous
-        let current_age = match &stream_item.current.value {
+        let current_age = match stream_item.current().value() {
             TestData::Person(p) => p.age,
             _ => 0,
         };
-        Sequenced::new(stream_item.previous.as_ref().is_some_and(|prev| {
-            if let TestData::Person(p) = &prev.value {
+        Sequenced::new(stream_item.previous().as_ref().is_some_and(|prev| {
+            if let TestData::Person(p) = prev.value() {
                 current_age > p.age
             } else {
                 false
@@ -478,31 +478,31 @@ async fn test_map_ordered_boolean_logic() -> Result<()> {
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value());
 
     // Act
     tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value());
 
     // Act
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
 
     // Assert
-    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+    assert!(unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value());
 
     // Act
     tx.unbounded_send(Sequenced::new(person_dave()))?;
 
     // Assert
-    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value());
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
-    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value);
+    assert!(!unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value());
 
     Ok(())
 }
@@ -515,7 +515,7 @@ async fn test_map_ordered_chain_after_error() -> Result<()> {
     // Chain combine_with_previous and map
     let mut result = stream
         .combine_with_previous()
-        .map_ordered(|x| Sequenced::new(x.current.value * 2));
+        .map_ordered(|x| Sequenced::new(x.current().value() * 2));
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(5, 1)))?;
@@ -523,7 +523,7 @@ async fn test_map_ordered_chain_after_error() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == 10
+        StreamItem::Value(v) if *v.value() == 10
     ));
 
     // Act
@@ -541,7 +541,7 @@ async fn test_map_ordered_chain_after_error() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == 30
+        StreamItem::Value(v) if *v.value() == 30
     ));
 
     // Act
@@ -557,7 +557,7 @@ async fn test_map_ordered_empty_stream() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
         .combine_with_previous()
-        .map_ordered(|stream_item| Sequenced::new(stream_item.current.value.to_string()));
+        .map_ordered(|stream_item| Sequenced::new(stream_item.current().value().to_string()));
 
     // Act
     drop(tx); // Close the stream
@@ -575,17 +575,18 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
     let mut result = stream
         .combine_with_previous()
         .map_ordered(|stream_item| -> Sequenced<i32> {
-            let current_age = match &stream_item.current.value {
+            let current_age = match stream_item.current().value() {
                 TestData::Person(p) => p.age as i32,
                 _ => 0,
             };
-            let previous_age = stream_item
-                .previous
-                .as_ref()
-                .and_then(|prev| match &prev.value {
-                    TestData::Person(p) => Some(p.age as i32),
-                    _ => None,
-                });
+            let previous_age =
+                stream_item
+                    .previous()
+                    .as_ref()
+                    .and_then(|prev| match prev.value() {
+                        TestData::Person(p) => Some(p.age as i32),
+                        _ => None,
+                    });
             Sequenced::new(current_age - previous_age.unwrap_or(current_age))
         });
 
@@ -594,7 +595,7 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         0
     );
 
@@ -603,7 +604,7 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         5
     );
 
@@ -612,7 +613,7 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         -2
     );
 
@@ -621,7 +622,7 @@ async fn test_map_ordered_extract_age_difference() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         7
     );
 
@@ -634,7 +635,7 @@ async fn test_map_ordered_multiple_transformations() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
         // First transformation: extract age
-        Sequenced::new(match &stream_item.current.value {
+        Sequenced::new(match stream_item.current().value() {
             TestData::Person(p) => p.age,
             _ => 0,
         })
@@ -645,7 +646,7 @@ async fn test_map_ordered_multiple_transformations() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         25
     );
 
@@ -654,7 +655,7 @@ async fn test_map_ordered_multiple_transformations() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         30
     );
 
@@ -663,7 +664,7 @@ async fn test_map_ordered_multiple_transformations() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         35
     );
 
@@ -677,7 +678,7 @@ async fn test_map_ordered_preserves_error_passthrough() -> Result<()> {
 
     let mut result = stream
         .combine_with_previous()
-        .map_ordered(|x| Sequenced::new(x.current.value * 100));
+        .map_ordered(|x| Sequenced::new(x.current().value() * 100));
 
     // Act
     tx.unbounded_send(StreamItem::Error(FluxionError::stream_error("Error")))?;
@@ -694,7 +695,7 @@ async fn test_map_ordered_preserves_error_passthrough() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == 200
+        StreamItem::Value(v) if *v.value() == 200
     ));
 
     drop(tx);
@@ -708,7 +709,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
         // Extract name from current
-        Sequenced::new(match &stream_item.current.value {
+        Sequenced::new(match stream_item.current().value() {
             TestData::Person(p) => p.name.clone(),
             _ => String::from("Unknown"),
         })
@@ -719,7 +720,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         "Alice"
     );
 
@@ -728,7 +729,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         "Bob"
     );
 
@@ -737,7 +738,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         "Charlie"
     );
 
@@ -746,7 +747,7 @@ async fn test_map_ordered_preserves_ordering() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         "Dave"
     );
 
@@ -760,14 +761,14 @@ async fn test_map_ordered_propagates_errors() -> Result<()> {
 
     let mut result = stream
         .combine_with_previous()
-        .map_ordered(|x| Sequenced::new(format!("Current: {}", x.current.value)));
+        .map_ordered(|x| Sequenced::new(format!("Current: {}", x.current().value())));
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::new(1)))?;
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value == "Current: 1")
+        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value() == "Current: 1")
     );
 
     // Act
@@ -799,14 +800,14 @@ async fn test_map_ordered_single_value() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream
         .combine_with_previous()
-        .map_ordered(|stream_item| Sequenced::new(stream_item.current.value.to_string()));
+        .map_ordered(|stream_item| Sequenced::new(stream_item.current().value().to_string()));
 
     // Act
     tx.unbounded_send(Sequenced::new(person_alice()))?;
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         "Person[name=Alice, age=25]"
     );
 
@@ -836,14 +837,14 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
-        let current_age = match &stream_item.current.value {
+        let current_age = match stream_item.current().value() {
             TestData::Person(p) => p.age,
             _ => 0,
         };
         let previous_age = stream_item
-            .previous
+            .previous()
             .as_ref()
-            .and_then(|prev| match &prev.value {
+            .and_then(|prev| match prev.value() {
                 TestData::Person(p) => Some(p.age),
                 _ => None,
             });
@@ -855,7 +856,7 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         AgeComparison::new(None, 25)
     );
 
@@ -864,7 +865,7 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         AgeComparison::new(Some(25), 30)
     );
 
@@ -873,7 +874,7 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         AgeComparison::new(Some(30), 25)
     );
 
@@ -882,7 +883,7 @@ async fn test_map_ordered_to_struct() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         AgeComparison::new(Some(25), 35)
     );
 
@@ -897,7 +898,7 @@ async fn test_map_ordered_transformation_after_error() -> Result<()> {
     // Use combine_with_previous then map
     let mut result = stream
         .combine_with_previous()
-        .map_ordered(|x| Sequenced::new(x.current.value * 2));
+        .map_ordered(|x| Sequenced::new(x.current().value() * 2));
 
     // Act
     tx.unbounded_send(StreamItem::Value(Sequenced::with_timestamp(10, 1)))?;
@@ -905,7 +906,7 @@ async fn test_map_ordered_transformation_after_error() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == 20
+        StreamItem::Value(v) if *v.value() == 20
     ));
 
     // Act
@@ -914,7 +915,7 @@ async fn test_map_ordered_transformation_after_error() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == 40
+        StreamItem::Value(v) if *v.value() == 40
     ));
 
     // Act
@@ -932,7 +933,7 @@ async fn test_map_ordered_transformation_after_error() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(v) if v.value == 80
+        StreamItem::Value(v) if *v.value() == 80
     ));
 
     drop(tx);
@@ -963,7 +964,7 @@ async fn test_map_ordered_with_complex_closure() -> Result<()> {
     let (tx, stream) = test_channel::<Sequenced<TestData>>();
 
     let mut result = stream.combine_with_previous().map_ordered(|stream_item| {
-        let current = match &stream_item.current.value {
+        let current = match stream_item.current().value() {
             TestData::Person(p) => p,
             _ => panic!("Expected person"),
         };
@@ -975,8 +976,8 @@ async fn test_map_ordered_with_complex_closure() -> Result<()> {
             _ => "senior",
         };
 
-        let changed_from_previous = !stream_item.previous.as_ref().is_some_and(|prev| {
-            if let TestData::Person(prev_person) = &prev.value {
+        let changed_from_previous = !stream_item.previous().as_ref().is_some_and(|prev| {
+            if let TestData::Person(prev_person) = prev.value() {
                 prev_person.name == current.name
             } else {
                 false
@@ -995,7 +996,7 @@ async fn test_map_ordered_with_complex_closure() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         PersonSummary::new(String::from("Alice"), "young adult", true)
     );
 
@@ -1004,7 +1005,7 @@ async fn test_map_ordered_with_complex_closure() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         PersonSummary::new(String::from("Bob"), "adult", true)
     );
 
@@ -1013,7 +1014,7 @@ async fn test_map_ordered_with_complex_closure() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         PersonSummary::new(String::from("Bob"), "adult", false)
     );
 
@@ -1030,7 +1031,7 @@ async fn test_multiple_errors_through_composition() -> Result<()> {
         .combine_latest(vec![stream2], |_| true)
         .combine_with_previous()
         .map_ordered(|x| {
-            let state = &x.current;
+            let state = x.current();
             Sequenced::new(format!("Combined: {:?}", state.values()))
         });
 
@@ -1040,7 +1041,7 @@ async fn test_multiple_errors_through_composition() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref s) if s.value.contains("Combined"))
+        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref s) if s.value().contains("Combined"))
     );
 
     // Act
@@ -1057,7 +1058,7 @@ async fn test_multiple_errors_through_composition() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref s) if s.value.contains("Combined"))
+        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref s) if s.value().contains("Combined"))
     );
 
     // Act
@@ -1082,8 +1083,8 @@ async fn test_ordered_merge_combine_with_previous_map_ordered() -> Result<()> {
         .combine_with_previous()
         .map_ordered(|stream_item| {
             let item = stream_item;
-            let curr_str = &item.current.value.to_string();
-            let prev_str = item.previous.map(|p| p.value.to_string());
+            let curr_str = &item.current().value().to_string();
+            let prev_str = item.previous().map(|p| p.value().to_string());
             Sequenced::new(format!("Current: {}, Previous: {:?}", curr_str, prev_str))
         });
 
@@ -1092,21 +1093,21 @@ async fn test_ordered_merge_combine_with_previous_map_ordered() -> Result<()> {
 
     // Assert
     let mut stream = Box::pin(stream);
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value;
+    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).into_inner();
     assert!(result.contains("Alice") && result.contains("Previous: None"));
 
     // Act
     animal_tx.unbounded_send(Sequenced::new(animal_dog()))?;
 
     // Assert
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value;
+    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).into_inner();
     assert!(result.contains("Dog") && result.contains("Alice"));
 
     // Act
     person_tx.unbounded_send(Sequenced::new(person_bob()))?;
 
     // Assert
-    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value;
+    let result = unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).into_inner();
     assert!(result.contains("Bob") && result.contains("Dog"));
 
     Ok(())
@@ -1132,7 +1133,7 @@ async fn test_scan_ordered_error_propagation_with_map() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 20 // sum=10, doubled=20
+        StreamItem::Value(ref v) if *v.value() == 20 // sum=10, doubled=20
     ));
 
     // Act
@@ -1150,7 +1151,7 @@ async fn test_scan_ordered_error_propagation_with_map() -> Result<()> {
     // Assert
     assert!(matches!(
         unwrap_stream(&mut result, 100).await,
-        StreamItem::Value(ref v) if v.value == 30 // sum=15, doubled=30
+        StreamItem::Value(ref v) if *v.value() == 30 // sum=15, doubled=30
     ));
 
     drop(tx);
@@ -1174,7 +1175,7 @@ async fn test_triple_ordered_merge_combine_with_previous_map_ordered() -> Result
         .combine_with_previous()
         .map_ordered(|stream_item| {
             let item = stream_item;
-            let variant = match &item.current.value {
+            let variant = match item.current().value() {
                 TestData::Person(_) => "Person",
                 TestData::Animal(_) => "Animal",
                 TestData::Plant(_) => "Plant",
@@ -1194,9 +1195,9 @@ async fn test_triple_ordered_merge_combine_with_previous_map_ordered() -> Result
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)),
         unwrap_value(Some(unwrap_stream(&mut stream, 500).await)),
     ];
-    assert!(results.iter().any(|r| r.value == "Person"));
-    assert!(results.iter().any(|r| r.value == "Animal"));
-    assert!(results.iter().any(|r| r.value == "Plant"));
+    assert!(results.iter().any(|r| r.value() == "Person"));
+    assert!(results.iter().any(|r| r.value() == "Animal"));
+    assert!(results.iter().any(|r| r.value() == "Plant"));
 
     Ok(())
 }

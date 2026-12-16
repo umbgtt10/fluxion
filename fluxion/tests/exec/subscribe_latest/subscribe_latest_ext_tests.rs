@@ -35,7 +35,7 @@ async fn test_subscribe_latest_error_aggregation_with_callback() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let (notify_tx, mut notify_rx) = unbounded();
     let errors = Arc::new(StdMutex::new(Vec::new()));
     let errors_clone = errors.clone();
@@ -115,7 +115,7 @@ async fn test_subscribe_latest_high_volume() -> Result<()> {
 
     let stream = stream.map(move |timestamped| {
         enqueue_count_clone.fetch_add(1, Ordering::SeqCst);
-        timestamped.value
+        timestamped.into_inner()
     });
 
     let func = {
@@ -199,7 +199,7 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation() -> Result<
 
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
 
     let func = {
         let collected_items = collected_items_clone.clone();
@@ -295,7 +295,7 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurren
 
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
 
     let func = {
         let active_count = active_count.clone();
@@ -378,7 +378,7 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_token_empty_
 
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
 
     let func = move |item, _| {
         let collected_items = collected_items_clone.clone();
@@ -419,7 +419,7 @@ async fn test_subscribe_latest_no_skipping_no_errors_with_cancellation() -> Resu
     let (notify_tx, mut notify_rx) = unbounded();
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
 
     let func = {
         let collected_items = collected_items_clone.clone();
@@ -496,7 +496,7 @@ async fn test_subscribe_latest_no_skipping_with_cancellation_and_errors() -> Res
 
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
 
     let func = {
         let collected_items = collected_items_clone.clone();
@@ -573,7 +573,7 @@ async fn test_subscribe_latest_no_skipping_with_error_no_cancellation() -> Resul
 
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
 
     let func = {
         let collected_items = collected_items_clone.clone();
@@ -648,7 +648,7 @@ async fn test_subscribe_latest_single_item() -> Result<()> {
 
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
 
     let func = {
         let collected_items = collected_items_clone.clone();
@@ -715,7 +715,7 @@ async fn test_subscribe_latest_with_skipping_no_error_no_cancellation() -> Resul
     let (pulled_tx, mut pulled_rx) = unbounded::<()>();
     let stream = stream.map(move |timestamped| {
         let _ = pulled_tx.unbounded_send(());
-        timestamped.value
+        timestamped.into_inner()
     });
 
     let func = {

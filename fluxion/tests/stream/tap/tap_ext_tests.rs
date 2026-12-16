@@ -70,7 +70,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
         })
         .filter_ordered(|item| matches!(item, TestData::Person(_)))
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Pipeline: {}", p.name),
                     ..p
@@ -96,7 +96,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
 
@@ -114,7 +114,7 @@ async fn test_complex_pipeline_with_multiple_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Pipeline: ")
     ));
     assert_eq!(counter_before_filter.load(Ordering::SeqCst), 2);
@@ -206,7 +206,7 @@ async fn test_tap_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -224,7 +224,7 @@ async fn test_tap_after_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -242,7 +242,7 @@ async fn test_tap_after_map_ordered() -> Result<()> {
     let (tx, stream) = test_channel();
     let mut result = stream
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Dr. {}", p.name),
                     ..p
@@ -311,7 +311,7 @@ async fn test_tap_before_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_alice()
     );
 
@@ -329,7 +329,7 @@ async fn test_tap_before_filter_ordered_with_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         &person_bob()
     );
 
@@ -350,7 +350,7 @@ async fn test_tap_before_map_ordered() -> Result<()> {
             observed_clone.lock().push(value.clone());
         })
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Dr. {}", p.name),
                     ..p
@@ -364,7 +364,7 @@ async fn test_tap_before_map_ordered() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Dr. ")
     ));
     assert_eq!(observed.lock()[0], person_alice());
@@ -417,7 +417,7 @@ async fn test_tap_complex_pipeline() -> Result<()> {
         })
         .filter_ordered(|item| matches!(item, TestData::Person(_)))
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: p.name.to_uppercase(),
                     ..p
@@ -693,7 +693,7 @@ async fn test_tap_passes_through_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_alice()
     );
 
@@ -711,7 +711,7 @@ async fn test_tap_passes_through_errors() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_bob()
     );
 
@@ -815,7 +815,7 @@ async fn test_tap_values_pass_through_unchanged() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         person_alice()
     );
 
@@ -824,7 +824,7 @@ async fn test_tap_values_pass_through_unchanged() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         animal_dog()
     );
 
@@ -833,7 +833,7 @@ async fn test_tap_values_pass_through_unchanged() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         plant_rose()
     );
 
@@ -875,7 +875,7 @@ async fn test_tap_with_map_ordered_and_errors() -> Result<()> {
             observed_clone.lock().push(value.clone());
         })
         .map_ordered(|item: Sequenced<TestData>| {
-            Sequenced::new(match item.value {
+            Sequenced::new(match item.into_inner() {
                 TestData::Person(p) => TestData::Person(Person {
                     name: format!("Mapped: {}", p.name),
                     ..p
@@ -889,7 +889,7 @@ async fn test_tap_with_map_ordered_and_errors() -> Result<()> {
 
     // Assert
     assert!(matches!(
-        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value,
+        &unwrap_value(Some(unwrap_stream(&mut result, 500).await)).value(),
         TestData::Person(p) if p.name.starts_with("Mapped: ")
     ));
 

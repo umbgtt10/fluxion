@@ -34,7 +34,7 @@ async fn poll_next_after_the_delay_emits_the_value() {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut delayed, 100).await.unwrap().value,
+        *unwrap_stream(&mut delayed, 100).await.unwrap().value(),
         person_alice()
     );
 }

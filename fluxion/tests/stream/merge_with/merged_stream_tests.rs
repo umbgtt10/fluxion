@@ -876,7 +876,7 @@ async fn test_merge_with_multiple_streams_error() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value.age == 25)
+        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value().age == 25)
     );
 
     // Act
@@ -900,7 +900,7 @@ async fn test_merge_with_multiple_streams_error() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value.age == 55)
+        matches!(unwrap_stream(&mut result, 100).await, StreamItem::Value(ref v) if v.value().age == 55)
     );
 
     Ok(())

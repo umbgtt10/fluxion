@@ -45,7 +45,7 @@
 //!
 //! // Assert - data emits when enabled
 //! let result = unwrap_value(Some(unwrap_stream(&mut gated, 500).await));
-//! assert_eq!(result.value, 42);
+//! assert_eq!(*result.value(), 42);
 //! # }
 //! ```
 //!

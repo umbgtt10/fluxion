@@ -27,7 +27,7 @@ async fn test_map_ordered_then_take_items() -> Result<()> {
 
     let mut result = stream
         .map_ordered(|item| {
-            let name = match item.value {
+            let name = match item.into_inner() {
                 TestData::Person(p) => p.name,
                 TestData::Animal(a) => a.species,
                 TestData::Plant(p) => p.species,
@@ -323,7 +323,7 @@ async fn test_with_latest_from_then_take_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Alice with Dog"
     );
 
@@ -332,7 +332,7 @@ async fn test_with_latest_from_then_take_items() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value,
+        unwrap_value(Some(unwrap_stream(&mut stream, 500).await)).value(),
         "Bob with Dog"
     );
 

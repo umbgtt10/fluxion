@@ -30,7 +30,7 @@ async fn poll_next_within_the_window_drops_the_later_value() {
 
     // Act & Assert
     assert_eq!(
-        unwrap_stream(&mut throttled, 100).await.unwrap().value,
+        *unwrap_stream(&mut throttled, 100).await.unwrap().value(),
         person_alice()
     );
     assert_no_element_emitted(&mut throttled, 0).await;

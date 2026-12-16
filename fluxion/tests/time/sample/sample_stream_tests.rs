@@ -36,7 +36,7 @@ async fn poll_next_at_the_tick_emits_the_latest_value() {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut sampled, 100).await.unwrap().value,
+        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
         person_bob()
     );
 }

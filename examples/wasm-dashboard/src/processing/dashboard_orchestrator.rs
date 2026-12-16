@@ -194,7 +194,7 @@ impl<P: StreamProvider, S: DashboardSink + 'static> DashboardOrchestrator<P, S> 
                         async move {
                             match item {
                                 StreamItem::Value(sum) => {
-                                    sink.borrow_mut().update_combined(sum.value);
+                                    sink.borrow_mut().update_combined(*sum.value());
                                 }
                                 StreamItem::Error(e) => {
                                     console::error_1(

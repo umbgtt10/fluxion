@@ -12,10 +12,8 @@ use fluxion_core::timestamped::Timestamped;
 /// both current and previous values.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct WithPrevious<T> {
-    /// The previous value in the stream, if any
-    pub previous: Option<T>,
-    /// The current value in the stream
-    pub current: T,
+    previous: Option<T>,
+    current: T,
 }
 
 impl<T> WithPrevious<T> {
@@ -29,9 +27,19 @@ impl<T> WithPrevious<T> {
         self.previous.as_ref().map(|prev| (prev, &self.current))
     }
 
+    /// Returns the current value in the stream.
+    pub fn current(&self) -> &T {
+        &self.current
+    }
+
     /// Returns true if there is a previous value.
     pub fn has_previous(&self) -> bool {
         self.previous.is_some()
+    }
+
+    /// Returns the previous value in the stream, if any.
+    pub fn previous(&self) -> Option<&T> {
+        self.previous.as_ref()
     }
 }
 

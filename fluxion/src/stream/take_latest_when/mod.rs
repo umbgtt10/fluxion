@@ -54,7 +54,7 @@
 //!
 //! // Assert - trigger emits the latest data value
 //! let result = unwrap_value(Some(unwrap_stream(&mut sampled, 500).await));
-//! assert_eq!(result.value, 100);
+//! assert_eq!(*result.value(), 100);
 //! # }
 //! ```
 //!

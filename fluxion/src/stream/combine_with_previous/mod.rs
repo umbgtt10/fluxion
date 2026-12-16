@@ -58,13 +58,13 @@
 //!
 //! // Assert - first has no previous
 //! let first = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
-//! assert_eq!(first.previous, None);
-//! assert_eq!(first.current.value, 1);
+//! assert_eq!(first.previous(), None);
+//! assert_eq!(*first.current().value(), 1);
 //!
 //! // Assert - second has previous
 //! let second = unwrap_value(Some(unwrap_stream(&mut paired, 500).await));
-//! assert_eq!(second.previous.as_ref().unwrap().value, 1);
-//! assert_eq!(second.current.value, 2);
+//! assert_eq!(*second.previous().unwrap().value(), 1);
+//! assert_eq!(*second.current().value(), 2);
 //! # }
 //! ```
 //!

@@ -43,7 +43,7 @@ pub fn bench_map_ordered(c: &mut Criterion) {
                         let rt = Runtime::new().unwrap();
                         rt.block_on(async move {
                             let mapped = stream.map_ordered(|sequenced: Sequenced<Vec<u8>>| {
-                                Sequenced::new(sequenced.value.len())
+                                Sequenced::new(sequenced.value().len())
                             });
                             let mut s = Box::pin(mapped);
                             while let Some(v) = s.next().await {

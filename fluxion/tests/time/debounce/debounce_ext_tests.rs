@@ -65,7 +65,7 @@ async fn test_combine_latest_then_debounce() -> Result<()> {
 
     // Assert
     let item = unwrap_stream(&mut processed, 100).await.unwrap();
-    let values = item.value.values();
+    let values = item.value().values();
     assert_eq!(values[0], person_charlie());
     assert_eq!(values[1], person_bob());
 
@@ -85,12 +85,12 @@ async fn test_debounce_before_map_ordered() -> Result<()> {
             .debounce(Duration::from_millis(500))
             .map_ordered(|item: TokioTimestamped<_>| {
                 // Transform Alice to Bob
-                let transformed = if item.value == person_alice() {
+                let transformed = if *item.value() == person_alice() {
                     person_bob()
                 } else {
-                    item.value.clone()
+                    item.value().clone()
                 };
-                TokioTimestamped::new(transformed, item.timestamp)
+                TokioTimestamped::new(transformed, item.timestamp())
             });
 
     // Act
@@ -117,7 +117,7 @@ async fn test_debounce_before_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -167,7 +167,7 @@ async fn test_debounce_chaining_with_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -189,7 +189,7 @@ async fn test_debounce_chaining_with_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -204,7 +204,7 @@ async fn test_debounce_chaining_with_filter_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -221,12 +221,12 @@ async fn test_debounce_chaining_with_map_ordered() -> Result<()> {
 
     let mut processed = stream
         .map_ordered(|item: TokioTimestamped<_>| {
-            let transformed = if item.value == person_alice() {
+            let transformed = if *item.value() == person_alice() {
                 person_bob()
             } else {
-                item.value.clone()
+                item.value().clone()
             };
-            TokioTimestamped::new(transformed, item.timestamp)
+            TokioTimestamped::new(transformed, item.timestamp())
         })
         .debounce(Duration::from_millis(500));
 
@@ -254,7 +254,7 @@ async fn test_debounce_chaining_with_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -269,7 +269,7 @@ async fn test_debounce_chaining_with_map_ordered() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_bob()
     );
 
@@ -308,7 +308,7 @@ async fn test_debounce_emits_after_quiet_period() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -336,7 +336,7 @@ async fn test_debounce_emits_pending_on_stream_end() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -439,7 +439,7 @@ async fn test_debounce_errors_pass_through() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_bob()
     );
 
@@ -471,7 +471,7 @@ async fn test_debounce_multiple_resets() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -511,7 +511,7 @@ async fn test_debounce_pending_then_new_value_resets() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_bob()
     );
 
@@ -538,7 +538,7 @@ async fn test_debounce_pending_with_stream_end() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -572,7 +572,7 @@ async fn test_debounce_pending_without_timer() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -612,7 +612,7 @@ async fn test_debounce_resets_on_new_value() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_bob()
     );
 
@@ -639,7 +639,7 @@ async fn test_debounce_returns_pending_while_waiting() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -661,7 +661,7 @@ async fn test_debounce_stream_ends_without_pending() -> Result<()> {
 
     // Assert
     assert_eq!(
-        debounced.next().await.unwrap().unwrap().value,
+        *debounced.next().await.unwrap().unwrap().value(),
         person_alice()
     );
 
@@ -715,7 +715,7 @@ async fn test_debounce_then_delay() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_bob()
     );
 
@@ -736,7 +736,7 @@ async fn test_debounce_zero_duration() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -746,7 +746,7 @@ async fn test_debounce_zero_duration() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -789,7 +789,7 @@ async fn test_delay_then_debounce() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -840,7 +840,7 @@ async fn test_take_latest_when_debounce_error_propagation() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut processed, 100).await.unwrap().value,
+        *unwrap_stream(&mut processed, 100).await.unwrap().value(),
         person_alice()
     );
 

@@ -128,6 +128,18 @@ fn test_with_previous_containing_combined_state() {
 }
 
 #[test]
+fn test_with_previous_current() {
+    // Arrange
+    let wp = WithPrevious::new(Some(10), 20);
+
+    // Act
+    let current = wp.current();
+
+    // Assert
+    assert_eq!(*current, 20);
+}
+
+#[test]
 fn test_with_previous_debug() {
     // Arrange
     let wp = WithPrevious::new(Some(5), 10);
@@ -164,8 +176,8 @@ fn test_with_previous_new() {
     let wp = WithPrevious::new(Some(10), 20);
 
     // Act & Assert
-    assert_eq!(wp.previous, Some(10));
-    assert_eq!(wp.current, 20);
+    assert_eq!(wp.previous(), Some(&10));
+    assert_eq!(*wp.current(), 20);
 }
 
 #[test]
@@ -174,8 +186,8 @@ fn test_with_previous_new_no_previous() {
     let wp: WithPrevious<i32> = WithPrevious::new(None, 42);
 
     // Act & Assert
-    assert_eq!(wp.previous, None);
-    assert_eq!(wp.current, 42);
+    assert_eq!(wp.previous(), None);
+    assert_eq!(*wp.current(), 42);
 }
 
 #[test]
@@ -207,6 +219,30 @@ fn test_with_previous_partial_eq() {
 }
 
 #[test]
+fn test_with_previous_previous_none() {
+    // Arrange
+    let wp: WithPrevious<i32> = WithPrevious::new(None, 42);
+
+    // Act
+    let previous = wp.previous();
+
+    // Assert
+    assert_eq!(previous, None);
+}
+
+#[test]
+fn test_with_previous_previous_some() {
+    // Arrange
+    let wp = WithPrevious::new(Some(10), 20);
+
+    // Act
+    let previous = wp.previous();
+
+    // Assert
+    assert_eq!(previous, Some(&10));
+}
+
+#[test]
 fn test_with_previous_same_values() {
     // Arrange
     let wp = WithPrevious::new(Some(5), 5);
@@ -227,8 +263,8 @@ fn test_with_previous_string_types() {
     let wp = WithPrevious::new(Some("previous".to_string()), "current".to_string());
 
     // Act & Assert
-    assert_eq!(wp.previous.as_ref().unwrap(), "previous");
-    assert_eq!(&wp.current, "current");
+    assert_eq!(wp.previous().unwrap(), "previous");
+    assert_eq!(wp.current(), "current");
 }
 
 #[test]
@@ -263,7 +299,7 @@ fn test_with_previous_timestamped_with_timestamp() {
     let wp = WithPrevious::<TestItem<i32>>::with_timestamp(999, 123u64);
 
     // Act & Assert
-    assert_eq!(wp.previous, None);
-    assert_eq!(wp.current.timestamp(), 123u64);
-    assert_eq!(wp.current.into_inner(), 999);
+    assert_eq!(wp.previous(), None);
+    assert_eq!(wp.current().timestamp(), 123u64);
+    assert_eq!(wp.current().clone().into_inner(), 999);
 }

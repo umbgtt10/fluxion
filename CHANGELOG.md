@@ -49,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   out the listener it waits on.
 - **`partition` returns a record**, `fluxion_rx::stream::partition::partitioned::Partitioned`, in place of a tuple:
   `let Partitioned { matching, non_matching } = stream.partition(predicate);`.
+- **`WithPrevious`, `InstantTimestamped` and `fluxion-test-utils`' `Sequenced` keep their fields private.** Read
+  them through `previous()` (an `Option<&T>`), `current()` and `value()`, each a reference; `into_inner()` still
+  moves the value out, and an `InstantTimestamped`'s instant comes from `HasTimestamp::timestamp()`.
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed

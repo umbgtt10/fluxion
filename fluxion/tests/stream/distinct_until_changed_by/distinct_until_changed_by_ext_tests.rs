@@ -965,7 +965,7 @@ async fn test_distinct_until_changed_by_with_combine_latest_composition() -> Res
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         30
     );
 
@@ -1002,7 +1002,7 @@ async fn test_distinct_until_changed_by_with_filter_composition() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         person_alice()
     );
 
@@ -1017,7 +1017,7 @@ async fn test_distinct_until_changed_by_with_filter_composition() -> Result<()> 
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         person_bob()
     );
 
@@ -1039,7 +1039,7 @@ async fn test_distinct_until_changed_by_with_map_composition() -> Result<()> {
 
     let mut result = stream
         .map_ordered(|s| {
-            let age = match &s.value {
+            let age = match s.value() {
                 TestData::Person(p) => p.age,
                 _ => 0,
             };
@@ -1052,7 +1052,7 @@ async fn test_distinct_until_changed_by_with_map_composition() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         25
     );
 
@@ -1061,7 +1061,7 @@ async fn test_distinct_until_changed_by_with_map_composition() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         28
     );
 
@@ -1076,7 +1076,7 @@ async fn test_distinct_until_changed_by_with_map_composition() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut result, 100).await)).value(),
         35
     );
 

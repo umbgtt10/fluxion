@@ -34,7 +34,7 @@ async fn poll_next_after_the_quiet_period_emits_the_value() {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut debounced, 100).await.unwrap().value,
+        *unwrap_stream(&mut debounced, 100).await.unwrap().value(),
         person_alice()
     );
 }

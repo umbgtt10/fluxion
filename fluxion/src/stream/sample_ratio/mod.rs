@@ -43,7 +43,7 @@
 //! let results: Vec<_> = sampled
 //!     .filter_map(|item| async move {
 //!         match item {
-//!             fluxion_core::stream_item::StreamItem::Value(v) => Some(v.value),
+//!             fluxion_core::stream_item::StreamItem::Value(v) => Some(v.into_inner()),
 //!             _ => None,
 //!         }
 //!     })

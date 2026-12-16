@@ -40,7 +40,7 @@ async fn test_subscribe_cancels_midstream_no_post_cancel_processing() -> Result<
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let results = Arc::new(FutureMutex::new(Vec::new()));
     let cancellation_token = CancellationToken::new();
     let cancellation_token_clone = cancellation_token.clone();
@@ -109,7 +109,7 @@ async fn test_subscribe_empty_stream_completes_without_items() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let results = Arc::new(FutureMutex::new(Vec::new()));
 
     let func = {
@@ -153,7 +153,7 @@ async fn test_subscribe_error_aggregation_without_callback() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let (notify_tx, mut notify_rx) = unbounded();
     let errors = Arc::new(StdMutex::new(Vec::new()));
     let errors_clone = errors.clone();
@@ -217,7 +217,7 @@ async fn test_subscribe_errors_then_cancellation_no_post_cancel_processing() -> 
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let results = Arc::new(FutureMutex::new(Vec::new()));
     let errors = Arc::new(StdMutex::new(Vec::new()));
     let cancellation_token = CancellationToken::new();
@@ -324,7 +324,7 @@ async fn test_subscribe_high_volume_processes_all() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let results = Arc::new(FutureMutex::new(Vec::new()));
     let (notify_tx, mut notify_rx) = unbounded();
 
@@ -381,7 +381,7 @@ async fn test_subscribe_precancelled_token_processes_nothing() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let results = Arc::new(FutureMutex::new(Vec::new()));
     let cancellation_token = CancellationToken::new();
 
@@ -432,7 +432,7 @@ async fn test_subscribe_processes_items_when_waiting_per_item() -> Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let results = Arc::new(FutureMutex::new(Vec::new()));
     let (notify_tx, mut notify_rx) = unbounded();
 
@@ -531,7 +531,7 @@ async fn test_subscribe_reports_errors_for_animals_and_collects_people() -> Resu
     // Arrange
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let stream = stream.map(|timestamped| timestamped.into_inner());
     let results = Arc::new(FutureMutex::new(Vec::new()));
     let errors = Arc::new(StdMutex::new(Vec::new()));
     let (notify_tx, mut notify_rx) = unbounded();

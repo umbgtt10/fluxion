@@ -5,7 +5,9 @@
 
 use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::stream::combine_with_previous::combine_with_previous_ext::CombineWithPreviousExt;
@@ -34,7 +36,7 @@ async fn test_sample_before_map_ordered() -> Result<()> {
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
     let pipeline = stream
         .sample(Duration::from_millis(100))
-        .map_ordered(|item| TokioTimestamped::new(item.value, item.timestamp));
+        .map_ordered(|item| TokioTimestamped::new(item.value().clone(), item.timestamp()));
 
     let (result_tx, mut result_rx) = unbounded();
 
@@ -42,7 +44,7 @@ async fn test_sample_before_map_ordered() -> Result<()> {
         let mut stream = pipeline;
         while let Some(item) = stream.next().await {
             if let StreamItem::Value(val) = item {
-                let _ = result_tx.unbounded_send(val.value);
+                let _ = result_tx.unbounded_send(val.into_inner());
             }
         }
     });
@@ -71,7 +73,7 @@ async fn test_sample_chained_error_propagation() -> Result<()> {
     let sample_duration = Duration::from_millis(100);
 
     let pipeline = stream
-        .map_ordered(|item| TokioTimestamped::new(item.value, item.timestamp))
+        .map_ordered(|item| TokioTimestamped::new(item.value().clone(), item.timestamp()))
         .sample(sample_duration);
 
     let (result_tx, mut result_rx) = unbounded();
@@ -106,9 +108,9 @@ async fn test_sample_chained_with_combine_with_previous() -> Result<()> {
     let pipeline = stream
         .combine_with_previous()
         .map_ordered(|wp| {
-            let timestamp = wp.current.timestamp;
-            let current_val = wp.current.value;
-            let previous_val = wp.previous.map(|p| p.value);
+            let timestamp = wp.current().timestamp();
+            let current_val = wp.current().value().clone();
+            let previous_val = wp.previous().map(|p| p.value().clone());
             TokioTimestamped::new(WithPrevious::new(previous_val, current_val), timestamp)
         })
         .sample(Duration::from_millis(100));
@@ -119,8 +121,8 @@ async fn test_sample_chained_with_combine_with_previous() -> Result<()> {
         let mut stream = pipeline;
         while let Some(item) = stream.next().await {
             if let StreamItem::Value(val) = item {
-                let wp = val.value;
-                let _ = result_tx.unbounded_send((wp.previous, wp.current));
+                let wp = val.into_inner();
+                let _ = result_tx.unbounded_send((wp.previous().cloned(), wp.current().clone()));
             }
         }
     });
@@ -159,7 +161,7 @@ async fn test_sample_chained_with_map() -> Result<()> {
 
     let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
     let pipeline = stream
-        .map_ordered(|item| TokioTimestamped::new(item.value, item.timestamp))
+        .map_ordered(|item| TokioTimestamped::new(item.value().clone(), item.timestamp()))
         .sample(Duration::from_millis(100));
 
     let (result_tx, mut result_rx) = unbounded();
@@ -168,7 +170,7 @@ async fn test_sample_chained_with_map() -> Result<()> {
         let mut stream = pipeline;
         while let Some(item) = stream.next().await {
             if let StreamItem::Value(val) = item {
-                let _ = result_tx.unbounded_send(val.value);
+                let _ = result_tx.unbounded_send(val.into_inner());
             }
         }
     });
@@ -225,7 +227,10 @@ async fn test_sample_chained_with_scan_ordered() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(recv_timeout(&mut result_rx, 1000).await.unwrap().value, 55);
+    assert_eq!(
+        *recv_timeout(&mut result_rx, 1000).await.unwrap().value(),
+        55
+    );
 
     // Act
     advance(Duration::from_millis(50)).await;
@@ -233,7 +238,10 @@ async fn test_sample_chained_with_scan_ordered() -> Result<()> {
     advance(Duration::from_millis(50)).await;
 
     // Assert
-    assert_eq!(recv_timeout(&mut result_rx, 1000).await.unwrap().value, 90);
+    assert_eq!(
+        *recv_timeout(&mut result_rx, 1000).await.unwrap().value(),
+        90
+    );
 
     Ok(())
 }
@@ -251,7 +259,9 @@ async fn test_sample_emits_latest_in_window() -> Result<()> {
     spawn(async move {
         let mut stream = sampled;
         while let Some(item) = stream.next().await {
-            result_tx.unbounded_send(item.unwrap().value).unwrap();
+            result_tx
+                .unbounded_send(item.unwrap().into_inner())
+                .unwrap();
         }
     });
 
@@ -298,7 +308,7 @@ async fn test_sample_multiple_periods_all_pending() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut sampled, 100).await.unwrap().value,
+        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -318,7 +328,7 @@ async fn test_sample_multiple_periods_without_values() -> Result<()> {
     spawn(async move {
         let mut stream = sampled;
         while let Some(item) = stream.next().await {
-            let _ = result_tx.unbounded_send(item.unwrap().value);
+            let _ = result_tx.unbounded_send(item.unwrap().into_inner());
         }
     });
 
@@ -368,7 +378,7 @@ async fn test_sample_no_emission_if_no_value() -> Result<()> {
     spawn(async move {
         let mut stream = sampled;
         while let Some(item) = stream.next().await {
-            let _ = result_tx.unbounded_send(item.unwrap().value);
+            let _ = result_tx.unbounded_send(item.unwrap().into_inner());
         }
     });
 
@@ -445,7 +455,7 @@ async fn test_sample_pending_with_value_updates() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut sampled, 100).await.unwrap().value,
+        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
         person_charlie()
     );
 
@@ -473,7 +483,7 @@ async fn test_sample_pending_without_values() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut sampled, 100).await.unwrap().value,
+        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -530,7 +540,7 @@ async fn test_sample_returns_pending_while_waiting() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_stream(&mut sampled, 100).await.unwrap().value,
+        *unwrap_stream(&mut sampled, 100).await.unwrap().value(),
         person_alice()
     );
 
@@ -550,7 +560,7 @@ async fn test_sample_stream_ends_with_pending_value() -> Result<()> {
     spawn(async move {
         let mut stream = sampled;
         while let Some(item) = stream.next().await {
-            let _ = result_tx.unbounded_send(item.unwrap().value);
+            let _ = result_tx.unbounded_send(item.unwrap().into_inner());
         }
     });
 

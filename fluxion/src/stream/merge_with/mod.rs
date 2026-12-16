@@ -33,10 +33,10 @@
 //! tx.unbounded_send((20, 2).into()).unwrap();
 //!
 //! let first = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
-//! assert_eq!(first.value, 10); // 0 + 10
+//! assert_eq!(*first.value(), 10); // 0 + 10
 //!
 //! let second = unwrap_value(Some(unwrap_stream(&mut stream, 500).await));
-//! assert_eq!(second.value, 30); // 10 + 20
+//! assert_eq!(*second.value(), 30); // 10 + 20
 //! # }
 //! ```
 

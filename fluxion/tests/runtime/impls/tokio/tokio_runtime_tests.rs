@@ -49,7 +49,7 @@ async fn test_debounce_across_threads() -> Result<()> {
     drop(tx);
 
     // Assert
-    assert_eq!(handle.await.unwrap().unwrap().value, person_alice());
+    assert_eq!(*handle.await.unwrap().unwrap().value(), person_alice());
 
     Ok(())
 }
@@ -72,7 +72,7 @@ async fn test_delay_across_threads() -> Result<()> {
 
     // Assert
     assert_eq!(
-        handle.await.unwrap().unwrap().unwrap().value,
+        *handle.await.unwrap().unwrap().unwrap().value(),
         person_alice()
     );
 

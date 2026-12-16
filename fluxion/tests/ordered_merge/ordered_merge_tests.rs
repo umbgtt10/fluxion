@@ -45,15 +45,15 @@ async fn test_ordered_merge_all_streams_close_simultaneously() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         person_alice()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         animal_dog()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         plant_rose()
     );
 
@@ -97,7 +97,7 @@ async fn test_ordered_merge_interleaved_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         person_alice()
     );
 
@@ -106,7 +106,7 @@ async fn test_ordered_merge_interleaved_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         animal_dog()
     );
 
@@ -115,7 +115,7 @@ async fn test_ordered_merge_interleaved_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         person_bob()
     );
 
@@ -124,7 +124,7 @@ async fn test_ordered_merge_interleaved_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         plant_rose()
     );
 
@@ -133,7 +133,7 @@ async fn test_ordered_merge_interleaved_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         animal_spider()
     );
 
@@ -142,7 +142,7 @@ async fn test_ordered_merge_interleaved_emissions() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         plant_sunflower()
     );
 
@@ -168,11 +168,11 @@ async fn test_ordered_merge_large_volume() -> Result<()> {
 
     for _ in 0..500 {
         let item = unwrap_value(Some(unwrap_stream(&mut results, 100).await));
-        assert_eq!(item.value, person_alice());
+        assert_eq!(*item.value(), person_alice());
         count += 1;
 
         let item = unwrap_value(Some(unwrap_stream(&mut results, 100).await));
-        assert_eq!(item.value, animal_dog());
+        assert_eq!(*item.value(), animal_dog());
         count += 1;
     }
 
@@ -202,15 +202,15 @@ async fn test_ordered_merge_maximum_concurrent_streams() -> Result<()> {
 
             // Assert
             assert_eq!(
-                unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+                *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
                 person_alice()
             );
             assert_eq!(
-                unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+                *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
                 animal_dog()
             );
             assert_eq!(
-                unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+                *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
                 plant_rose()
             );
 
@@ -224,7 +224,7 @@ async fn test_ordered_merge_maximum_concurrent_streams() -> Result<()> {
 
             // Assert
             assert_eq!(
-                unwrap_value(Some(unwrap_stream(&mut results2, 100).await)).value,
+                *unwrap_value(Some(unwrap_stream(&mut results2, 100).await)).value(),
                 person_bob()
             );
 
@@ -234,7 +234,7 @@ async fn test_ordered_merge_maximum_concurrent_streams() -> Result<()> {
 
             // Assert
             assert_eq!(
-                unwrap_value(Some(unwrap_stream(&mut results2, 100).await)).value,
+                *unwrap_value(Some(unwrap_stream(&mut results2, 100).await)).value(),
                 person_charlie()
             );
         });
@@ -265,7 +265,7 @@ async fn test_ordered_merge_one_empty_stream() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         person_alice()
     );
 
@@ -274,7 +274,7 @@ async fn test_ordered_merge_one_empty_stream() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         plant_rose()
     );
 
@@ -283,7 +283,7 @@ async fn test_ordered_merge_one_empty_stream() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         person_bob()
     );
 
@@ -304,7 +304,7 @@ async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> Result<(
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         person_alice()
     );
 
@@ -313,7 +313,7 @@ async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> Result<(
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         animal_dog()
     );
 
@@ -322,7 +322,7 @@ async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> Result<(
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         plant_rose()
     );
 
@@ -333,7 +333,7 @@ async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> Result<(
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         person_bob()
     );
 
@@ -342,7 +342,7 @@ async fn test_ordered_merge_one_stream_closes_midway_three_streams() -> Result<(
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         animal_spider()
     );
 
@@ -367,7 +367,7 @@ async fn test_ordered_merge_single_stream() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut ordered_stream, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut ordered_stream, 100).await)).value(),
         person_alice()
     );
 
@@ -376,7 +376,7 @@ async fn test_ordered_merge_single_stream() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut ordered_stream, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut ordered_stream, 100).await)).value(),
         person_bob()
     );
 
@@ -385,7 +385,7 @@ async fn test_ordered_merge_single_stream() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut ordered_stream, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut ordered_stream, 100).await)).value(),
         person_charlie()
     );
 
@@ -408,15 +408,15 @@ async fn test_ordered_merge_stream_completes_early() -> Result<()> {
 
     // Assert
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         person_alice()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         animal_dog()
     );
     assert_eq!(
-        unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value,
+        *unwrap_value(Some(unwrap_stream(&mut results, 100).await)).value(),
         animal_spider()
     );
 

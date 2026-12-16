@@ -12,8 +12,8 @@ use fluxion_core::timestamped::Timestamped;
 
 #[derive(Debug)]
 pub struct InstantTimestamped<T, R: Runtime> {
-    pub value: T,
-    pub timestamp: R::Instant,
+    value: T,
+    timestamp: R::Instant,
 }
 
 impl<T, R: Runtime> Clone for InstantTimestamped<T, R>
@@ -31,6 +31,10 @@ where
 impl<T, R: Runtime> InstantTimestamped<T, R> {
     pub fn new(value: T, timestamp: R::Instant) -> Self {
         Self { value, timestamp }
+    }
+
+    pub fn value(&self) -> &T {
+        &self.value
     }
 }
 
