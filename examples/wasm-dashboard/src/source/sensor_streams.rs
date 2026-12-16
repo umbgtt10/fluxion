@@ -5,7 +5,7 @@
 
 use super::raw_streams::Sensors;
 use super::sensor_value::SensorValue;
-use fluxion_rx::runtime::impls::wasm::WasmTimer;
+use fluxion_rx::runtime::impls::wasm::wasm_timer::WasmTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_rx::stream::share::fluxion_shared::FluxionShared;

@@ -13,7 +13,7 @@ use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::fluxion_task::FluxionTask;
 #[cfg(not(feature = "runtime-async-std"))]
-use fluxion_rx::runtime::impls::smol::SmolTimer;
+use fluxion_rx::runtime::impls::smol::smol_timer::SmolTimer;
 #[cfg(not(feature = "runtime-async-std"))]
 use fluxion_rx::runtime::timer::Timer;
 #[cfg(not(feature = "runtime-async-std"))]

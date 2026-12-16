@@ -5,7 +5,7 @@
 
 use async_channel::unbounded;
 use criterion::{BenchmarkId, Criterion, Throughput};
-use fluxion_rx::runtime::impls::tokio::TokioTimer;
+use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_rx::time::sample::sample_ext::SampleExt;

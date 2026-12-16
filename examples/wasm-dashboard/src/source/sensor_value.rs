@@ -5,7 +5,7 @@
 
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::runtime::impls::wasm::WasmInstant;
+use fluxion_rx::runtime::impls::wasm::wasm_instant::WasmInstant;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct SensorValue {

@@ -13,11 +13,11 @@ The runtime is a feature of `fluxion-rx`. Its timer is in `fluxion_rx::runtime::
 
 | feature | timer | item type |
 |---|---|---|
-| `runtime-tokio` (default) | `impls::tokio::TokioTimer` | `TokioTimestamped<T>` |
-| `runtime-smol` | `impls::smol::SmolTimer` | `SmolTimestamped<T>` |
-| `runtime-async-std` ⚠️ unmaintained | `impls::async_std::AsyncStdTimer` | `AsyncStdTimestamped<T>` |
-| `runtime-wasm` | `impls::wasm::WasmTimer` | `WasmTimestamped<T>` |
-| `runtime-embassy` (`no_std` + `alloc`) | `impls::embassy::EmbassyTimer` | `EmbassyTimestamped<T>` |
+| `runtime-tokio` (default) | `impls::tokio::tokio_timer::TokioTimer` | `TokioTimestamped<T>` |
+| `runtime-smol` | `impls::smol::smol_timer::SmolTimer` | `SmolTimestamped<T>` |
+| `runtime-async-std` ⚠️ unmaintained | `impls::async_std::async_std_timer::AsyncStdTimer` | `AsyncStdTimestamped<T>` |
+| `runtime-wasm` | `impls::wasm::wasm_timer::WasmTimer` | `WasmTimestamped<T>` |
+| `runtime-embassy` (`no_std` + `alloc`) | `impls::embassy::embassy_timer::EmbassyTimer` | `EmbassyTimestamped<T>` |
 
 The operators run on `DefaultRuntime` (`fluxion_rx::time::default_runtime::DefaultRuntime`), the first of tokio, smol, async-std,
 Embassy and WASM that the features switch on; their items carry its instant.
@@ -164,7 +164,7 @@ let with_timeout = stream.timeout(Duration::from_secs(30));
 
 ```rust
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::runtime::impls::tokio::TokioTimer;
+use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
@@ -258,7 +258,7 @@ let stream = source_stream
 The code is the same on every runtime: the item type and the timer name the runtime.
 
 ```rust
-use fluxion_rx::runtime::impls::smol::SmolTimer;
+use fluxion_rx::runtime::impls::smol::smol_timer::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use fluxion_rx::time::smol_timestamped::SmolTimestamped;

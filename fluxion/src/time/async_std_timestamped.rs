@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::runtime::impls::async_std::AsyncStdRuntime;
+use crate::runtime::impls::async_std::async_std_runtime::AsyncStdRuntime;
 use crate::time::instant_timestamped::InstantTimestamped;
 
 pub type AsyncStdTimestamped<T> = InstantTimestamped<T, AsyncStdRuntime>;

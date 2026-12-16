@@ -3,7 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_rx::runtime::impls::tokio::{TokioRuntime, TokioTimer};
+use fluxion_rx::runtime::impls::tokio::tokio_runtime::TokioRuntime;
+use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::debounce::debounce_stream::DebounceStream;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;

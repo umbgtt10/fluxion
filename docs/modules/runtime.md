@@ -70,12 +70,15 @@ pub trait Runtime: 'static {
 
 ### Runtime Implementations
 
-Each runtime module of `fluxion_rx::runtime::impls` holds its `Runtime` and its `Timer`, built only under its
-feature (`tokio` off `wasm32`, `wasm` on `wasm32` only):
+Each runtime folder of `fluxion_rx::runtime::impls` exists only under its feature (`tokio` off `wasm32`, `wasm` on
+`wasm32` only) and holds one file per type: its `Runtime` (`tokio::tokio_runtime::TokioRuntime`), its `Timer`
+(`tokio::tokio_timer::TokioTimer`), and, where the runtime needs them, its sleep future (`smol::smol_sleep::SmolSleep`,
+`async_std::async_std_sleep::AsyncStdSleep`) and its instant (`wasm::wasm_instant::WasmInstant`,
+`embassy::embassy_instant::EmbassyInstant`):
 
 #### TokioTimer (Multi-threaded, `runtime-tokio`)
 ```rust
-use fluxion_rx::runtime::impls::tokio::TokioTimer;
+use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use std::time::Duration;
 
@@ -91,7 +94,7 @@ async fn main() {
 
 #### SmolTimer (Multi-threaded, `runtime-smol`)
 ```rust
-use fluxion_rx::runtime::impls::smol::SmolTimer;
+use fluxion_rx::runtime::impls::smol::smol_timer::SmolTimer;
 use fluxion_rx::runtime::timer::Timer;
 use std::time::Duration;
 
@@ -105,7 +108,7 @@ fn main() {
 
 #### WasmTimer (Browser, `runtime-wasm`, `wasm32` only)
 ```rust
-use fluxion_rx::runtime::impls::wasm::WasmTimer;
+use fluxion_rx::runtime::impls::wasm::wasm_timer::WasmTimer;
 use fluxion_rx::runtime::timer::Timer;
 use std::time::Duration;
 
@@ -120,7 +123,7 @@ async fn example() {
 #### EmbassyTimer (Embedded, `runtime-embassy`)
 ```rust
 use core::time::Duration;
-use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
+use fluxion_rx::runtime::impls::embassy::embassy_timer::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 
 // Embassy executor context

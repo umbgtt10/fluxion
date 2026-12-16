@@ -497,6 +497,35 @@ permutation tests; S7d3 the runtime folders; S7d4 the README.
 - Counts: `fluxion-rx`'s doc tests 49 to 54, its tests 5 fewer in each configuration that ran the examples, xtask's
   tests 155 to 135. stern4rust 24 to 19, the five examples' `test-file-name-postfix` entries.
 
+## S7e, the design, in steps
+
+The owner's answers (2026-12-16): `partition` returns a record, `Partitioned { matching, non_matching }`;
+`Sequenced`, `WithPrevious` and `InstantTimestamped` are objects, their fields private behind getters, and
+`WithPrevious::as_pair` goes; fluxion-test-utils' helpers become extension traits, `TestStreamExt` on a stream and
+`TestReceiverExt` on a receiver; `src/stream` stays flat, so its and `tests/stream`'s `directory-subfolder-count`
+entries stay in the baseline -- 23 operators, one folder each, are the layout chosen -- and `benches/stream`'s
+`directory-file-count` with them, one bench per operator.
+
+Steps: S7e1 the runtime adapters; S7e2 the rest of stern4rust's -- the named subjects, the impl orders, `Item`,
+`types.rs`, `CancellationToken`'s state; S7e3 `partition`; S7e4 the three objects; S7e5 the test helpers; S7e6 the
+test data and the rest of grout4rust's; S7e7 the dry4rust group.
+
+## S7e1, as built
+
+- Each runtime's adapter is a folder, `src/runtime/impls/<runtime>/`, declared under its feature in `impls/mod.rs` --
+  as its items each were before -- with one file per type: `<runtime>_runtime.rs`, `<runtime>_timer.rs`, and
+  `<runtime>_sleep.rs` (smol, async-std) or `<runtime>_instant.rs` (WASM, Embassy). The per-line `cfg`s inside went.
+- Spread over files, three private functions became public: `SmolSleep::new` and `AsyncStdSleep::new`, the timers'
+  sleeps, each with two new tests seen red first (polled once, an hour is pending, zero is ready), and
+  `WasmInstant::now`, the WASM timer's clock.
+- Embassy's two duration conversions are `EmbassyInstant`'s private functions; the timer sleeps until
+  `(self.now() + duration).into_embassy()`, which is what embassy-time's `Timer::after` computes.
+- The tests follow: `tests/runtime/impls/<runtime>/<runtime>_runtime_tests.rs`, `EmbassyInstant`'s round trip in
+  `embassy_instant_tests.rs`. Every path to an adapter -- sources, tests, benches, the two examples, the guides -- names
+  the new file.
+- The baselines: stern4rust 19 to 14, the five named subjects; grout4rust 57 to 46, nine single-implemented types and
+  the two free conversions; shuck4rust's two smol delay entries moved with their file.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

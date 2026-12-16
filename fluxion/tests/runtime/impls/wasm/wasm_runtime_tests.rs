@@ -7,7 +7,7 @@ use async_channel::{unbounded, Sender};
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::fluxion_task::FluxionTask;
-use fluxion_rx::runtime::impls::wasm::WasmTimer;
+use fluxion_rx::runtime::impls::wasm::wasm_timer::WasmTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use fluxion_rx::time::delay::delay_ext::DelayExt;

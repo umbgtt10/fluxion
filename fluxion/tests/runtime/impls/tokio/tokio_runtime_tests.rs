@@ -7,7 +7,7 @@
 use anyhow::Result;
 use fluxion_rx::runtime::fluxion_task::FluxionTask;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
-use fluxion_rx::runtime::impls::tokio::TokioTimer;
+use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use fluxion_rx::runtime::timer::Timer;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]

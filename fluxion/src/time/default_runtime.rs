@@ -8,21 +8,21 @@
     not(feature = "runtime-smol"),
     feature = "runtime-async-std"
 ))]
-use crate::runtime::impls::async_std::AsyncStdRuntime;
+use crate::runtime::impls::async_std::async_std_runtime::AsyncStdRuntime;
 #[cfg(all(
     not(all(feature = "runtime-tokio", not(target_arch = "wasm32"))),
     not(feature = "runtime-smol"),
     not(feature = "runtime-async-std"),
     feature = "runtime-embassy"
 ))]
-use crate::runtime::impls::embassy::EmbassyRuntime;
+use crate::runtime::impls::embassy::embassy_runtime::EmbassyRuntime;
 #[cfg(all(
     not(all(feature = "runtime-tokio", not(target_arch = "wasm32"))),
     feature = "runtime-smol"
 ))]
-use crate::runtime::impls::smol::SmolRuntime;
+use crate::runtime::impls::smol::smol_runtime::SmolRuntime;
 #[cfg(all(feature = "runtime-tokio", not(target_arch = "wasm32")))]
-use crate::runtime::impls::tokio::TokioRuntime;
+use crate::runtime::impls::tokio::tokio_runtime::TokioRuntime;
 #[cfg(all(
     not(all(feature = "runtime-tokio", not(target_arch = "wasm32"))),
     not(feature = "runtime-smol"),
@@ -30,7 +30,7 @@ use crate::runtime::impls::tokio::TokioRuntime;
     not(feature = "runtime-embassy"),
     feature = "runtime-wasm"
 ))]
-use crate::runtime::impls::wasm::WasmRuntime;
+use crate::runtime::impls::wasm::wasm_runtime::WasmRuntime;
 
 #[cfg(all(feature = "runtime-tokio", not(target_arch = "wasm32")))]
 pub type DefaultRuntime = TokioRuntime;

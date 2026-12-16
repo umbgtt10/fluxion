@@ -4,7 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::runtime::impls::tokio::{TokioRuntime, TokioTimer};
+use fluxion_rx::runtime::impls::tokio::tokio_runtime::TokioRuntime;
+use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::delay::delay_future::DelayFuture;
 use fluxion_rx::time::tokio_timestamped::TokioTimestamped;

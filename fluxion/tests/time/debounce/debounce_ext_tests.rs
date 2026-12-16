@@ -7,7 +7,7 @@ use anyhow::Result;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::runtime::impls::tokio::TokioTimer;
+use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;
 use fluxion_rx::stream::filter_ordered::filter_ordered_ext::FilterOrderedExt;

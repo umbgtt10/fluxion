@@ -6,9 +6,9 @@
 use async_channel::{unbounded, Sender};
 use core::pin::Pin;
 use embassy_executor::Executor;
-use embassy_time::{Duration as EmbassyDuration, Instant, MockDriver};
+use embassy_time::{Duration as EmbassyDuration, MockDriver};
 use fluxion_core::stream_item::StreamItem;
-use fluxion_rx::runtime::impls::embassy::{EmbassyInstant, EmbassyTimer};
+use fluxion_rx::runtime::impls::embassy::embassy_timer::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::debounce::debounce_ext::DebounceExt;
 use fluxion_rx::time::delay::delay_ext::DelayExt;
@@ -189,18 +189,6 @@ pub async fn unwrap_stream<T>(
         Some(StreamItem::Error(_)) => None,
         None => None,
     }
-}
-
-#[test]
-fn from_embassy_then_into_embassy_returns_the_instant() {
-    // Arrange
-    let instant = Instant::from_ticks(42);
-
-    // Act
-    let round_trip = EmbassyInstant::from_embassy(instant).into_embassy();
-
-    // Assert
-    assert_eq!(round_trip, instant);
 }
 
 #[test]

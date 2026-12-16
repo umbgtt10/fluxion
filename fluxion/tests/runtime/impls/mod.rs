@@ -9,7 +9,7 @@
     not(feature = "runtime-smol"),
     not(target_arch = "wasm32")
 ))]
-pub mod async_std_tests;
+pub mod async_std;
 
 #[cfg(all(
     feature = "runtime-embassy",
@@ -17,17 +17,17 @@ pub mod async_std_tests;
     not(feature = "runtime-smol"),
     not(feature = "runtime-async-std")
 ))]
-pub mod embassy_tests;
+pub mod embassy;
 
 #[cfg(all(
     feature = "runtime-smol",
     not(feature = "runtime-tokio"),
     not(target_arch = "wasm32")
 ))]
-pub mod smol_tests;
+pub mod smol;
 
 #[cfg(all(feature = "runtime-tokio", not(target_arch = "wasm32")))]
-pub mod tokio_tests;
+pub mod tokio;
 
 #[cfg(target_arch = "wasm32")]
-pub mod wasm_tests;
+pub mod wasm;

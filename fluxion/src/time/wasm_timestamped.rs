@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::runtime::impls::wasm::WasmRuntime;
+use crate::runtime::impls::wasm::wasm_runtime::WasmRuntime;
 use crate::time::instant_timestamped::InstantTimestamped;
 
 pub type WasmTimestamped<T> = InstantTimestamped<T, WasmRuntime>;

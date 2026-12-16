@@ -7,7 +7,7 @@ use crate::info;
 use crate::types::temperature::Temperature;
 use embassy_time::Duration;
 use fluxion_core::cancellation_token::CancellationToken;
-use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
+use fluxion_rx::runtime::impls::embassy::embassy_timer::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha8Rng;

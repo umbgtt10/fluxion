@@ -37,6 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PartitionedStream::new` and `combine_latest`'s `IntermediateState`, and, each in a file of its own,
   `with_latest_from`'s `IntermediateState` (`fluxion_rx::stream::with_latest_from::intermediate_state`) and
   `subscribe_latest`'s state, `fluxion_rx::exec::subscribe_latest::subscribe_latest_context::SubscribeLatestContext`.
+- **A file per runtime type.** Each runtime's adapter is a folder of `fluxion_rx::runtime::impls`, built only under
+  its feature, with one file per type: `tokio::tokio_runtime::TokioRuntime`, `tokio::tokio_timer::TokioTimer`,
+  `smol::smol_sleep::SmolSleep`, `wasm::wasm_instant::WasmInstant`, `embassy::embassy_instant::EmbassyInstant` and
+  so on. `SmolSleep::new`, `AsyncStdSleep::new` and `WasmInstant::now` are public.
 - The crate guides moved to `docs/modules/`, one per module.
 
 ### Removed

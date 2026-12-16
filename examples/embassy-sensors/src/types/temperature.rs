@@ -5,7 +5,7 @@
 
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
-use fluxion_rx::runtime::impls::embassy::EmbassyInstant;
+use fluxion_rx::runtime::impls::embassy::embassy_instant::EmbassyInstant;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Temperature {

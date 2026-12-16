@@ -9,7 +9,7 @@ use async_std::task::spawn;
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::fluxion_task::FluxionTask;
-use fluxion_rx::runtime::impls::async_std::AsyncStdTimer;
+use fluxion_rx::runtime::impls::async_std::async_std_timer::AsyncStdTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::async_std_timestamped::AsyncStdTimestamped;
 use fluxion_rx::time::debounce::debounce_ext::DebounceExt;

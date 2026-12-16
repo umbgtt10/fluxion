@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::runtime::impls::tokio::TokioRuntime;
+use crate::runtime::impls::tokio::tokio_runtime::TokioRuntime;
 use crate::time::instant_timestamped::InstantTimestamped;
 
 pub type TokioTimestamped<T> = InstantTimestamped<T, TokioRuntime>;
