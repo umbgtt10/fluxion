@@ -646,6 +646,15 @@ requires 0.3: moving it would build both.
   unsoundness in `FairMutex`, `Once` and the `lock_api` `RwLock`, none of which fluxion uses, and left `Mutex`,
   `MutexGuard` and the `mutex` and `spin_mutex` features as they were.
 
+## S8e, as built
+
+- parking_lot 0.13.0, a unit the plan showed only after S8d: 0.12.x stale while 0.13.x is active, and in two
+  crates' public API, so ripe4rust asked and recommended migrating now. Its `Mutex` is `fluxion_mutex::Mutex` with
+  `std` and every threaded runtime's `Mutex`: a breaking change of ours, taken in the breaking release like spin's.
+  0.13 reworked the raw `lock_api` layer, dropped eventual fairness and the `hardware-lock-elision` feature and
+  raised its MSRV to 1.95; fluxion calls `Mutex::new` and `lock` and holds `MutexGuard`, all unchanged. The
+  workspace builds one parking_lot; the two examples on tokio's full feature set build 0.12.5 for tokio beside it.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
