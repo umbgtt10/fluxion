@@ -16,7 +16,7 @@
 ))]
 use async_std::task::spawn;
 use core::future::Future;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 #[cfg(all(
     feature = "runtime-smol",
     not(target_arch = "wasm32"),

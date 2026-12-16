@@ -4,7 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::processing::CombinedStream;
-use fluxion_core::{StreamItem, Timestamped};
+use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::time::DebounceExt;
 use fluxion_rx::time::DelayExt;
 use fluxion_rx::time::SampleExt;

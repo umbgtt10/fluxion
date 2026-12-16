@@ -7,7 +7,7 @@
 
 use crate::domain::AggregatedEvent;
 use async_channel::Receiver;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use tokio::select;
 use tokio::task::JoinHandle;
 

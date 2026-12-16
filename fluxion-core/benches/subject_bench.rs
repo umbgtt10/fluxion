@@ -4,8 +4,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use criterion::{BenchmarkId, Criterion, Throughput};
-use fluxion_core::StreamItem;
-use fluxion_core::{FluxionSubject, HasTimestamp, Timestamped};
+use fluxion_core::fluxion_subject::FluxionSubject;
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
 use futures::StreamExt;
 use std::hint::black_box;
 use std::sync::atomic::{AtomicU64, Ordering};

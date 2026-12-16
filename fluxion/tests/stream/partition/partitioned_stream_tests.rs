@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::fluxion_task::FluxionTask;
 use fluxion_rx::stream::partition::partitioned_stream::PartitionedStream;
 use fluxion_test_utils::helpers::unwrap_stream;

@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use criterion::{BenchmarkId, Criterion, Throughput};
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::TakeItemsExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{

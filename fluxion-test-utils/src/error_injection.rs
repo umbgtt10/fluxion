@@ -10,7 +10,9 @@
 
 use core::pin::Pin;
 use core::task::{Context, Poll};
-use fluxion_core::{FluxionError, StreamItem, Timestamped};
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
 use futures::Stream;
 
 /// A stream wrapper that injects errors at specified positions.
@@ -23,7 +25,8 @@ use futures::Stream;
 /// ```rust
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use fluxion_test_utils::error_injection::ErrorInjectingStream;
-/// use fluxion_core::{StreamItem, Timestamped };
+/// use fluxion_core::stream_item::StreamItem;
+/// use fluxion_core::timestamped::Timestamped;
 /// use futures::{stream, StreamExt};
 ///
 /// # async fn example() {

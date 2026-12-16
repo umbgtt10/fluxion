@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use core::fmt::Debug;
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use futures::channel::mpsc::{unbounded, UnboundedReceiver, UnboundedSender};
 use futures::stream::StreamExt;
 use futures::Stream;
@@ -153,7 +153,8 @@ pub fn test_channel<T: Send + 'static>(
 ///
 /// ```rust
 /// use fluxion_test_utils::helpers::test_channel_with_errors;
-/// use fluxion_core::{StreamItem, FluxionError};
+/// use fluxion_core::fluxion_error::FluxionError;
+/// use fluxion_core::stream_item::StreamItem;
 /// use futures::StreamExt;
 ///
 /// # async fn example() {

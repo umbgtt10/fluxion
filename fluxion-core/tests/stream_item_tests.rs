@@ -3,7 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::{FluxionError, StreamItem};
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::stream_item::StreamItem;
 use std::cmp::Ordering;
 
 #[test]

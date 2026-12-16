@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use fluxion_core::HasTimestamp;
+use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_rx::stream::DistinctUntilChangedByExt;
 use fluxion_test_utils::{
     animal::Animal,

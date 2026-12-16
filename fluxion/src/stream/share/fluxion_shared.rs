@@ -6,10 +6,12 @@
 use crate::runtime::fluxion_task::FluxionTask;
 use alloc::boxed::Box;
 use core::pin::Pin;
+use fluxion_core::fluxion_subject::FluxionSubject;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{FluxionSubject, StreamItem, SubjectError};
+use fluxion_core::stream_item::StreamItem;
+use fluxion_core::subject_error::SubjectError;
 use futures::{
     future::{select, Either},
     Stream, StreamExt,

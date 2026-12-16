@@ -8,7 +8,8 @@ use crate::runtime::timer::Timer;
 use core::future::Future;
 use core::pin::Pin;
 use core::task::{Context, Poll};
-use fluxion_core::{HasTimestamp, StreamItem};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::stream_item::StreamItem;
 use pin_project::pin_project;
 
 #[pin_project]

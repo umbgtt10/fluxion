@@ -104,8 +104,9 @@ pub mod stream;
 pub mod time;
 
 pub use crate::stream::{CombinedState, WithPrevious};
+pub use fluxion_core::has_timestamp::HasTimestamp;
 pub use fluxion_core::into_stream::IntoStream;
-pub use fluxion_core::{HasTimestamp, Timestamped};
+pub use fluxion_core::timestamped::Timestamped;
 
 /// Prelude module for convenient imports.
 ///
@@ -125,6 +126,7 @@ pub use fluxion_core::{HasTimestamp, Timestamped};
 pub mod prelude {
     pub use crate::stream::prelude::*;
     pub use crate::stream::{CombinedState, WithPrevious};
+    pub use fluxion_core::has_timestamp::HasTimestamp;
     pub use fluxion_core::into_stream::IntoStream;
-    pub use fluxion_core::{HasTimestamp, Timestamped};
+    pub use fluxion_core::timestamped::Timestamped;
 }

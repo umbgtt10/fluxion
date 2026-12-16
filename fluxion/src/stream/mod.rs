@@ -7,14 +7,14 @@
 //!
 //! This crate provides reactive stream combinators that maintain temporal ordering
 //! across asynchronous operations. All operators work with types implementing the
-//! [`Timestamped`](fluxion_core::Timestamped) trait, which provides timestamp-based ordering for correct temporal sequencing.
+//! [`Timestamped`](fluxion_core::timestamped::Timestamped) trait, which provides timestamp-based ordering for correct temporal sequencing.
 //!
 //! # Architecture
 //!
 //! The crate is built around several key concepts:
 //!
 //! - **Extension traits**: Each operator is provided via an extension trait for composability
-//! - **[`Timestamped`](fluxion_core::Timestamped) trait**: Types must have intrinsic timestamps for temporal ordering
+//! - **[`Timestamped`](fluxion_core::timestamped::Timestamped) trait**: Types must have intrinsic timestamps for temporal ordering
 //! - **Temporal correctness**: All operators respect the timestamp ordering of items across streams
 //! - **[`prelude`] module**: Import all traits at once with `use fluxion_rx::stream::prelude::*;`
 //!
@@ -50,7 +50,7 @@
 //!
 //! When multiple streams are combined:
 //!
-//! 1. Each stream item must implement [`Timestamped`](fluxion_core::Timestamped), providing a comparable timestamp
+//! 1. Each stream item must implement [`Timestamped`](fluxion_core::timestamped::Timestamped), providing a comparable timestamp
 //! 2. Operators use [`ordered_merge`](OrderedStreamExt::ordered_merge) internally to sequence items
 //! 3. Items are buffered and emitted in order of their timestamp
 //! 4. Late-arriving items with earlier timestamps are placed correctly in the sequence
@@ -202,7 +202,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // User clicks enriched with latest configuration
@@ -262,7 +262,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! let (tx, stream) = test_channel::<Sequenced<i32>>();
@@ -299,7 +299,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{unwrap_stream, unwrap_value, test_channel}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! # async fn example() {
 //! // Send notifications only when enabled
@@ -387,7 +387,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (source_tx, source_stream) = test_channel::<Sequenced<i32>>();
@@ -418,7 +418,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx, stream) = test_channel::<Sequenced<i32>>();
@@ -446,7 +446,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -487,7 +487,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -520,7 +520,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -555,7 +555,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -586,7 +586,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (tx1, stream1) = test_channel::<Sequenced<i32>>();
@@ -620,7 +620,7 @@
 //!     sequenced::Sequenced,
 //!     helpers::{test_channel, unwrap_stream, unwrap_value}
 //! };
-//! use fluxion_core::Timestamped as TimestampedTrait;
+//! use fluxion_core::timestamped::Timestamped as TimestampedTrait;
 //!
 //! async fn example() {
 //! let (source_tx, source_stream) = test_channel::<Sequenced<i32>>();

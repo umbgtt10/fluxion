@@ -24,7 +24,7 @@ This module is primarily used as a building block for higher-level merge operato
 ```rust
 use fluxion_rx::ordered_merge::ordered_merge;
 use fluxion_test_utils::sequenced::Sequenced;
-use fluxion_core::Timestamped;
+use fluxion_core::timestamped::Timestamped;
 use futures::StreamExt;
 
 #[tokio::main]

@@ -7,7 +7,8 @@ use crate::aggregate::sensor_aggregate::SensorAggregate;
 use crate::types::{humidity::Humidity, pressure::Pressure, temperature::Temperature};
 use crate::{info, warn};
 use core::time::Duration;
-use fluxion_core::{CancellationToken, StreamItem};
+use fluxion_core::cancellation_token::CancellationToken;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::{
     DistinctUntilChangedByExt, DistinctUntilChangedExt, FilterOrderedExt, IntoFluxionStream,
     MergedStream, SkipItemsExt, TapExt, WindowByCountExt,

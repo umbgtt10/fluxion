@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::SubjectError;
+use fluxion_core::subject_error::SubjectError;
 use std::error::Error;
 
 #[test]

@@ -3,9 +3,10 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{FluxionError, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use futures::future::ready;
 use futures::{Stream, StreamExt};
 

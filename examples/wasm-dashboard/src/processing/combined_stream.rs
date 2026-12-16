@@ -4,7 +4,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::source::SensorStreams;
-use fluxion_core::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::share::SharedBoxStream;
 use fluxion_rx::stream::{CombineLatestExt, FluxionShared, MapOrderedExt, ShareExt};
 use fluxion_rx::time::WasmTimestamped;

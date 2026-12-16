@@ -19,7 +19,7 @@ use event_listener::{Event, EventListener};
 /// # Example
 ///
 /// ```
-/// use fluxion_core::CancellationToken;
+/// use fluxion_core::cancellation_token::CancellationToken;
 ///
 /// # async fn example() {
 /// let token = CancellationToken::new();

@@ -12,7 +12,7 @@
 //! # Examples
 //!
 //! ```
-//! use fluxion_core::{FluxionError, Result};
+//! use fluxion_core::fluxion_error::{FluxionError, Result};
 //!
 //! fn process_data() -> Result<()> {
 //!     Err(FluxionError::stream_error("Stream not ready"))

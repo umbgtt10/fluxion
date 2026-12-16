@@ -94,7 +94,7 @@ fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime
 ```rust
 use anyhow::Result;
 use async_channel::unbounded;
-use fluxion_core::HasTimestamp;
+use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
 
@@ -166,7 +166,7 @@ anyhow = "1.0.100"
 ```rust
 use anyhow::Result;
 use async_channel::unbounded;
-use fluxion_core::Timestamped;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
 
@@ -393,7 +393,7 @@ tokio-stream = "0.1.18"
 **Example:**
 ```rust
 use anyhow::Result;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::exec::subscribe::SubscribeExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
@@ -497,7 +497,7 @@ tokio-stream = "0.1.18"
 **Example:**
 ```rust
 use anyhow::Result;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;

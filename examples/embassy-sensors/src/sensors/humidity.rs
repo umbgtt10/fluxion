@@ -6,7 +6,7 @@
 use crate::info;
 use crate::types::humidity::Humidity;
 use embassy_time::Duration;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use rand::{Rng, SeedableRng};

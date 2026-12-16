@@ -3,7 +3,9 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::{fluxion_error::FluxionError, HasTimestamp, Timestamped};
+use crate::fluxion_error::FluxionError;
+use crate::has_timestamp::HasTimestamp;
+use crate::timestamped::Timestamped;
 use core::cmp::Ordering;
 
 /// A stream item that can be either a value or an error.
@@ -15,7 +17,8 @@ use core::cmp::Ordering;
 /// # Examples
 ///
 /// ```
-/// use fluxion_core::{StreamItem, FluxionError};
+/// use fluxion_core::fluxion_error::FluxionError;
+/// use fluxion_core::stream_item::StreamItem;
 ///
 /// let value: StreamItem<i32> = StreamItem::Value(42);
 /// assert!(value.is_value());

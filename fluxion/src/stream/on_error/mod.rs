@@ -24,7 +24,8 @@
 ///
 /// ```rust
 /// use fluxion_rx::stream::{OnErrorExt, IntoFluxionStream};
-/// use fluxion_core::{FluxionError, StreamItem};
+/// use fluxion_core::fluxion_error::FluxionError;
+/// use fluxion_core::stream_item::StreamItem;
 /// use fluxion_test_utils::sequenced::Sequenced;
 /// use futures::StreamExt;
 ///

@@ -4,8 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
+use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::into_stream::IntoStream;
-use fluxion_core::{HasTimestamp, Timestamped};
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::{FilterOrderedExt, MapOrderedExt, OrderedStreamExt};
 use fluxion_test_utils::helpers::{assert_stream_ended, test_channel, unwrap_stream};
 use fluxion_test_utils::sequenced::Sequenced;

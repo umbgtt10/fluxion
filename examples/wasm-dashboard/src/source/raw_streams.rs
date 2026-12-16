@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::sensor::Sensor;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 
 pub struct Sensors {
     pub sensor1: Sensor,

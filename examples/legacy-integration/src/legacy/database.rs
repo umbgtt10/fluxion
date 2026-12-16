@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::domain::models::User;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use futures::channel::mpsc::UnboundedSender;
 use futures::FutureExt;
 use std::sync::atomic::{AtomicU64, Ordering};

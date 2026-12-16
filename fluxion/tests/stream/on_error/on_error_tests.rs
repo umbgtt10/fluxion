@@ -6,8 +6,9 @@
 //! Tests for the `on_error` operator implementing Chain of Responsibility pattern.
 
 use anyhow::Result;
+use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::fluxion_mutex::Mutex;
-use fluxion_core::{FluxionError, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::OnErrorExt;
 use fluxion_test_utils::{
     helpers::{

@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::HasTimestamp;
+use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_test_utils::sequenced::Sequenced;
 use std::cmp::Ordering;
 use std::thread::sleep;

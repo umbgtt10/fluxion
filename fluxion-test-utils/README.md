@@ -95,7 +95,8 @@ async fn test_with_helpers() {
 
 ```rust
 use fluxion_test_utils::error_injection::ErrorInjectingStream;
-use fluxion_core::{StreamItem, FluxionError};
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::stream_item::StreamItem;
 use futures::stream;
 
 #[tokio::test]

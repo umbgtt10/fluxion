@@ -8,10 +8,11 @@ use alloc::sync::Arc;
 use alloc::vec::Vec;
 use core::fmt::Debug;
 use core::mem::take;
+use fluxion_core::fluxion::Fluxion;
 use fluxion_core::fluxion_mutex::Mutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{Fluxion, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use futures::{future::ready, stream::once, Stream, StreamExt};
 
 pub trait WindowByCountExt<T>: Stream<Item = StreamItem<T>> + Sized

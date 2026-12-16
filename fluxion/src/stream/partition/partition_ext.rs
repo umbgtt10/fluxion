@@ -8,9 +8,11 @@ use crate::stream::partition::partitioned_stream::PartitionedStream;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 use core::fmt::Debug;
+use fluxion_core::fluxion::Fluxion;
+use fluxion_core::fluxion_subject::FluxionSubject;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{Fluxion, FluxionSubject, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use futures::future::{select, Either};
 use futures::{Stream, StreamExt};
 

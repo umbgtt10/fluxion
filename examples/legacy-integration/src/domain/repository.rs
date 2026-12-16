@@ -5,8 +5,8 @@
 
 use std::collections::HashMap;
 
+use fluxion_core::into_stream::IntoStream;
 use fluxion_core::stream_item::StreamItem;
-use fluxion_core::IntoStream;
 use fluxion_rx::stream::prelude::*;
 use futures::{Stream, StreamExt};
 

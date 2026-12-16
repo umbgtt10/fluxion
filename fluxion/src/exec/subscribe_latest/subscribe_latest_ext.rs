@@ -10,9 +10,10 @@ use core::fmt::Debug;
 use core::future::Future;
 use core::result::Result as CoreResult;
 use event_listener::Event;
+use fluxion_core::cancellation_token::CancellationToken;
+use fluxion_core::fluxion_error::Result;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{CancellationToken, Result};
 use futures::lock::Mutex as FutureMutex;
 use futures::{Stream, StreamExt};
 

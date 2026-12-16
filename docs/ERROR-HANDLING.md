@@ -62,7 +62,7 @@ The `on_error` operator provides composable, selective error handling:
 
 ```rust
 use fluxion_rx::stream::OnErrorExt;
-use fluxion_core::FluxionError;
+use fluxion_core::fluxion_error::FluxionError;
 
 let stream = source_stream
     .on_error(|err| {
@@ -111,7 +111,7 @@ Match on each stream item to handle values and errors separately:
 
 ```rust
 use fluxion_rx::stream::{IntoFluxionStream, CombineLatestExt};
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use futures::StreamExt;
 
 let stream = rx.into_fluxion_stream();
@@ -140,7 +140,7 @@ Stream operators use internal locks for shared state. If a lock becomes poisoned
 
 ```rust
 use fluxion_rx::stream::{IntoFluxionStream, CombineLatestExt};
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use futures::StreamExt;
 
 let stream = rx.into_fluxion_stream();

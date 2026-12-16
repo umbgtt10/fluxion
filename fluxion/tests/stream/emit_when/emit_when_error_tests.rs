@@ -6,7 +6,8 @@
 //! Error propagation tests for `emit_when` operator.
 
 use anyhow::Result;
-use fluxion_core::{FluxionError, StreamItem};
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::EmitWhenExt;
 use fluxion_test_utils::{
     helpers::{test_channel_with_errors, unwrap_stream},

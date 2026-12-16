@@ -35,7 +35,7 @@ mod metrics_producer;
 mod sensor_producer;
 
 use aggregator::Aggregator;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use tokio::select;
 use tokio::signal;
 

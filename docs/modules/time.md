@@ -163,7 +163,7 @@ let with_timeout = stream.timeout(Duration::from_secs(30));
 ## Quick Start Example
 
 ```rust
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{DebounceExt, ThrottleExt, TokioTimestamped};

@@ -4,8 +4,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
+use fluxion_core::fluxion_subject::FluxionSubject;
+use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::into_stream::IntoStream;
-use fluxion_core::{FluxionSubject, HasTimestamp, StreamItem, Timestamped};
+use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::merge_with::MergedStream;
 use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::animal::Animal;

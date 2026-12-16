@@ -6,7 +6,7 @@
 use alloc::vec::Vec;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use futures::{stream::iter, Stream, StreamExt};
 
 pub trait StartWithExt<T>: Stream<Item = StreamItem<T>> + Sized {

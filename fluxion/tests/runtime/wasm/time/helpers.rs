@@ -5,8 +5,8 @@
 
 use async_channel::unbounded;
 use async_channel::Sender;
-use fluxion_core::FluxionError;
-use fluxion_core::StreamItem;
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::stream_item::StreamItem;
 use futures::stream::unfold;
 use futures::stream::Stream;
 use std::pin::Pin;

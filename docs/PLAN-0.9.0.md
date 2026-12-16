@@ -281,6 +281,19 @@ and no re-export at either crate's root.
 - The baselines, re-recorded and compared entry by entry, moves mapped: stern4rust 419 to 290, grout4rust 61 to 62
   (the three above), shuck4rust 322 to 318.
 
+## S7c2, as built
+
+- `fluxion-core`'s `lib.rs` declares its modules and nothing else: the nine re-exports at its root are gone, and every
+  user -- the three crates, their tests and benches, the examples, the README and the guides -- imports each item
+  from its defining file. The rewrite parsed each `use` tree and named the module of every root item in it, in code,
+  doc comments and the guides' Rust blocks alike, and the paths written out in prose and doc links with them.
+- `fluxion_subject` was a folder holding one file, reached as `fluxion_subject::fluxion_subject`; it is one file,
+  `fluxion_core::fluxion_subject::FluxionSubject`, its module docs at its head.
+- Checks: every configuration of S7c1 builds and lints; the examples build; the README is in step with its test
+  files; the guides' 59 `use` statements compile but for the 4 items built only under their own runtime, as in S6d.
+- The baselines, compared entry by entry: stern4rust 290 to 281, the 11 module-registry entries and nothing else;
+  grout4rust and shuck4rust unchanged, three entries re-keyed by the move.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

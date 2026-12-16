@@ -25,7 +25,7 @@ use core::fmt::Debug;
 /// # Examples
 ///
 /// ```
-/// use fluxion_core::HasTimestamp;
+/// use fluxion_core::has_timestamp::HasTimestamp;
 ///
 /// #[derive(Clone, Debug)]
 /// struct TimestampedEvent<T> {
@@ -48,7 +48,7 @@ use core::fmt::Debug;
 ///
 /// **Monotonic counters** (u64, u128) - For test scenarios and event sourcing:
 /// ```rust
-/// use fluxion_core::HasTimestamp;
+/// use fluxion_core::has_timestamp::HasTimestamp;
 ///
 /// #[derive(Clone, Debug)]
 /// struct SequenceNumbered<T> {
@@ -64,7 +64,7 @@ use core::fmt::Debug;
 ///
 /// **Wall-clock time** (Instant, SystemTime) - For real-time systems:
 /// ```rust
-/// use fluxion_core::HasTimestamp;
+/// use fluxion_core::has_timestamp::HasTimestamp;
 /// use std::time::Instant;
 ///
 /// #[derive(Clone, Debug)]

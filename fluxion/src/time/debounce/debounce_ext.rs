@@ -11,9 +11,10 @@ use crate::time::DefaultRuntime;
 use alloc::boxed::Box;
 use core::fmt::Debug;
 use core::time::Duration;
+use fluxion_core::fluxion::Fluxion;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{Fluxion, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 
 pub trait DebounceExt<T, R>: Stream<Item = StreamItem<T>> + Sized

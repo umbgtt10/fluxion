@@ -4,9 +4,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use core::fmt::Debug;
+use fluxion_core::fluxion::Fluxion;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{Fluxion, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use futures::{Stream, StreamExt};
 
 pub trait MapOrderedExt<T>: Stream<Item = StreamItem<T>> + Sized

@@ -9,10 +9,12 @@ use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::Debug;
 use core::pin::Pin;
+use fluxion_core::fluxion::Fluxion;
+use fluxion_core::into_stream::IntoStream;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{into_stream::IntoStream, Fluxion, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use futures::{Stream, StreamExt};
 
 type PinnedStreams<T> = Vec<Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>>;

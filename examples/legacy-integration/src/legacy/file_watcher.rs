@@ -7,7 +7,7 @@
 //! In production, this would watch a directory for new CSV files
 
 use crate::domain::models::Inventory;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use futures::{channel::mpsc::UnboundedSender, FutureExt};
 use tokio::time::{sleep, Duration};
 

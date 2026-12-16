@@ -6,7 +6,7 @@
 use crate::stream::share::fluxion_shared::FluxionShared;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 
 pub trait ShareExt<T: Clone + MaybeSend + MaybeSync + 'static>:

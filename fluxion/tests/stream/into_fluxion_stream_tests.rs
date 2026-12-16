@@ -5,9 +5,9 @@
 
 use anyhow::Result;
 use async_channel::unbounded;
-use fluxion_core::HasTimestamp;
-use fluxion_core::StreamItem;
-use fluxion_core::Timestamped;
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::IntoFluxionStream;
 use fluxion_rx::stream::OrderedStreamExt;
 use fluxion_test_utils::helpers::{assert_no_element_emitted, assert_stream_ended, unwrap_stream};

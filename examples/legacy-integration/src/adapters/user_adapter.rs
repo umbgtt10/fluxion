@@ -6,7 +6,7 @@
 //! Adapter that wraps legacy User records with timestamps
 //! This is Pattern 3: Wrapper Ordering from the Integration Guide
 
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use futures::channel::mpsc::unbounded;
 use futures::{Stream, StreamExt};
 use tokio::spawn;

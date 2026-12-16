@@ -6,9 +6,10 @@
 use crate::stream::types::WithPrevious;
 use alloc::boxed::Box;
 use core::fmt::Debug;
+use fluxion_core::fluxion::Fluxion;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{Fluxion, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use futures::{future::ready, Stream, StreamExt};
 
 pub trait CombineWithPreviousExt<T>: Stream<Item = StreamItem<T>> + Sized

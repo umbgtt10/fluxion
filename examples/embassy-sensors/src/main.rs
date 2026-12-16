@@ -47,7 +47,7 @@ mod types;
 use crate::heap::init_heap;
 use embassy_executor::Spawner;
 use embassy_time::{Duration, Timer};
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use fusion::fusion_task;
 use sensors::{
     humidity::humidity_sensor, pressure::pressure_sensor, temperature::temperature_sensor,

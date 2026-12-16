@@ -9,7 +9,8 @@ use core::future::Future;
 use core::pin::Pin;
 use core::task::{Context, Poll};
 use core::time::Duration;
-use fluxion_core::{HasTimestamp, StreamItem};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 use pin_project::pin_project;
 

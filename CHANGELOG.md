@@ -18,6 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   smol and async-std.
 - **One ordered merge.** `fluxion_rx::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge` yields each stream's
   item with its index; `OrderedMerge` and the `ordered_merge` operator are built on it, their APIs unchanged.
+- **`fluxion-core` re-exports nothing at its root.** Each item is imported from the file that defines it:
+  `fluxion_core::stream_item::StreamItem`, `fluxion_core::timestamped::Timestamped`,
+  `fluxion_core::has_timestamp::HasTimestamp`, `fluxion_core::fluxion_error::{FluxionError, Result, ResultExt}`,
+  `fluxion_core::fluxion_subject::FluxionSubject`, `fluxion_core::cancellation_token::CancellationToken`, and so on.
 - **One trait per operator.** Each operator's extension trait, `Fluxion` and `FluxionSubject` were each defined twice,
   `Send + Sync` and not, and the features picked one. Each is one definition now, its bounds written with
   `fluxion_core::maybe_send::MaybeSend` and `fluxion_core::maybe_sync::MaybeSync`: `Send` and `Sync` under

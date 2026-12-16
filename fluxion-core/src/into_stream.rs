@@ -14,7 +14,7 @@ use futures::Stream;
 /// # Examples
 ///
 /// ```
-/// use fluxion_core::IntoStream;
+/// use fluxion_core::into_stream::IntoStream;
 /// use futures::stream;
 ///
 /// let values = vec![1, 2, 3];

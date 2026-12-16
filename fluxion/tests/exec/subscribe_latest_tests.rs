@@ -5,7 +5,7 @@
 
 use anyhow::Result;
 use async_io::Timer;
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::{

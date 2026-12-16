@@ -3,7 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::runtime::impls::tokio::{TokioRuntime, TokioTimer};
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::InstantTimestamped;

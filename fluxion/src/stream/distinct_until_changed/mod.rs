@@ -86,7 +86,7 @@
 /// ```rust
 /// use fluxion_rx::stream::{DistinctUntilChangedExt, IntoFluxionStream};
 /// use fluxion_test_utils::sequenced::Sequenced;
-/// use fluxion_core::HasTimestamp;
+/// use fluxion_core::has_timestamp::HasTimestamp;
 /// use futures::StreamExt;
 ///
 /// # async fn example() {

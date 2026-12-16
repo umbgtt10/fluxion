@@ -5,7 +5,7 @@
 
 use anyhow::Result;
 use async_channel::unbounded;
-use fluxion_core::Timestamped;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::prelude::*;
 use fluxion_test_utils::{helpers::unwrap_stream, sequenced::Sequenced};
 

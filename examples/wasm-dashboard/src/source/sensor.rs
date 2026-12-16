@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::runtime::fluxion_task::FluxionTask;
 use gloo_timers::future::TimeoutFuture;
 use js_sys::Math;

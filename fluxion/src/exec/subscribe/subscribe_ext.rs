@@ -8,9 +8,10 @@ use async_trait::async_trait;
 use core::fmt::Debug;
 use core::future::Future;
 use core::result::Result as CoreResult;
+use fluxion_core::cancellation_token::CancellationToken;
+use fluxion_core::fluxion_error::Result;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{CancellationToken, Result};
 use futures::stream::{Stream, StreamExt};
 
 #[cfg_attr(

@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::HasTimestamp;
+use crate::has_timestamp::HasTimestamp;
 
 /// A trait for types that have an intrinsic timestamp for stream ordering.
 ///
@@ -27,7 +27,8 @@ use crate::HasTimestamp;
 /// # Examples
 ///
 /// ```
-/// use fluxion_core::{Timestamped, HasTimestamp};
+/// use fluxion_core::has_timestamp::HasTimestamp;
+/// use fluxion_core::timestamped::Timestamped;
 ///
 /// #[derive(Clone, Debug)]
 /// struct TimestampedEvent<T> {
@@ -62,7 +63,8 @@ use crate::HasTimestamp;
 ///
 /// **Monotonic counters** (u64, u128) - For test scenarios and event sourcing:
 /// ```
-/// use fluxion_core::{Timestamped, HasTimestamp};
+/// use fluxion_core::has_timestamp::HasTimestamp;
+/// use fluxion_core::timestamped::Timestamped;
 ///
 /// #[derive(Clone, Debug)]
 /// struct SequenceNumbered<T> {
@@ -84,7 +86,8 @@ use crate::HasTimestamp;
 ///
 /// **Wall-clock time** (Instant, SystemTime) - For real-time systems:
 /// ```
-/// use fluxion_core::{Timestamped, HasTimestamp};
+/// use fluxion_core::has_timestamp::HasTimestamp;
+/// use fluxion_core::timestamped::Timestamped;
 /// use std::time::Instant;
 ///
 /// #[derive(Clone, Debug)]

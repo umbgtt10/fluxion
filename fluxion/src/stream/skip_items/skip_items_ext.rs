@@ -5,7 +5,7 @@
 
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use futures::{Stream, StreamExt};
 
 pub trait SkipItemsExt<T>: Stream<Item = StreamItem<T>> + Sized {

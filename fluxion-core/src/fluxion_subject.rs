@@ -3,11 +3,51 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+//! Hot, multi-subscriber subject for Fluxion streams.
+//!
+//! A [`FluxionSubject`] broadcasts each [`StreamItem<T>`](crate::stream_item::StreamItem) to all active subscribers.
+//!
+//! ## Characteristics
+//!
+//! - **Hot**: Late subscribers do not receive past items—only items sent after subscribing.
+//! - **Unbounded**: Uses unbounded mpsc channels internally (no backpressure).
+//! - **Thread-safe**: Cheap to clone; all clones share the same internal state.
+//! - **std-only**: Requires the `std` feature (uses `parking_lot::Mutex`).
+//! - **Error/close**: Errors are propagated to all subscribers and terminate the subject.
+//!
+//! ## Example
+//!
+//! ```
+//! use fluxion_core::fluxion_subject::FluxionSubject;
+//! use fluxion_core::stream_item::StreamItem;
+//! use futures::StreamExt;
+//!
+//! # #[tokio::main]
+//! # async fn main() {
+//! let subject = FluxionSubject::<i32>::new();
+//!
+//! // Subscribe before sending
+//! let mut stream = subject.subscribe().unwrap();
+//!
+//! // Send values to all subscribers
+//! subject.send(StreamItem::Value(1)).unwrap();
+//! subject.send(StreamItem::Value(2)).unwrap();
+//! subject.close();
+//!
+//! // Receive values
+//! assert_eq!(stream.next().await, Some(StreamItem::Value(1)));
+//! assert_eq!(stream.next().await, Some(StreamItem::Value(2)));
+//! assert_eq!(stream.next().await, None); // Subject closed
+//! # }
+//! ```
+
+use crate::fluxion_error::FluxionError;
 use crate::fluxion_mutex::Mutex;
 use crate::maybe_send::MaybeSend;
 use crate::maybe_send_stream::MaybeSendStream;
 use crate::maybe_sync::MaybeSync;
-use crate::{FluxionError, StreamItem, SubjectError};
+use crate::stream_item::StreamItem;
+use crate::subject_error::SubjectError;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec::Vec;

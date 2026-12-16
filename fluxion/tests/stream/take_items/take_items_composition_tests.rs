@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::CombinedState;
 use fluxion_test_utils::helpers::test_channel;

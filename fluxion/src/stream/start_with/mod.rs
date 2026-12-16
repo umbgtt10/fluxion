@@ -26,7 +26,7 @@
 //!
 //! ```rust
 //! use fluxion_rx::stream::{StartWithExt, IntoFluxionStream};
-//! use fluxion_core::StreamItem;
+//! use fluxion_core::stream_item::StreamItem;
 //! use fluxion_test_utils::sequenced::Sequenced;
 //! use futures::StreamExt;
 //!

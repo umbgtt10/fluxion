@@ -12,7 +12,7 @@ use crate::{
     processing::{DashboardOrchestrator, ProcessingLayer},
     source::SensorStreams,
 };
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use gui::DashboardUI;
 use std::cell::RefCell;
 use std::rc::Rc;

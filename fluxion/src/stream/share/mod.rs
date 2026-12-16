@@ -20,7 +20,7 @@
 //!
 //! ## Alternatives for no_std
 //!
-//! - Use [`fluxion_core::FluxionSubject`] directly for manual multicast control
+//! - Use [`fluxion_core::fluxion_subject::FluxionSubject`] directly for manual multicast control
 //!
 //! ## Characteristics
 //!
@@ -58,7 +58,7 @@
 //!
 //! | Type | Source | Push API |
 //! |------|--------|----------|
-//! | [`fluxion_core::FluxionSubject`] | External (you call `next()`) | Yes |
+//! | [`fluxion_core::fluxion_subject::FluxionSubject`] | External (you call `next()`) | Yes |
 //! | [`FluxionShared`] | Existing stream | No |
 //!
 //! Both are subscription factories with the same `subscribe()` pattern.

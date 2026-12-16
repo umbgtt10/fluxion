@@ -6,7 +6,7 @@
 //! Composition tests for `FluxionShared` with other operators.
 
 use anyhow::Result;
-use fluxion_core::Timestamped;
+use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::ShareExt;
 use fluxion_test_utils::person::Person;

@@ -14,7 +14,7 @@ use core::fmt;
 /// # Examples
 ///
 /// ```
-/// use fluxion_core::SubjectError;
+/// use fluxion_core::subject_error::SubjectError;
 ///
 /// let error = SubjectError::Closed;
 /// assert_eq!(error.to_string(), "Subject is closed");

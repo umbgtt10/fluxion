@@ -9,7 +9,7 @@ use async_channel::{unbounded, Sender};
 use core::pin::Pin;
 use embassy_time::with_timeout;
 use embassy_time::Duration;
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use futures::stream::unfold;
 use futures::stream::{Stream, StreamExt};
 

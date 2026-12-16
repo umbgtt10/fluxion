@@ -7,7 +7,8 @@ use crate::runtime::runtime::Runtime;
 use core::cmp::Ordering;
 use core::fmt::Debug;
 use core::ops::Deref;
-use fluxion_core::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 
 #[derive(Debug)]
 pub struct InstantTimestamped<T, R: Runtime> {

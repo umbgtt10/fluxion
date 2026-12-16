@@ -5,7 +5,7 @@
 
 use crate::maybe_send::MaybeSend;
 use crate::maybe_sync::MaybeSync;
-use crate::Timestamped;
+use crate::timestamped::Timestamped;
 use core::fmt::Debug;
 
 /// The standard trait for items flowing through Fluxion streams.

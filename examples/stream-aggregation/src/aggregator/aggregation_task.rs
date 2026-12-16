@@ -12,7 +12,7 @@ use crate::events_producer::EventsProducer;
 use crate::metrics_producer::MetricsProducer;
 use crate::sensor_producer::SensorProducer;
 use async_channel::{unbounded, Receiver, Sender};
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::exec::SubscribeLatestExt;
 use fluxion_rx::prelude::*;
 use std::convert::Infallible;

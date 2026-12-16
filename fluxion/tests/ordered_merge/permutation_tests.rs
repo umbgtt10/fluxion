@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use core::pin::Pin;
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::ordered_merge::ordered_merge::OrderedMergeExt;
 use fluxion_rx::stream::OrderedStreamExt;
 use fluxion_test_utils::sequenced::Sequenced;

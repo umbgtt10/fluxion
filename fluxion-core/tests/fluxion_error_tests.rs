@@ -5,7 +5,7 @@
 
 #![cfg(feature = "std")]
 
-use fluxion_core::{FluxionError, Result, ResultExt};
+use fluxion_core::fluxion_error::{FluxionError, Result, ResultExt};
 use std::mem::size_of;
 
 #[test]

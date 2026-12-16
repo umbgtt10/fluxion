@@ -6,7 +6,8 @@
 //! Error propagation tests for `window_by_count` operator.
 
 use anyhow::Result;
-use fluxion_core::{FluxionError, StreamItem};
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::WindowByCountExt;
 use fluxion_test_utils::{
     helpers::{

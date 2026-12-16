@@ -4,7 +4,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use anyhow::Result;
-use fluxion_core::{FluxionError, FluxionSubject, HasTimestamp, StreamItem};
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::fluxion_subject::FluxionSubject;
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::{
     CombineLatestExt, CombineWithPreviousExt, FilterOrderedExt, MapOrderedExt, OnErrorExt,
     OrderedStreamExt, TakeLatestWhenExt,

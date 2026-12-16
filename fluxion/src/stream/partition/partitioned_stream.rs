@@ -9,10 +9,11 @@ use alloc::sync::Arc;
 use core::fmt::{Debug, Formatter, Result as FmtResult};
 use core::pin::Pin;
 use core::task::{Context, Poll};
+use fluxion_core::fluxion::Fluxion;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{Fluxion, StreamItem};
+use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 
 type InnerStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>;

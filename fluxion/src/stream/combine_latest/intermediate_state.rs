@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use core::fmt::Debug;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::Timestamped;
+use fluxion_core::timestamped::Timestamped;
 
 #[derive(Clone, Debug)]
 pub struct IntermediateState<V>

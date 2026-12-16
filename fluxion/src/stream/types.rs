@@ -9,7 +9,8 @@
 
 use alloc::vec::Vec;
 use core::fmt::Debug;
-use fluxion_core::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 
 /// Represents a value paired with its previous value in the stream.
 ///

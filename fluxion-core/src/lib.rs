@@ -20,14 +20,3 @@ pub mod maybe_sync;
 pub mod stream_item;
 pub mod subject_error;
 pub mod timestamped;
-
-pub use self::cancellation_token::CancellationToken;
-pub use self::fluxion::Fluxion;
-pub use self::fluxion_error::{FluxionError, Result, ResultExt};
-#[cfg(feature = "alloc")]
-pub use self::fluxion_subject::FluxionSubject;
-pub use self::has_timestamp::HasTimestamp;
-pub use self::into_stream::IntoStream;
-pub use self::stream_item::StreamItem;
-pub use self::subject_error::SubjectError;
-pub use self::timestamped::Timestamped;

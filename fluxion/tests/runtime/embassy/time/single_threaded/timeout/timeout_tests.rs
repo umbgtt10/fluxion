@@ -7,7 +7,7 @@ use crate::runtime::embassy::time::helpers::{person_alice, test_channel, Person}
 use embassy_executor::Executor;
 use embassy_time::Duration as EmbassyDuration;
 use embassy_time::Timer as TimerFuture;
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::embassy::EmbassyTimer;
 use fluxion_rx::runtime::timer::Timer;
 use fluxion_rx::time::{EmbassyTimestamped, TimeoutExt};

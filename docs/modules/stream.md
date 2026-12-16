@@ -256,7 +256,7 @@ Prepend initial values to a stream.
 
 ```rust
 use fluxion_rx::stream::{IntoFluxionStream, StartWithExt};
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_test_utils::sequenced::Sequenced;
 
 let (tx, rx) = futures::channel::mpsc::unbounded();

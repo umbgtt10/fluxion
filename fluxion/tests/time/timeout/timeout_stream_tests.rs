@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::StreamItem;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::impls::tokio::TokioRuntime;
 use fluxion_rx::time::timeout::timeout_stream::TimeoutStream;
 use fluxion_rx::time::TokioTimestamped;

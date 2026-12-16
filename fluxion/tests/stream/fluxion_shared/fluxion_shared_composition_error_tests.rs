@@ -6,7 +6,8 @@
 //! Composition error tests for `FluxionShared` with other operators.
 
 use anyhow::Result;
-use fluxion_core::{FluxionError, StreamItem};
+use fluxion_core::fluxion_error::FluxionError;
+use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::prelude::*;
 use fluxion_rx::stream::ShareExt;
 use fluxion_test_utils::person::Person;

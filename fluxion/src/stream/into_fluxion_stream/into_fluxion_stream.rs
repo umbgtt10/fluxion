@@ -10,7 +10,8 @@ use core::pin::Pin;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
-use fluxion_core::{StreamItem, Timestamped};
+use fluxion_core::stream_item::StreamItem;
+use fluxion_core::timestamped::Timestamped;
 use futures::{Stream, StreamExt};
 
 pub trait IntoFluxionStream<T> {

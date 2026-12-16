@@ -37,7 +37,7 @@ Fluxion processes streams of timestamped events. The `HasTimestamp` trait is the
 ### Implementation
 
 ```rust
-use fluxion_core::HasTimestamp;
+use fluxion_core::has_timestamp::HasTimestamp;
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct SensorReading {
@@ -163,7 +163,8 @@ async fn test_ordered_filtering() {
 ### Implementation
 
 ```rust
-use fluxion_core::{HasTimestamp, Timestamped};
+use fluxion_core::has_timestamp::HasTimestamp;
+use fluxion_core::timestamped::Timestamped;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 // External system provides non-timestamped events

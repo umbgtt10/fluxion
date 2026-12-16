@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::CancellationToken;
+use fluxion_core::cancellation_token::CancellationToken;
 use futures::select;
 use futures::task::noop_waker;
 use futures::FutureExt;
