@@ -3,6 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use async_io::Timer;
 use fluxion_core::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::SubscribeLatestExt;
 use fluxion_test_utils::sequenced::Sequenced;
@@ -15,9 +16,9 @@ use futures::lock::Mutex as FutureMutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
+use std::time::Duration;
 use tokio::spawn;
 use tokio::task::yield_now;
-use tokio::time::{sleep, Duration};
 use tokio_stream::StreamExt as _;
 
 #[derive(Debug, thiserror::Error)]
@@ -657,7 +658,7 @@ async fn test_subscribe_latest_single_item() -> anyhow::Result<()> {
             let collected_items = collected_items.clone();
             let notify_tx = notify_tx.clone();
             async move {
-                sleep(Duration::from_millis(50)).await;
+                Timer::after(Duration::from_millis(50)).await;
                 collected_items.lock().await.push(item);
                 let _ = notify_tx.unbounded_send(());
                 Ok::<(), TestError>(())
@@ -712,7 +713,11 @@ async fn test_subscribe_latest_with_skipping_no_error_no_cancellation() -> anyho
 
     let (tx, rx) = unbounded::<Sequenced<TestData>>();
     let stream = rx;
-    let stream = stream.map(|timestamped| timestamped.value);
+    let (pulled_tx, mut pulled_rx) = unbounded::<()>();
+    let stream = stream.map(move |timestamped| {
+        let _ = pulled_tx.unbounded_send(());
+        timestamped.value
+    });
 
     let func = {
         let collected_items = collected_items_clone.clone();
@@ -763,6 +768,9 @@ async fn test_subscribe_latest_with_skipping_no_error_no_cancellation() -> anyho
     tx.unbounded_send(Sequenced::new(person_charlie()))?;
     tx.unbounded_send(Sequenced::new(person_diane()))?;
     tx.unbounded_send(Sequenced::new(person_dave()))?;
+    for _ in 1..=5 {
+        pulled_rx.next().await.expect("item pulled");
+    }
 
     let _ = gate_tx.unbounded_send(());
 

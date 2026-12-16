@@ -26,9 +26,15 @@ embassy-time = { workspace = true, optional = true }
 async-io = { workspace = true, optional = true }
 gloo-timers = { workspace = true, features = ["futures"], optional = true }
 js-sys = { workspace = true, optional = true }
+smol = { workspace = true, optional = true }
+async-std = { workspace = true, optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tokio = { workspace = true, optional = true, features = ["rt", "sync", "macros", "time"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# wasm-bindgen-futures must NOT be optional due to wasm-pack limitations
+wasm-bindgen-futures = { workspace = true }
 
 [features]
 default = ["std", "runtime-tokio"]
@@ -42,11 +48,11 @@ std = [
 ]
 alloc = ["fluxion-core/alloc", "dep:async-channel"]
 tracing = ["dep:tracing"]
-runtime-tokio = ["std", "dep:tokio", "dep:parking_lot", "fluxion-core/runtime-tokio"]
-runtime-smol = ["std", "dep:parking_lot", "dep:async-io", "fluxion-core/runtime-smol"]
-runtime-async-std = ["std", "dep:parking_lot", "dep:async-io", "fluxion-core/runtime-async-std"]
-runtime-wasm = ["std", "dep:parking_lot", "dep:gloo-timers", "dep:js-sys", "fluxion-core/runtime-wasm"]
-runtime-embassy = ["alloc", "dep:embassy-time", "fluxion-core/runtime-embassy"]
+runtime-tokio = ["std", "dep:tokio", "dep:parking_lot", "fluxion-core/multi-threaded"]
+runtime-smol = ["std", "dep:parking_lot", "dep:async-io", "dep:smol", "fluxion-core/multi-threaded"]
+runtime-async-std = ["std", "dep:parking_lot", "dep:async-io", "dep:async-std", "fluxion-core/multi-threaded"]
+runtime-wasm = ["std", "dep:parking_lot", "dep:gloo-timers", "dep:js-sys"]
+runtime-embassy = ["alloc", "dep:embassy-time"]
 
 [dev-dependencies]
 anyhow = { workspace = true }

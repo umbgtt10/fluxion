@@ -12,7 +12,6 @@ pub mod fluxion_error;
 pub mod fluxion_mutex;
 #[cfg(feature = "alloc")]
 pub mod fluxion_subject;
-pub mod fluxion_task;
 pub mod has_timestamp;
 pub mod into_stream;
 pub mod stream_item;
@@ -24,7 +23,6 @@ pub use self::fluxion::Fluxion;
 pub use self::fluxion_error::{FluxionError, Result, ResultExt};
 #[cfg(feature = "alloc")]
 pub use self::fluxion_subject::FluxionSubject;
-pub use self::fluxion_task::FluxionTask;
 pub use self::has_timestamp::HasTimestamp;
 pub use self::into_stream::IntoStream;
 pub use self::stream_item::StreamItem;

@@ -60,24 +60,18 @@ tests:
     cargo nextest run --workspace --lib --bins --tests --examples --features "{{std_runtimes}}"
     cargo test --doc --workspace --features "{{std_runtimes}}"
 
-# Each crate under one runtime alone: smol, then async-std, then Embassy on
-# nightly, one thread at a time -- with the default features beside it, as the
-# operators' tests ran, and alone, as the time operators' did. Under smol and
-# async-std, fluxion-core spawns through tokio, as it always did in these runs:
-# fluxion-test-utils switched its tokio runtime on. The subscriptions' tests
-# drive their callbacks with tokio's timer, which no other executor can run
-# (docs/PLAN-0.9.0.md, open points).
+# fluxion-rx under one runtime alone: smol, then async-std, each spawning on its
+# own executor, then Embassy on nightly, one thread at a time -- with the
+# default features beside it, as the operators' tests ran, and alone, as the
+# time operators' did. fluxion-core names no runtime: its tests run in `tests`.
 runtimes:
-    cargo test --package fluxion-core --features runtime-smol --no-default-features --test all_tests
-    cargo test --package fluxion-rx --features runtime-smol,fluxion-core/runtime-tokio --no-default-features --test all_tests
-    cargo test --package fluxion-core --features runtime-async-std --no-default-features --test all_tests
-    cargo test --package fluxion-rx --features runtime-async-std,fluxion-core/runtime-tokio --no-default-features --test all_tests
-    cargo +nightly test --package fluxion-core --features runtime-embassy --test all_tests -- --test-threads=1
+    cargo test --package fluxion-rx --features runtime-smol --no-default-features --test all_tests
+    cargo test --package fluxion-rx --features runtime-async-std --no-default-features --test all_tests
     cargo +nightly test --package fluxion-rx --features runtime-embassy --test all_tests -- --test-threads=1
     cargo +nightly test --package fluxion-rx --features runtime-embassy --no-default-features --test all_tests -- --test-threads=1
     cargo +nightly build --package fluxion-rx --no-default-features --features runtime-embassy
 
-# fluxion-core and fluxion-rx compiled to WASM, tested under Node.js.
+# fluxion-rx compiled to WASM, tested under Node.js.
 wasm:
     cargo xtask wasm
 

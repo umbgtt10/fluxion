@@ -3,9 +3,9 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::runtime::fluxion_task::FluxionTask;
 use core::fmt::Debug;
 use event_listener::Event;
-use fluxion_core::FluxionTask;
 use futures::lock::Mutex as FutureMutex;
 
 #[derive(Debug)]
@@ -102,7 +102,8 @@ macro_rules! define_subscribe_latest_impl {
         use async_trait::async_trait;
         use core::fmt::Debug;
         use core::future::Future;
-        use fluxion_core::{FluxionTask, CancellationToken, Result};
+        use crate::runtime::fluxion_task::FluxionTask;
+        use fluxion_core::{CancellationToken, Result};
         use futures::{Stream, StreamExt};
         use crate::exec::subscribe_latest::implementation::Context;
 

@@ -136,11 +136,43 @@ by file against the old, through the move's own map from old path to new.
   entries to 1321).
 - Two doc links to `SubscribeLatestExt`, absent under Embassy, are plain text: the docs now build under every runtime.
 
+## S6b, as built
+
+- `fluxion-core` names no runtime and depends on none: tokio, smol, async-std and wasm-bindgen-futures left it, and
+  its five `runtime-*` features gave way to one, `multi-threaded` (on by default, as tokio was), which asks
+  `Send + Sync` of `Fluxion` and picks the thread-safe `FluxionSubject`; wasm32 ignores it, as it ignored tokio.
+  fluxion-rx's tokio, smol and async-std runtimes switch it on.
+- `FluxionTask` is `fluxion_rx::runtime::fluxion_task::FluxionTask`, compiled where its users are -- tokio, smol,
+  async-std or wasm32 -- so it no longer builds, under Embassy or with no runtime, a spawn that drops its future.
+  Its tests moved with it, `tests/runtime/<runtime>/`.
+- The smol and async-std runs spawn on their own executors: `fluxion-core/runtime-tokio` is gone from them, and
+  the open point below is closed. Four tests had relied on tokio running the spawned work on the test's own thread,
+  between its awaits; on smol's and async-std's threads it runs at once. Measured over full runs, then fixed:
+  - `subscribe_latest`'s single-item test slept on tokio's timer inside the spawned callback, and hung: it sleeps on
+    async-io's, which every executor can drive.
+  - Two `subscribe_latest` tests, the README's example among them, released the first item before the operator had
+    pulled the rest, so the second could be processed too (async-std 3 in 100; smol 5 in 25 full runs): they wait
+    until the operator has pulled the items.
+  - `shared_with_transient_combine_latest_combines_subscribers` (6 in 300 full runs): `combine_latest` could poll
+    the first subscriber just before the share served both, and the second just after. A third subscriber, served
+    last, tells the test both hold the item.
+  - `empty_source_stream_completes_subscribers_immediately` (4 in 150 async-std runs) closed the source before
+    subscribing, and `subscribe()` could find the share closed -- its contract, which
+    `subscribe_after_close_returns_error` tests. It subscribes first, then closes the empty source (owner,
+    2026-12-16).
+
+  No assertion changed. Each fixed test passes 300 of 300 alone on each runtime, and the suite 150 of 150 under
+  smol and under async-std.
+- Counted against the runs before: every test kept, the task tests (two per runtime) moved into fluxion-rx's runs (741 with the
+  default features, 660 under smol and under async-std). fluxion-core's own smol, async-std and Embassy runs held
+  nothing else and are gone, and so is its WASM run: its two WASM tests run in fluxion-rx's (7).
+- The baselines through the move's map: nothing grew. One shuck4rust entry went with a gap, not a fix:
+  `timeless-tests` sees tokio's sleep, not async-io's `Timer::after`, and the callback still sleeps 50 ms.
+
 ## Open points
 
-- **The smol and async-std spawn paths were never tested.** Under `runtime-smol` or `runtime-async-std`, `FluxionTask`
-  spawns with smol or async-std, unless `fluxion-core`'s `runtime-tokio` is on too, when it spawns with tokio. Every run
-  of the tests under those runtimes had it on: `fluxion-test-utils` switched it on for every crate that tested with it.
-  Without it, `subscribe_latest`'s tests hang: their callbacks sleep on tokio's timer inside work spawned on smol's or
-  async-std's executor. Stage 1 states the old setup rather than lose those runs (`just runtimes`); testing the two
-  spawn paths for real needs tests driven by each runtime's own timer.
+- **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.
+- **shuck4rust's `timeless-tests` misses async-io's `Timer::after`.** It flags a test sleeping on tokio's timer, not
+  one sleeping on async-io's: `subscribe_latest`'s single-item test still sleeps 50 ms, unreported since S6b.
+- **Two examples are outside the format gate.** `just format` checks the workspace and the WASM dashboard;
+  embassy-sensors and legacy-integration, checked by nothing, are not formatted (found in S6b; for S6d).

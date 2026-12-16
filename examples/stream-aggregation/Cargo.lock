@@ -111,8 +111,6 @@ dependencies = [
  "futures",
  "parking_lot",
  "spin",
- "tokio",
- "wasm-bindgen-futures",
 ]
 
 [[package]]
@@ -129,6 +127,7 @@ dependencies = [
  "pin-project",
  "spin",
  "tokio",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]

@@ -7,7 +7,8 @@ macro_rules! define_share_impl {
     ($($bounds:tt)*) => {
         use alloc::boxed::Box;
         use core::pin::Pin;
-        use fluxion_core::{FluxionSubject, FluxionTask, StreamItem, SubjectError};
+        use crate::runtime::fluxion_task::FluxionTask;
+        use fluxion_core::{FluxionSubject, StreamItem, SubjectError};
         use futures::{
             future::{select, Either},
             Stream, StreamExt,

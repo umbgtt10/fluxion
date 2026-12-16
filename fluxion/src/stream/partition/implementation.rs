@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::FluxionTask;
+use crate::runtime::fluxion_task::FluxionTask;
 
 #[derive(Debug)]
 pub struct TaskGuard {
@@ -24,7 +24,8 @@ macro_rules! define_partition_impl {
         use core::fmt::Debug;
         use core::pin::Pin;
         use core::task::{Context, Poll};
-        use fluxion_core::{Fluxion, FluxionSubject, FluxionTask, StreamItem};
+        use crate::runtime::fluxion_task::FluxionTask;
+        use fluxion_core::{Fluxion, FluxionSubject, StreamItem};
         use futures::future::{select, Either};
         use futures::{Stream, StreamExt};
 

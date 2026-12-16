@@ -23,38 +23,21 @@ event-listener = { workspace = true, default-features = false, features = ["port
 parking_lot = { workspace = true, optional = true }
 spin = { workspace = true, features = ["mutex", "spin_mutex"] }
 
-# Runtime dependencies (optional, feature-gated)
-# Note: tokio for non-WASM only, smol/async-std available for both
-smol = { workspace = true, optional = true }
-async-std = { workspace = true, optional = true }
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-tokio = { workspace = true, optional = true, features = ["rt"] }
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
-# wasm-bindgen-futures must NOT be optional due to wasm-pack limitations
-wasm-bindgen-futures = { workspace = true }
-
 [features]
-default = ["std", "runtime-tokio"]
+default = ["std", "multi-threaded"]
 std = ["alloc", "futures/std", "futures/executor", "event-listener/std", "dep:parking_lot", "async-channel?/std"]
 alloc = ["dep:async-channel"]
 
-# Runtime feature flags (each implies alloc)
-runtime-tokio = ["std", "dep:tokio"]
-runtime-smol = ["std", "dep:smol"]
-runtime-async-std = ["std", "dep:async-std"]
-runtime-wasm = ["alloc"]  # WASM single-threaded runtime
-runtime-embassy = ["alloc"]  # Embassy embedded runtime (no_std)
+# Send + Sync on `Fluxion` and the thread-safe `FluxionSubject`: fluxion-rx's
+# tokio, smol and async-std runtimes switch it on. wasm32 has no threads, and
+# ignores it.
+multi-threaded = ["std"]
 
 [dev-dependencies]
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 criterion = { workspace = true }
-
-[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
-wasm-bindgen-test = { workspace = true }
 
 [[bench]]
 name = "benchmarks"

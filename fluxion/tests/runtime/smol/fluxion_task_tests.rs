@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::FluxionTask;
+use fluxion_rx::runtime::fluxion_task::FluxionTask;
 use futures::channel::oneshot;
 
 #[test]

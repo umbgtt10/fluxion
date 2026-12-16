@@ -619,16 +619,12 @@ name = "fluxion-core"
 version = "0.8.0"
 dependencies = [
  "async-channel 2.5.0",
- "async-std",
  "criterion",
  "event-listener 5.4.2",
  "futures",
  "parking_lot",
- "smol",
  "spin",
  "tokio",
- "wasm-bindgen-futures",
- "wasm-bindgen-test",
 ]
 
 [[package]]
@@ -658,6 +654,7 @@ dependencies = [
  "tokio",
  "tokio-stream",
  "tracing",
+ "wasm-bindgen-futures",
  "wasm-bindgen-test",
 ]
 

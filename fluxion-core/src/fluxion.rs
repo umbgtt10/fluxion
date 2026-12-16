@@ -21,25 +21,18 @@ use core::fmt::Debug;
 ///
 /// This trait is automatically implemented for any type that satisfies the bounds.
 ///
-/// For multi-threaded runtimes (tokio, smol, async-std), this requires `Send + Sync`.
-/// For single-threaded runtimes (wasm, embassy), these bounds are not required.
-// Multi-threaded runtimes (tokio/smol/async-std) - requires Send + Sync
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
+/// With the `multi-threaded` feature on, which fluxion-rx's tokio, smol and
+/// async-std runtimes switch on, this requires `Send + Sync`. Without it, as
+/// under the WASM and Embassy runtimes, and on `wasm32`, these bounds are not
+/// required.
+#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
 pub trait Fluxion: Timestamped + Clone + Send + Sync + Unpin + 'static + Debug + Ord
 where
     Self::Inner: Clone + Send + Sync + Unpin + 'static + Debug + Ord,
 {
 }
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
+#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
 impl<T> Fluxion for T
 where
     T: Timestamped + Clone + Send + Sync + Unpin + 'static + Debug + Ord,
@@ -47,22 +40,14 @@ where
 {
 }
 
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
+#[cfg(not(all(feature = "multi-threaded", not(target_arch = "wasm32"))))]
 pub trait Fluxion: Timestamped + Clone + Unpin + 'static + Debug + Ord
 where
     Self::Inner: Clone + Unpin + 'static + Debug + Ord,
 {
 }
 
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
+#[cfg(not(all(feature = "multi-threaded", not(target_arch = "wasm32"))))]
 impl<T> Fluxion for T
 where
     T: Timestamped + Clone + Unpin + 'static + Debug + Ord,

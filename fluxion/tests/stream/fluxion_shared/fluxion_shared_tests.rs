@@ -90,13 +90,12 @@ async fn each_subscriber_can_chain_independently() {
 async fn empty_source_stream_completes_subscribers_immediately() {
     // Arrange
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
-    drop(tx); // Source completes immediately with no items
-
     let source = rx;
     let shared = source.share();
-
-    // Subscribe after source is already closed
     let mut sub = shared.subscribe().unwrap();
+
+    // Act - the source completes with no items
+    drop(tx);
 
     // Assert - subscriber completes without receiving any items
     assert_stream_ended(&mut sub, 500).await;

@@ -342,9 +342,12 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> anyhow::
         .subscribe()
         .unwrap()
         .combine_latest(vec![shared.subscribe().unwrap()], |_| true);
+    // Subscribed last, so served last: once it holds an item, both above do
+    let mut delivered = shared.subscribe().unwrap();
 
     // Act - send items
     tx.unbounded_send(Sequenced::new(person_alice()))?;
+    let _ = unwrap_stream(&mut delivered, 500).await;
 
     // Assert - combine_latest emits when both have values
     // After Alice is sent, both subscribers receive it, so we get (Alice, Alice)
@@ -360,6 +363,7 @@ async fn shared_with_transient_combine_latest_combines_subscribers() -> anyhow::
     );
 
     tx.unbounded_send(Sequenced::new(person_bob()))?;
+    let _ = unwrap_stream(&mut delivered, 500).await;
 
     // After Bob is sent, we get a combination with Bob on one side
     assert_eq!(

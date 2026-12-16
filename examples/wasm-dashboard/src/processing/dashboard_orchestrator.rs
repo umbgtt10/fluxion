@@ -6,8 +6,9 @@
 use crate::gui::DashboardSink;
 use crate::processing::{StreamProvider, WasmStream};
 use crate::source::SensorValue;
-use fluxion_core::{CancellationToken, FluxionTask, StreamItem};
+use fluxion_core::{CancellationToken, StreamItem};
 use fluxion_rx::exec::SubscribeExt;
+use fluxion_rx::runtime::fluxion_task::FluxionTask;
 use fluxion_rx::stream::share::SharedBoxStream;
 use fluxion_rx::time::WasmTimestamped;
 use std::cell::RefCell;

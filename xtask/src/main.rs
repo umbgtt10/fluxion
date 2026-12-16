@@ -167,28 +167,18 @@ fn run_feature_gating() -> ExitCode {
     }
 }
 
-// The crates that run in a browser, their tests under Node.js: fluxion-core
-// with no runtime at all, fluxion-rx with the WASM runtime. cargo's
+// fluxion-rx compiled to WASM with its WASM runtime, its tests under Node.js;
+// fluxion-core compiles with it, and has no WASM tests of its own. cargo's
 // options follow the crate's path; after `--` they would reach the test binary.
-// The library's tests and the integration tests (`--lib --test *`; wasm-pack's
-// build step adds `--tests` itself), as before wasm-pack 0.15 ran doc tests
-// too: those use tokio, and run natively in stage 1. fluxion-rx's WASM tests
-// compile only with runtime-tokio off: with the default features on, as the
-// script this replaces left them, none ran and the run passed. Its README
+// The library's tests and the integration tests (`--lib --test all_tests`;
+// wasm-pack's build step adds `--tests` itself), as before wasm-pack 0.15 ran
+// doc tests too: those use tokio, and run natively in stage 1. fluxion-rx's WASM
+// tests compile only with runtime-tokio off: with the default features on, as
+// the script this replaces left them, none ran and the run passed. Its README
 // examples, test targets of their own, use tokio: all_tests alone runs here.
 fn run_wasm() -> ExitCode {
     let runner = SystemCommandRunner::new();
     let root = workspace_root();
-    let core = WasmGate::new(
-        &runner,
-        root.join("fluxion-core").to_string_lossy().into_owned(),
-        vec![
-            String::from("--no-default-features"),
-            String::from("--lib"),
-            String::from("--test"),
-            String::from("*"),
-        ],
-    );
     let rx = WasmGate::new(
         &runner,
         root.join("fluxion").to_string_lossy().into_owned(),
@@ -201,7 +191,7 @@ fn run_wasm() -> ExitCode {
             String::from("all_tests"),
         ],
     );
-    match Stage2::new(vec![&core, &rx]).run() {
+    match Stage2::new(vec![&rx]).run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(reason) => {
             eprintln!("\nFailed: {reason}");

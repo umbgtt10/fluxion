@@ -57,6 +57,7 @@ pub mod exec;
     feature = "runtime-async-std"
 ))]
 pub mod ordered_merge;
+pub mod runtime;
 #[cfg(any(
     feature = "runtime-tokio",
     feature = "runtime-smol",

@@ -3,11 +3,10 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use fluxion_core::FluxionTask;
+use fluxion_rx::runtime::fluxion_task::FluxionTask;
 use futures::channel::oneshot;
-use wasm_bindgen_test::*;
 
-#[wasm_bindgen_test]
+#[async_std::test]
 async fn test_task_cancellation_on_drop() {
     // Arrange
     let (tx, rx) = oneshot::channel();
@@ -24,7 +23,7 @@ async fn test_task_cancellation_on_drop() {
     assert!(rx.await.is_ok());
 }
 
-#[wasm_bindgen_test]
+#[async_std::test]
 async fn test_task_manual_cancel() {
     // Arrange
     let (tx, rx) = oneshot::channel();

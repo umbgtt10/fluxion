@@ -19,6 +19,11 @@ struct Err;
 async fn test_subscribe_latest_example() -> anyhow::Result<()> {
     // Arrange
     let (tx, rx) = unbounded::<u32>();
+    let (pulled_tx, mut pulled_rx) = unbounded::<()>();
+    let rx = rx.map(move |id| {
+        pulled_tx.unbounded_send(()).ok();
+        id
+    });
     let completed = Arc::new(FutureMutex::new(Vec::new()));
     let (notify_tx, mut notify_rx) = unbounded();
     let (gate_tx, gate_rx) = unbounded::<()>();
@@ -58,6 +63,9 @@ async fn test_subscribe_latest_example() -> anyhow::Result<()> {
     start_rx.next().await.unwrap();
     for i in 2..=5 {
         tx.unbounded_send(i)?;
+    }
+    for _ in 1..=5 {
+        pulled_rx.next().await.unwrap();
     }
     gate_tx.unbounded_send(())?;
     notify_rx.next().await.unwrap();

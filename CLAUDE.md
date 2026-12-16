@@ -55,13 +55,12 @@ Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the ni
 
 | crate | holds |
 |---|---|
-| `fluxion-core` | the traits (`HasTimestamp`, `Timestamped`), `StreamItem`, `FluxionError`, subjects |
-| `fluxion-rx` | the library, by module: `stream` (the operators: `combine_latest`, `ordered_merge`, ...), `time` (debounce, throttle, delay, sample, timeout), `exec` (`subscribe`, `subscribe_latest`), `runtime` (the runtime abstraction), `ordered_merge` (a generic ordered merge) |
+| `fluxion-core` | the traits (`HasTimestamp`, `Timestamped`), `StreamItem`, `FluxionError`, subjects; no runtime: one feature, `multi-threaded`, asks `Send + Sync` |
+| `fluxion-rx` | the library, by module: `stream` (the operators: `combine_latest`, `ordered_merge`, ...), `time` (debounce, throttle, delay, sample, timeout), `exec` (`subscribe`, `subscribe_latest`), `runtime` (the runtime abstraction and `FluxionTask`, which spawns on it), `ordered_merge` (a generic ordered merge) |
 | `fluxion-test-utils` | `Sequenced<T>` and the test fixtures |
 
 Its tests are one target, `fluxion/tests/all_tests.rs`, a folder a module; the README's examples are modules of it too.
-`fluxion-core` still names its runtimes and spawns `FluxionTask`, and the two ordered merges are still two: the next
-steps of `docs/PLAN-0.9.0.md` (S6b, S6c).
+The two ordered merges are still two: the next step of `docs/PLAN-0.9.0.md` (S6c).
 
 ### HasTimestamp and Timestamped
 
@@ -82,7 +81,8 @@ sequenced before newer ones.
 
 Tokio is the default. The others are features: `runtime-smol`, `runtime-async-std` (unmaintained upstream,
 RUSTSEC-2025-0052; kept for now), `runtime-wasm`, `runtime-embassy`. Under Embassy, `partition`, `share` and
-`subscribe_latest` are absent: they spawn tasks.
+`subscribe_latest` are absent: they spawn tasks. The tokio, smol and async-std runtimes switch on `fluxion-core`'s
+`multi-threaded`.
 
 ## Strict Rules
 

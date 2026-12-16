@@ -43,30 +43,14 @@
 #[macro_use]
 mod implementation;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
+#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
 mod multi_threaded;
 
-#[cfg(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-))]
+#[cfg(all(feature = "multi-threaded", not(target_arch = "wasm32")))]
 pub use multi_threaded::FluxionSubject;
 
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
+#[cfg(not(all(feature = "multi-threaded", not(target_arch = "wasm32"))))]
 mod single_threaded;
 
-#[cfg(not(any(
-    all(feature = "runtime-tokio", not(target_arch = "wasm32")),
-    feature = "runtime-smol",
-    feature = "runtime-async-std"
-)))]
+#[cfg(not(all(feature = "multi-threaded", not(target_arch = "wasm32"))))]
 pub use single_threaded::FluxionSubject;
