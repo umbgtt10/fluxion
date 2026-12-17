@@ -28,14 +28,14 @@ where
     /// Emits, at the end of each period of `duration`, the latest value received in it.
     ///
     /// The stream holds one value; each value received replaces it. The first
-    /// period starts when `sample` is called, so under tokio the call must run
-    /// inside the runtime. At the end of a period the held value is emitted and
-    /// a new period starts; a period with no value emits nothing, and the stream
-    /// is then not woken at the end of the next one: the first value received
-    /// after that end is emitted as soon as it arrives. The timer runs on the
-    /// runtime's clock; the items' timestamps are not read. The operator takes
-    /// every item the source has ready before it checks the timer. When the
-    /// source ends, the stream ends at once and the held value is dropped.
+    /// period starts at the first poll, so `sample` may be called outside the
+    /// runtime. At the end of every period the held value, if any, is emitted
+    /// and a new period starts; a period with no value emits nothing, and a
+    /// value received after it waits for the end of the period it arrives in.
+    /// The timer runs on the runtime's clock; the items' timestamps are not
+    /// read. The operator takes every item the source has ready before it checks
+    /// the timer. When the source ends, the stream ends at once and for good,
+    /// and the held value is dropped.
     ///
     /// # Errors
     ///

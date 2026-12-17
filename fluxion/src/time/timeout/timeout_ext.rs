@@ -28,8 +28,8 @@ where
     /// Emits the source's items as they come, and a timeout error, then ends, if
     /// no item arrives within `duration`.
     ///
-    /// The timer starts when `timeout` is called, not at the first poll, so under
-    /// tokio the call must run inside the runtime. Each item received -- a value
+    /// The timer starts at the first poll, so `timeout` may be called outside the
+    /// runtime. Each item received -- a value
     /// or an error -- is emitted at once and restarts the timer. If the timer
     /// fires first, the stream emits its error and ends; the source is not polled
     /// again. When the source ends first, the stream ends with no error. The

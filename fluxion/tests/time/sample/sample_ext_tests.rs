@@ -23,8 +23,77 @@ use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::channel::mpsc::unbounded;
 use futures::StreamExt;
 use std::time::Duration;
+use tokio::runtime::Builder;
 use tokio::spawn;
+use tokio::task::yield_now;
 use tokio::time::{advance, pause};
+
+#[test]
+fn sample_called_outside_a_runtime_emits_once_polled_inside_one() {
+    // Arrange
+    let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+    let mut sampled = stream.sample(Duration::from_millis(100));
+    let runtime = Builder::new_current_thread()
+        .enable_time()
+        .start_paused(true)
+        .build()
+        .unwrap();
+
+    // Act
+    let value = runtime.block_on(async {
+        tx.unbounded_send(TokioTimestamped::new(
+            TestData::person_alice(),
+            TokioTimer.now(),
+        ))
+        .unwrap();
+        sampled.unwrap_next(1000).await
+    });
+
+    // Assert
+    assert_eq!(*value.unwrap().value(), TestData::person_alice());
+}
+
+#[tokio::test]
+async fn sample_value_after_empty_periods_leaves_at_the_next_tick() -> Result<()> {
+    // Arrange
+    let timer = TokioTimer;
+    pause();
+    let (tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+    let sampled = stream.sample(Duration::from_millis(100));
+    let (result_tx, mut result_rx) = unbounded();
+    spawn(async move {
+        let mut stream = sampled;
+        while let Some(item) = stream.next().await {
+            let _ = result_tx.unbounded_send(item.unwrap().into_inner());
+        }
+    });
+    yield_now().await;
+
+    // Act
+    advance(Duration::from_millis(100)).await;
+
+    // Assert
+    result_rx.assert_no_recv(10).await;
+
+    // Act
+    advance(Duration::from_millis(90)).await;
+
+    // Assert
+    result_rx.assert_no_recv(10).await;
+
+    // Act
+    advance(Duration::from_millis(40)).await;
+    tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
+
+    // Assert
+    result_rx.assert_no_recv(10).await;
+    assert_eq!(
+        result_rx.recv_timeout(1000).await.unwrap(),
+        TestData::person_alice()
+    );
+
+    Ok(())
+}
 
 #[tokio::test]
 async fn test_sample_before_map_ordered() -> Result<()> {

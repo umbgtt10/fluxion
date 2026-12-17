@@ -42,12 +42,12 @@ where
     R: Runtime,
 {
     /// Guards `stream` with a timeout of `duration` on the timer of runtime `R`;
-    /// the timer starts here.
+    /// the timer starts at the first poll.
     pub fn new(stream: S, duration: Duration) -> Self {
         Self {
             stream,
             duration,
-            sleep: Some(R::Timer::default().sleep_future(duration)),
+            sleep: None,
             is_done: false,
         }
     }
@@ -81,18 +81,19 @@ where
             Poll::Pending => {}
         }
 
-        if let Some(sleep) = this.sleep.as_mut().as_pin_mut() {
-            match sleep.poll(cx) {
-                Poll::Ready(_) => {
-                    *this.is_done = true;
-                    Poll::Ready(Some(StreamItem::Error(FluxionError::timeout_error(
-                        "Timeout",
-                    ))))
-                }
-                Poll::Pending => Poll::Pending,
+        if this.sleep.is_none() {
+            this.sleep
+                .set(Some(R::Timer::default().sleep_future(*this.duration)));
+        }
+
+        match this.sleep.as_mut().as_pin_mut().map(|sleep| sleep.poll(cx)) {
+            Some(Poll::Ready(_)) => {
+                *this.is_done = true;
+                Poll::Ready(Some(StreamItem::Error(FluxionError::timeout_error(
+                    "Timeout",
+                ))))
             }
-        } else {
-            unreachable!("sleep future should always be Some after initialization");
+            _ => Poll::Pending,
         }
     }
 }

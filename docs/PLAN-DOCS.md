@@ -178,8 +178,8 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
   `is_processing` (reproduced with a paused clock). Its `wait_for_processing_complete` checks the flag before it
   listens, so a notify in between could be missed on a multi-thread runtime (read, not reproduced). Fixed in B7.
 - `sample` does not poll its new timer after an empty period, so the next value leaves when it arrives, not at the
-  tick; and it polls an ended source again while it holds a value.
-- `sample` and `timeout` build their timer in `new`, so under Tokio they panic outside a runtime.
+  tick; and it polls an ended source again while it holds a value. Fixed in B8.
+- `sample` and `timeout` build their timer in `new`, so under Tokio they panic outside a runtime. Fixed in B8.
 - `InstantTimestamped`'s `Ord` compares the timestamp only while `PartialEq` compares the value too, against std's
   rule that `cmp == Equal` agrees with `==`; a test asserts it. Fixed in B2.
 - `TokioTimer::now()` reads `std::time::Instant`, so stamps ignore tokio's paused clock while the timers follow it.

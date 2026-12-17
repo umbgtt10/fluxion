@@ -9,7 +9,7 @@
 //! Their timers run on [`DefaultRuntime`], which the enabled runtime features
 //! choose by precedence: tokio (not on `wasm32`), then smol, async-std, Embassy
 //! and WASM. Each operator's method says when its timer starts -- `sample` and
-//! `timeout` start their first one when they are called -- and none reads the
+//! `timeout` start their first one at the first poll -- and none reads the
 //! items' timestamps.
 //!
 //! The items must still be stamped with that runtime's instant,

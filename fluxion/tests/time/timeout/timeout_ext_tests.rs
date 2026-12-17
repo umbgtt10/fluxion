@@ -23,7 +23,9 @@ use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::channel::mpsc::unbounded;
 use futures::StreamExt;
 use std::time::Duration;
+use tokio::runtime::Builder;
 use tokio::spawn;
+use tokio::task::yield_now;
 use tokio::time::{advance, pause};
 
 #[tokio::test]
@@ -342,6 +344,7 @@ async fn test_timeout_no_emission() -> Result<()> {
             result_tx.unbounded_send(item).unwrap();
         }
     });
+    yield_now().await;
 
     // Act
     advance(Duration::from_millis(150)).await;
@@ -617,4 +620,25 @@ async fn test_timeout_zero_duration() -> Result<()> {
     result_rx.assert_no_recv(100).await;
 
     Ok(())
+}
+
+#[test]
+fn timeout_called_outside_a_runtime_times_out_once_polled_inside_one() {
+    // Arrange
+    let (_tx, stream) = test_channel::<TokioTimestamped<TestData>>();
+    let mut guarded = stream.timeout(Duration::from_millis(100));
+    let runtime = Builder::new_current_thread()
+        .enable_time()
+        .start_paused(true)
+        .build()
+        .unwrap();
+
+    // Act
+    let item = runtime.block_on(guarded.unwrap_next(1000));
+
+    // Assert
+    assert!(matches!(
+        item,
+        StreamItem::Error(FluxionError::TimeoutError { .. })
+    ));
 }
