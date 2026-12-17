@@ -27,4 +27,4 @@ names the file that defines the item. For example:
 
 ## Evidence
 
-- `CLAUDE.md` ("No re-export shims"), `docs/PLAN-0.9.0.md` (S7c), `stern4rust.toml`
+- `CLAUDE.md` ("No re-export shims"), `docs/history/PLAN-0.9.0.md` (S7c), `stern4rust.toml`

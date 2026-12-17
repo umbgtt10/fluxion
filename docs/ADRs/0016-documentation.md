@@ -28,4 +28,4 @@ verbatim to `docs/history`.
 
 ## Evidence
 
-- `fluxion/src/readme.rs`, `fluxion/src/guides.rs`, `docs/PLAN-DOCS.md`
+- `fluxion/src/readme.rs`, `fluxion/src/guides.rs`, `docs/history/PLAN-DOCS.md`

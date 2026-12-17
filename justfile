@@ -24,7 +24,7 @@ std_runtimes := "runtime-tokio,runtime-async-std,runtime-smol,runtime-wasm"
 default:
     @just --list
 
-# Every test and every build check: docs/PLAN-0.9.0.md lists each check the
+# Every test and every build check: docs/history/PLAN-0.9.0.md lists each check the
 # PowerShell scripts and the CI workflow ran and where it went.
 stage1: format consistency builds lints tests runtimes wasm
 

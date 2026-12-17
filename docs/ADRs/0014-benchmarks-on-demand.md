@@ -26,4 +26,4 @@ A run is compared with the last published report and fails on a slowdown above 1
 
 ## Evidence
 
-- `.github/workflows/bench.yml`, `justfile` (`stage3`), `docs/PLAN-0.9.0.md` (S9)
+- `.github/workflows/bench.yml`, `justfile` (`stage3`), `docs/history/PLAN-0.9.0.md` (S9)

@@ -46,7 +46,7 @@ A baseline only shrinks: stage 2 fails on a finding a change adds, never on one 
 
 ## Adding an operator
 
-See the criteria in the [ROADMAP](ROADMAP.md#adding-an-operator), and open an issue with the proposed semantics
+See the criteria in the [ROADMAP](docs/ROADMAP.md#adding-an-operator), and open an issue with the proposed semantics
 before the code.
 
 1. A folder `fluxion/src/stream/<operator>/` (or `time/`, `exec/`) with `mod.rs` and `<operator>_ext.rs`, the

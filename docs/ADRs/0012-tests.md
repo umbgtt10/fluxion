@@ -30,4 +30,4 @@ The operators must behave the same under five runtimes, and tests that sleep are
 
 ## Evidence
 
-- `justfile` (`tests`, `runtimes`, `wasm`), `shuck4rust-baseline.json`, `docs/PLAN-0.9.0.md` (S7b, S7d)
+- `justfile` (`tests`, `runtimes`, `wasm`), `shuck4rust-baseline.json`, `docs/history/PLAN-0.9.0.md` (S7b, S7d)

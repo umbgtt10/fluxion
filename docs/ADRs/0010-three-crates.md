@@ -36,4 +36,4 @@ Three crates:
 
 ## Evidence
 
-- `Cargo.toml` (members), `docs/PLAN-0.9.0.md` (S6)
+- `Cargo.toml` (members), `docs/history/PLAN-0.9.0.md` (S6)

@@ -78,7 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   timestamps and ordering, errors, runtimes, composing operators -- and the README are doc tests. Seventeen
   architecture decision records, `docs/ADRs/`, say why fluxion is built as it is; ADR-0001 records what the ordered
   merge does: of the items ready together, the smallest timestamp first, never waiting for a stream that is pending.
-  `SECURITY.md` is new; `CONTRIBUTING.md` and `ROADMAP.md` are rewritten.
+  `SECURITY.md` is new; `CONTRIBUTING.md` is rewritten; `ROADMAP.md`, rewritten, moves to `docs/` with `NOTICE.md`.
 - The three crates forbid unsafe code (`#![forbid(unsafe_code)]`).
 
 ### Removed

@@ -487,7 +487,7 @@ All 29 run on tokio, smol, async-std and WASM; on Embassy, the three that spawn 
 - **[Architecture decisions](docs/ADRs/README.md)**: why fluxion is built the way it is.
 - **The crates**: [fluxion-core](fluxion-core/README.md), the traits and types with no runtime, and
   [fluxion-test-utils](fluxion-test-utils/README.md), the test helpers.
-- **[CHANGELOG](CHANGELOG.md)** and **[ROADMAP](ROADMAP.md)**.
+- **[CHANGELOG](CHANGELOG.md)** and **[ROADMAP](docs/ROADMAP.md)**.
 - **[Benchmarks](https://umbgtt10.github.io/fluxion/benchmarks/)**, published on demand.
 
 ## Examples

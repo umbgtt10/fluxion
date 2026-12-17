@@ -1,19 +1,19 @@
 # Fluxion Roadmap
 
-Where fluxion goes after 0.9.0. Released work is in the [CHANGELOG](CHANGELOG.md); the roadmap as it stood until
+Where fluxion goes after 0.9.0. Released work is in the [CHANGELOG](../CHANGELOG.md); the roadmap as it stood until
 0.8.0, with every past release and the ideas beyond 1.0, is in
-[docs/history/ROADMAP-to-0.8.0.md](docs/history/ROADMAP-to-0.8.0.md).
+[history/ROADMAP-to-0.8.0.md](history/ROADMAP-to-0.8.0.md).
 
 ## 0.9.0: the consolidation
 
 Three crates instead of eight (ADR-0010), one definition per operator (ADR-0005), every import naming its defining file
 (ADR-0011), the gates as `just stage1`, `just stage2` and `just stage3` (ADR-0013), and documentation that compiles
-(ADR-0016). The decisions are in [docs/ADRs](docs/ADRs/README.md).
+(ADR-0016). The decisions are in [ADRs](ADRs/README.md).
 
 ## Next
 
 - **The runtime abstraction, for 0.11.** Locking, spawning and channels move into `Runtime`, in three phases:
-  [ADR-0017](docs/ADRs/0017-locking-spawning-and-channels-in-runtime.md), still Proposed.
+  [ADR-0017](ADRs/0017-locking-spawning-and-channels-in-runtime.md), still Proposed.
 - **Operators.** fluxion has 29. The candidates, as the operators roadmap left them:
 
   | status | operators |

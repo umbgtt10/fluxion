@@ -34,7 +34,7 @@ const LIBRARY_PACKAGES: [&str; 3] = ["fluxion-core", "fluxion-rx", "fluxion-test
 // The packages whose every source file has a mirrored test file, the only ones
 // twin4rust can hold today: xtask, since the consolidation left no library
 // crate whole. The library crates join as their tests are mirrored
-// (docs/PLAN-0.9.0.md, S7), and the list only grows.
+// (docs/history/PLAN-0.9.0.md, S7), and the list only grows.
 const MIRRORED_PACKAGES: [&str; 1] = [XTASK_PACKAGE];
 const CRAP_THRESHOLD: &str = "30";
 const ICEBERG_THRESHOLD: &str = "20";
