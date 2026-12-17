@@ -109,6 +109,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `DeferredApply` makes the update.
 - `merge_with` keeps one function per input instead of cloning it for every value, so what the function captures lasts
   from one value to the next; the function no longer needs `Clone`.
+- `take_while_with` ends when its predicate fails, as its name says. It dropped every later value but still passed
+  errors on, and ended only when both inputs had ended.
 
 ## [0.8.0] - 2026-01-13
 

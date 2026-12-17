@@ -6,17 +6,17 @@
 use crate::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge;
 use crate::stream::take_while_with::take_while_item::TakeWhileItem;
 use alloc::boxed::Box;
-use alloc::sync::Arc;
 use alloc::vec;
 use alloc::vec::Vec;
 use core::fmt::Debug;
+use core::ops::ControlFlow;
 use core::pin::Pin;
 use fluxion_core::fluxion::Fluxion;
-use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
+use futures::future::ready;
 use futures::stream::StreamExt;
 use futures::Stream;
 
@@ -33,22 +33,20 @@ where
     S: Stream<Item = StreamItem<TFilter>> + MaybeSend + MaybeSync + 'static,
 {
     /// Emits the source's values while the latest value of `filter_stream` passes `filter`; the
-    /// first source value that finds it failing stops every later value.
+    /// first source value that finds it failing ends the stream.
     ///
     /// The source and `filter_stream` are merged by [`IndexedOrderedMerge`]: one item held per
     /// stream, the smallest timestamp among the items ready first, never waiting for a pending
     /// stream. The two may carry different types with the same timestamp type. It keeps only the
     /// latest `filter_stream` value, which emits nothing and is not tested when it arrives. Each
     /// source value tests it: with no filter value yet, the source value is dropped, not
-    /// buffered; if `filter` returns `true` it is emitted; if `false` it is dropped and the
-    /// operator stops. Once stopped, every later value of either stream is dropped, even if the
-    /// filter value passes again. Stopping does not end the stream: it ends when both inputs have
-    /// ended.
+    /// buffered; if `filter` returns `true` it is emitted; if `false` it is dropped and the stream
+    /// ends, reading neither input again. Otherwise it ends when both inputs have ended.
     ///
     /// # Errors
     ///
-    /// An error from either stream is passed on, even after the operator has stopped, and the
-    /// operator goes on.
+    /// An error from either stream is passed on, and the operator goes on; once the stream has
+    /// ended, a later error is not read.
     ///
     /// # Timestamps
     ///
@@ -65,7 +63,7 @@ where
     /// use fluxion_rx::stream::take_while_with::take_while_ext::TakeWhileExt;
     /// use fluxion_test_utils::helpers::test_channel;
     /// use fluxion_test_utils::sequenced::Sequenced;
-    /// use futures::{FutureExt, StreamExt};
+    /// use futures::StreamExt;
     ///
     /// # #[tokio::main(flavor = "current_thread")]
     /// # async fn main() -> anyhow::Result<()> {
@@ -81,12 +79,6 @@ where
     ///
     /// open_tx.unbounded_send(Sequenced::with_timestamp(false, 4))?;
     /// reading_tx.unbounded_send(Sequenced::with_timestamp(5, 5))?;
-    /// open_tx.unbounded_send(Sequenced::with_timestamp(true, 6))?;
-    /// reading_tx.unbounded_send(Sequenced::with_timestamp(7, 7))?;
-    /// assert!(gated.next().now_or_never().is_none());
-    ///
-    /// drop(reading_tx);
-    /// drop(open_tx);
     /// assert_eq!(gated.next().await, None);
     /// # Ok(())
     /// # }
@@ -113,8 +105,6 @@ where
         filter_stream: S,
         filter: impl Fn(&TFilter::Inner) -> bool + MaybeSend + MaybeSync + 'static,
     ) -> impl Stream<Item = StreamItem<TItem>> {
-        let filter = Arc::new(filter);
-
         let source_stream =
             self.map(|item| item.map(|value| TakeWhileItem::<TItem, TFilter>::Source(value)));
 
@@ -124,49 +114,29 @@ where
         let streams: Vec<PinnedStream<TakeWhileItem<TItem, TFilter>>> =
             vec![Box::pin(source_stream), Box::pin(filter_stream)];
 
-        let state = Arc::new(FluxionMutex::new((None::<TFilter::Inner>, false)));
-
-        let combined_stream = IndexedOrderedMerge::new(streams).filter_map({
-            let state = Arc::clone(&state);
-            move |(stream_item, _index)| {
-                let state = Arc::clone(&state);
-                let filter = Arc::clone(&filter);
-
-                async move {
-                    match stream_item {
-                        StreamItem::Error(e) => Some(StreamItem::Error(e)),
-                        StreamItem::Value(item) => {
-                            let mut guard = state.lock();
-                            let (filter_state, terminated) = &mut *guard;
-
-                            if *terminated {
-                                return None;
-                            }
-
-                            match item {
-                                TakeWhileItem::Filter(filter_val) => {
-                                    *filter_state = Some(filter_val.clone().into_inner());
-                                    None
-                                }
-                                TakeWhileItem::Source(source_val) => {
-                                    filter_state.as_ref().map_or_else(
-                                        || None,
-                                        |fval| {
-                                            if filter(fval) {
-                                                Some(StreamItem::Value(source_val.clone()))
-                                            } else {
-                                                *terminated = true;
-                                                None
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                    }
+        let mut latest_filter: Option<TFilter::Inner> = None;
+        let combined_stream = IndexedOrderedMerge::new(streams)
+            .map(move |(stream_item, _index)| match stream_item {
+                StreamItem::Error(error) => ControlFlow::Continue(Some(StreamItem::Error(error))),
+                StreamItem::Value(TakeWhileItem::Filter(filter_value)) => {
+                    latest_filter = Some(filter_value.into_inner());
+                    ControlFlow::Continue(None)
                 }
-            }
-        });
+                StreamItem::Value(TakeWhileItem::Source(source_value)) => match &latest_filter {
+                    None => ControlFlow::Continue(None),
+                    Some(filter_value) if filter(filter_value) => {
+                        ControlFlow::Continue(Some(StreamItem::Value(source_value)))
+                    }
+                    Some(_) => ControlFlow::Break(()),
+                },
+            })
+            .take_while(|step| ready(step.is_continue()))
+            .filter_map(|step| {
+                ready(match step {
+                    ControlFlow::Continue(item) => item,
+                    ControlFlow::Break(()) => None,
+                })
+            });
 
         Box::pin(combined_stream)
     }
