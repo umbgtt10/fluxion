@@ -75,7 +75,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TestData::animal(species, legs)` and `TestData::plant(species, height)`. `DataVariant` is
   `fluxion_test_utils::data_variant::DataVariant`. `Person`, `Animal` and `Plant` are plain records without `new`:
   `Person { name, age }`.
-- The crate guides moved to `docs/modules/`, one per module.
+- The merged crates' own READMEs and their module guides move to `docs/history/`; each operator's rustdoc replaces
+  them.
 - **Rust 1.100.1.** The pinned toolchain moves from 1.91.1 to 1.100.1. The Embassy tests run on a pinned nightly,
   `nightly-2026-12-17`, which the justfile names and CI installs, where they ran on whichever nightly was installed.
 - **The 2024 edition.** The three crates and the examples move from the 2021 edition to the 2024 one.
@@ -85,7 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **spin 0.12.** Without `std`, `FluxionMutex` holds spin 0.12's `Mutex`, and the Embassy runtime's
   `Runtime::Mutex` is spin 0.12's.
 - **parking_lot 0.13.** With `std`, `FluxionMutex` holds parking_lot 0.13's `Mutex`, and the tokio, smol, async-std
-  and WASM runtimes' `Runtime::Mutex` is parking_lot 0.13's. parking_lot 0.13 needs Rust 1.95 or later.
+  and WASM runtimes' `Runtime::Mutex` is parking_lot 0.13's. parking_lot 0.13 needs Rust 1.95 or later, so the three
+  crates declare `rust-version = "1.95"`: cargo names the version needed instead of failing inside parking_lot.
 - **Every example runs in `just stage2`**, through `cargo xtask examples`: embassy-sensors under QEMU, and the WASM
   dashboard, which no check built before, for `wasm32`. The benchmarks are `just stage3`.
 - **The documentation, rewritten to the code.** Each operator's rustdoc, on its trait method, is its reference:

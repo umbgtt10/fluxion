@@ -51,5 +51,5 @@ Open:
 - **API stability**: a review of the trait bounds and the names before freezing them.
 - **Validation**: projects using fluxion, high-volume and long-running stress tests.
 - **Tests**: property-based tests of the ordering guarantee; fuzzing of the merge.
-- **Toolchain**: a minimum supported Rust version, stated and tested.
+- **Toolchain**: the minimum supported Rust version, 1.95 (`rust-version`), checked in CI.
 - **Community**: issue and pull-request templates.
