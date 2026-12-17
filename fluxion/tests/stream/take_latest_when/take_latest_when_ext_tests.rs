@@ -26,7 +26,7 @@ static COMBINE_FILTER: fn(&CombinedState<TestData, u64>) -> bool = |_| true;
 static FILTER: fn(&TestData) -> bool = |_| true;
 
 #[tokio::test]
-async fn subject_in_middle_gate_error_terminates_stream() -> Result<()> {
+async fn subject_in_middle_gate_error_is_passed_on_and_stream_goes_on() -> Result<()> {
     // Arrange
     // source -> take_latest_when(gate subject) -> assertions
     let (tx, rx) = test_channel::<Sequenced<TestData>>();
@@ -51,6 +51,15 @@ async fn subject_in_middle_gate_error_terminates_stream() -> Result<()> {
     assert!(matches!(
         stream.unwrap_next(200).await,
         StreamItem::Error(FluxionError::StreamProcessingError { context }) if context == "gate boom"
+    ));
+
+    // Act
+    gate.send(StreamItem::Value(Sequenced::new(TestData::animal_spider())))?;
+
+    // Assert
+    assert!(matches!(
+        stream.unwrap_next(200).await.unwrap().into_inner(),
+        TestData::Animal(ref a) if a.species == "Dog"
     ));
     Ok(())
 }

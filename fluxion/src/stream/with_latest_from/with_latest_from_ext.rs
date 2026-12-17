@@ -101,7 +101,7 @@ where
         IS::Stream: MaybeSend + MaybeSync + 'static,
         R: Fluxion,
         R::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
-        R::Timestamp: From<T::Timestamp> + Debug + Ord + Copy + MaybeSend + MaybeSync + 'static;
+        R::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static;
 }
 
 impl<T, S> WithLatestFromExt<T> for S
@@ -124,7 +124,7 @@ where
         IS::Stream: MaybeSend + MaybeSync + 'static,
         R: Fluxion,
         R::Inner: Clone + Debug + Ord + Unpin + MaybeSend + MaybeSync + 'static,
-        R::Timestamp: From<T::Timestamp> + Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
+        R::Timestamp: Debug + Ord + Copy + MaybeSend + MaybeSync + 'static,
     {
         let streams: Vec<PinnedStream<T>> = vec![Box::pin(self), Box::pin(other.into_stream())];
 

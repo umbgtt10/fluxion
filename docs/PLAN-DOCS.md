@@ -165,7 +165,7 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
   when both inputs end. Fixed in B5.
 - `CombinedState`'s derived `Ord` compares the values first and the timestamp last, so a later merge orders the
   states by value. Fixed in B2.
-- `with_latest_from`'s bound `R::Timestamp: From<T::Timestamp>` is never used.
+- `with_latest_from`'s bound `R::Timestamp: From<T::Timestamp>` is never used. Fixed in B11.
 - `WithPrevious`'s derived `Ord` compares `previous` before `current`, so it too orders by value, not by timestamp:
   in an ordered merge `WithPrevious(None, ts 10)` comes before `WithPrevious(Some(ts 1), ts 2)`. Fixed in B2.
 - `partition`'s task polls the source before its cancellation (`select` is biased to the first future): once both
@@ -187,4 +187,4 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
 - `--no-default-features --features runtime-wasm` does not compile off `wasm32`; `WasmTimestamped` is absent when
   `runtime-tokio` is on too, though `DefaultRuntime` is then WASM's. Fixed in B10.
 - Two test names say more than their tests check: `subject_in_middle_gate_error_terminates_stream` (checks the error
-  is passed on) and `test_with_latest_from_secondary_emits_first_no_output` (sends on the primary only).
+  is passed on) and `test_with_latest_from_secondary_emits_first_no_output` (sends on the primary only). Fixed in B11.

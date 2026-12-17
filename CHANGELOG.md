@@ -126,6 +126,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `runtime-wasm` builds off `wasm32`, where it brings no runtime; it failed to compile there. `WasmTimestamped` exists
   wherever the WASM runtime does, whatever other runtime is on. `gloo-timers` and `js-sys` are `wasm32`-only
   dependencies.
+- `with_latest_from` no longer asks that the result's timestamp convert from the source's (`From<T::Timestamp>`), a
+  bound it never used: a result may carry a timestamp of its own type.
 
 ## [0.8.0] - 2026-01-13
 
