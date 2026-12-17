@@ -239,6 +239,7 @@ async fn test_throttle_chained_with_take_while_with() -> Result<()> {
 
     // Act
     filter_tx.unbounded_send(TokioTimestamped::new(true, timer.now()))?;
+    advance(Duration::from_millis(1)).await;
     tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert

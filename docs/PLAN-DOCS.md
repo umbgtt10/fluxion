@@ -183,6 +183,7 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
 - `InstantTimestamped`'s `Ord` compares the timestamp only while `PartialEq` compares the value too, against std's
   rule that `cmp == Equal` agrees with `==`; a test asserts it. Fixed in B2.
 - `TokioTimer::now()` reads `std::time::Instant`, so stamps ignore tokio's paused clock while the timers follow it.
+  Fixed in B9.
 - `--no-default-features --features runtime-wasm` does not compile off `wasm32`; `WasmTimestamped` is absent when
   `runtime-tokio` is on too, though `DefaultRuntime` is then WASM's.
 - Two test names say more than their tests check: `subject_in_middle_gate_error_terminates_stream` (checks the error

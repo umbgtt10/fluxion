@@ -121,6 +121,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it arrived, because the new timer was never polled. Once ended, it stays ended instead of polling its source again.
 - `sample` and `timeout` start their timer at the first poll, not in the call, so they may be called outside a Tokio
   runtime; they panicked there.
+- `TokioTimer::now` reads tokio's clock, as its sleeps do, so under a paused clock stamps move only when the clock is
+  advanced; it read the system clock. Items stamped at the same paused instant now carry equal timestamps.
 
 ## [0.8.0] - 2026-01-13
 
