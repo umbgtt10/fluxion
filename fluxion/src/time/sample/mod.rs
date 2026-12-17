@@ -11,7 +11,7 @@
     feature = "runtime-smol",
     feature = "runtime-async-std",
     feature = "runtime-embassy",
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 pub mod sample_ext;
 #[cfg(any(
@@ -19,6 +19,6 @@ pub mod sample_ext;
     feature = "runtime-smol",
     feature = "runtime-async-std",
     feature = "runtime-embassy",
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 pub mod sample_stream;

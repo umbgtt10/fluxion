@@ -14,11 +14,13 @@ operators spawn tasks.
   `runtime-async-std`, `runtime-wasm` and `runtime-embassy`.
 - **The `Runtime` trait.** It names a runtime's `Timer`, `Instant` and `Mutex`. Each runtime's adapter is a folder of
   `fluxion_rx::runtime::impls`.
-- **`DefaultRuntime`** is chosen by precedence: tokio (not on `wasm32`), then smol, async-std, Embassy and WASM.
+- **`DefaultRuntime`** is chosen by precedence: tokio (not on `wasm32`), then smol, async-std, Embassy and WASM (on
+  `wasm32` only: elsewhere `runtime-wasm` builds but brings no runtime).
 - **Spawning.** `FluxionTask` spawns on the selected runtime with a `CancellationToken`, and cancels it on drop.
 - **Embassy.** A library cannot spawn under Embassy, so `partition`, `share` and `subscribe_latest` are compiled
   out there.
-- **The check.** `cargo xtask feature-gating` checks that each runtime exposes its operators and only those.
+- **The check.** `cargo xtask feature-gating` checks that each runtime exposes its operators and only those, and
+  that `runtime-wasm` builds off `wasm32`.
 - `fluxion-core` names no runtime (ADR-0005).
 
 ## Consequences

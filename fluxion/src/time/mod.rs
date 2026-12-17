@@ -8,7 +8,7 @@
 //!
 //! Their timers run on [`DefaultRuntime`], which the enabled runtime features
 //! choose by precedence: tokio (not on `wasm32`), then smol, async-std, Embassy
-//! and WASM. Each operator's method says when its timer starts -- `sample` and
+//! and WASM (on `wasm32` only). Each operator's method says when its timer starts -- `sample` and
 //! `timeout` start their first one at the first poll -- and none reads the
 //! items' timestamps.
 //!
@@ -31,7 +31,7 @@ pub mod instant_timestamped;
     feature = "runtime-smol",
     feature = "runtime-async-std",
     feature = "runtime-embassy",
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 pub mod debounce;
 
@@ -40,7 +40,7 @@ pub mod debounce;
     feature = "runtime-smol",
     feature = "runtime-async-std",
     feature = "runtime-embassy",
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 pub mod delay;
 
@@ -49,7 +49,7 @@ pub mod delay;
     feature = "runtime-smol",
     feature = "runtime-async-std",
     feature = "runtime-embassy",
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 pub mod sample;
 
@@ -58,7 +58,7 @@ pub mod sample;
     feature = "runtime-smol",
     feature = "runtime-async-std",
     feature = "runtime-embassy",
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 pub mod throttle;
 
@@ -67,7 +67,7 @@ pub mod throttle;
     feature = "runtime-smol",
     feature = "runtime-async-std",
     feature = "runtime-embassy",
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 pub mod timeout;
 
@@ -76,7 +76,7 @@ pub mod timeout;
     feature = "runtime-smol",
     feature = "runtime-async-std",
     feature = "runtime-embassy",
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 pub mod default_runtime;
 
@@ -89,13 +89,7 @@ pub mod async_std_timestamped;
 #[cfg(all(feature = "runtime-smol", not(target_arch = "wasm32")))]
 pub mod smol_timestamped;
 
-#[cfg(all(
-    not(feature = "runtime-tokio"),
-    not(feature = "runtime-smol"),
-    not(feature = "runtime-async-std"),
-    not(feature = "runtime-embassy"),
-    feature = "runtime-wasm"
-))]
+#[cfg(all(feature = "runtime-wasm", target_arch = "wasm32"))]
 pub mod wasm_timestamped;
 
 #[cfg(feature = "runtime-embassy")]

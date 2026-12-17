@@ -123,6 +123,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   runtime; they panicked there.
 - `TokioTimer::now` reads tokio's clock, as its sleeps do, so under a paused clock stamps move only when the clock is
   advanced; it read the system clock. Items stamped at the same paused instant now carry equal timestamps.
+- `runtime-wasm` builds off `wasm32`, where it brings no runtime; it failed to compile there. `WasmTimestamped` exists
+  wherever the WASM runtime does, whatever other runtime is on. `gloo-timers` and `js-sys` are `wasm32`-only
+  dependencies.
 
 ## [0.8.0] - 2026-01-13
 

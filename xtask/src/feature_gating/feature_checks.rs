@@ -12,6 +12,9 @@ const RUNTIMES: [&str; 4] = [
     "runtime-async-std",
     "runtime-embassy",
 ];
+// Built natively as well: off wasm32 runtime-wasm brings no runtime, so it
+// exposes no time operator there, and the crate must still compile with it.
+const WASM: &str = "runtime-wasm";
 const SPAWNING_RUNTIMES: [&str; 3] = ["runtime-tokio", "runtime-smol", "runtime-async-std"];
 const STREAM_OPERATORS: [&str; 23] = [
     "CombineLatestExt",
@@ -81,9 +84,11 @@ impl FeatureChecks {
     pub fn compilations(&self) -> Vec<Compilation> {
         self.runtimes
             .iter()
-            .map(|runtime| Compilation {
+            .map(String::as_str)
+            .chain([WASM])
+            .map(|features| Compilation {
                 package: String::from(STREAM),
-                features: runtime.clone(),
+                features: String::from(features),
             })
             .collect()
     }

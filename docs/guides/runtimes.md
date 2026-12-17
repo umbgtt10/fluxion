@@ -15,6 +15,8 @@ and [ADR-0006](../ADRs/0006-no-std-with-alloc.md).
 | `runtime-wasm` | the browser, through `gloo-timers` | `std`, `wasm32` | no |
 | `runtime-embassy` | Embassy, through `embassy-time` | `alloc` | no |
 
+Off `wasm32`, `runtime-wasm` still builds but brings no runtime: on its own it gives no time operators.
+
 Turn off the default features to pick another one:
 
 ```toml
@@ -23,7 +25,7 @@ fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime
 ```
 
 With more than one turned on, the time operators use the first of tokio (not on `wasm32`), smol, async-std, Embassy
-and WASM. That choice is `fluxion_rx::time::default_runtime::DefaultRuntime`.
+and WASM (on `wasm32` only). That choice is `fluxion_rx::time::default_runtime::DefaultRuntime`.
 
 ## What each runtime offers
 

@@ -185,6 +185,6 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
 - `TokioTimer::now()` reads `std::time::Instant`, so stamps ignore tokio's paused clock while the timers follow it.
   Fixed in B9.
 - `--no-default-features --features runtime-wasm` does not compile off `wasm32`; `WasmTimestamped` is absent when
-  `runtime-tokio` is on too, though `DefaultRuntime` is then WASM's.
+  `runtime-tokio` is on too, though `DefaultRuntime` is then WASM's. Fixed in B10.
 - Two test names say more than their tests check: `subject_in_middle_gate_error_terminates_stream` (checks the error
   is passed on) and `test_with_latest_from_secondary_emits_first_no_output` (sends on the primary only).
