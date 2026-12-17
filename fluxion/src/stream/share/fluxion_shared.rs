@@ -14,8 +14,8 @@ use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_core::subject_error::SubjectError;
 use futures::{
-    future::{select, Either},
     Stream, StreamExt,
+    future::{Either, select},
 };
 
 /// One subscriber's stream, as [`FluxionShared::subscribe`] returns it.

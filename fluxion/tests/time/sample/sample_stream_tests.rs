@@ -12,8 +12,8 @@ use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::helpers::test_channel;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
-use futures::stream::unfold;
 use futures::StreamExt;
+use futures::stream::unfold;
 use std::time::Duration;
 use tokio::time::{advance, pause};
 

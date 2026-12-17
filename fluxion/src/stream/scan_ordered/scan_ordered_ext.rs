@@ -10,7 +10,7 @@ use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
-use futures::{future::ready, Stream, StreamExt};
+use futures::{Stream, StreamExt, future::ready};
 
 /// The [`scan_ordered`](ScanOrderedExt::scan_ordered) operator, on every stream of
 /// [`StreamItem`]s.

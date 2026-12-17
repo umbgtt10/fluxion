@@ -20,10 +20,12 @@ async fn abandon_processing_with_an_item_queued_goes_idle() {
     context.abandon_processing().await;
 
     // Assert
-    assert!(context
-        .wait_for_processing_complete()
-        .now_or_never()
-        .is_some());
+    assert!(
+        context
+            .wait_for_processing_complete()
+            .now_or_never()
+            .is_some()
+    );
     assert!(context.enqueue_and_try_start_processing(3).await);
     assert_eq!(context.get_item().await, Some(3));
 }
@@ -97,10 +99,12 @@ async fn get_item_after_the_item_was_taken_returns_none_and_goes_idle() {
 
     // Assert
     assert_eq!(item, None);
-    assert!(context
-        .wait_for_processing_complete()
-        .now_or_never()
-        .is_some());
+    assert!(
+        context
+            .wait_for_processing_complete()
+            .now_or_never()
+            .is_some()
+    );
 }
 
 #[tokio::test]

@@ -11,7 +11,7 @@ use crate::domain::{AggregatedEvent, DataEvent, MetricData, SensorReading, Syste
 use crate::events_producer::EventsProducer;
 use crate::metrics_producer::MetricsProducer;
 use crate::sensor_producer::SensorProducer;
-use async_channel::{unbounded, Receiver, Sender};
+use async_channel::{Receiver, Sender, unbounded};
 use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
 use fluxion_rx::stream::combine_latest::combine_latest_ext::CombineLatestExt;

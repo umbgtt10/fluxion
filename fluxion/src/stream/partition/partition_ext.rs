@@ -14,7 +14,7 @@ use fluxion_core::fluxion_subject::FluxionSubject;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
-use futures::future::{select, Either};
+use futures::future::{Either, select};
 use futures::{Stream, StreamExt};
 
 /// The [`partition`](PartitionExt::partition) operator, on every stream of [`StreamItem`]s.

@@ -13,9 +13,9 @@ use futures::lock::Mutex as FutureMutex;
 use futures::poll;
 use futures::stream::iter;
 use std::convert::Infallible;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::Poll;
 use tokio::spawn;
 use tokio::task::yield_now;
@@ -304,8 +304,8 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation() -> Result<
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurrent_processing(
-) -> Result<()> {
+async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurrent_processing()
+-> Result<()> {
     // Arrange
     let active_count = Arc::new(AtomicUsize::new(0));
     let max_concurrent = Arc::new(AtomicUsize::new(0));
@@ -393,8 +393,8 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurren
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_token_empty_stream(
-) -> Result<()> {
+async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_token_empty_stream()
+-> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::<TestData>::new()));
     let collected_items_clone = collected_items.clone();

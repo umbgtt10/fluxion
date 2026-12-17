@@ -22,9 +22,9 @@ use fluxion_test_utils::helpers::test_channel;
 use fluxion_test_utils::test_data::TestData;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
-use futures::channel::oneshot;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use futures::StreamExt;
+use futures::channel::oneshot;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]
 use std::time::Duration;
 #[cfg(all(not(feature = "runtime-async-std"), not(feature = "runtime-smol")))]

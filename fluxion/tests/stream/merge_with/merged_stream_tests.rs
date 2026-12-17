@@ -20,7 +20,7 @@ use fluxion_test_utils::plant::Plant;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
-use futures::{select, FutureExt, StreamExt};
+use futures::{FutureExt, StreamExt, select};
 use std::time::Duration;
 use tokio::spawn;
 use tokio::time::sleep;

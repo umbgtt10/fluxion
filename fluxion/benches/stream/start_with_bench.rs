@@ -8,8 +8,8 @@ use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::start_with::start_with_ext::StartWithExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{
-    stream::{self, StreamExt},
     Stream,
+    stream::{self, StreamExt},
 };
 use std::hint::black_box;
 use tokio::runtime::Runtime;

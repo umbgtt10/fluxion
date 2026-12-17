@@ -94,9 +94,9 @@ where
         self,
         filter_stream: IS,
         filter: impl Fn(&CombinedState<T::Inner, T::Timestamp>) -> bool
-            + MaybeSend
-            + MaybeSync
-            + 'static,
+        + MaybeSend
+        + MaybeSync
+        + 'static,
     ) -> impl Stream<Item = StreamItem<T>>
     where
         IS: IntoStream<Item = StreamItem<T>>,
@@ -114,9 +114,9 @@ where
         self,
         filter_stream: IS,
         filter: impl Fn(&CombinedState<T::Inner, T::Timestamp>) -> bool
-            + MaybeSend
-            + MaybeSync
-            + 'static,
+        + MaybeSend
+        + MaybeSync
+        + 'static,
     ) -> impl Stream<Item = StreamItem<T>>
     where
         IS: IntoStream<Item = StreamItem<T>>,

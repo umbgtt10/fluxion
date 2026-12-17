@@ -4,9 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #[cfg(not(feature = "runtime-async-std"))]
-use async_channel::unbounded;
-#[cfg(not(feature = "runtime-async-std"))]
 use async_channel::Sender;
+#[cfg(not(feature = "runtime-async-std"))]
+use async_channel::unbounded;
 #[cfg(not(feature = "runtime-async-std"))]
 use fluxion_core::fluxion_error::FluxionError;
 #[cfg(not(feature = "runtime-async-std"))]
@@ -28,20 +28,20 @@ use fluxion_rx::time::smol_timestamped::SmolTimestamped;
 use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 #[cfg(not(feature = "runtime-async-std"))]
 use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
+#[cfg(not(feature = "runtime-async-std"))]
+use futures::StreamExt;
 use futures::channel::oneshot;
 #[cfg(not(feature = "runtime-async-std"))]
 use futures::executor::block_on as futures_block_on;
 #[cfg(not(feature = "runtime-async-std"))]
-use futures::stream::unfold;
-#[cfg(not(feature = "runtime-async-std"))]
 use futures::stream::Stream;
 #[cfg(not(feature = "runtime-async-std"))]
-use futures::StreamExt;
-use smol::block_on;
+use futures::stream::unfold;
 #[cfg(not(feature = "runtime-async-std"))]
 use smol::Executor;
 #[cfg(not(feature = "runtime-async-std"))]
 use smol::Timer as TimerFuture;
+use smol::block_on;
 #[cfg(not(feature = "runtime-async-std"))]
 use std::pin::Pin;
 #[cfg(not(feature = "runtime-async-std"))]

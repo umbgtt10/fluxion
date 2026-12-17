@@ -6,8 +6,8 @@
 use core::fmt::Debug;
 use core::future::Future;
 use fluxion_core::stream_item::StreamItem;
-use futures::stream::StreamExt;
 use futures::Stream;
+use futures::stream::StreamExt;
 use std::time::Duration;
 use tokio::select;
 use tokio::time::sleep;

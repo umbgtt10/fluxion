@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use async_channel::{unbounded, Sender};
+use async_channel::{Sender, unbounded};
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::runtime::fluxion_task::FluxionTask;
@@ -16,7 +16,7 @@ use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
 use fluxion_rx::time::wasm_timestamped::WasmTimestamped;
 use futures::channel::oneshot;
-use futures::stream::{unfold, Stream};
+use futures::stream::{Stream, unfold};
 use gloo_timers::future::sleep;
 use std::pin::Pin;
 use std::time::Duration;

@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
-use futures::{stream::iter, Stream, StreamExt};
+use futures::{Stream, StreamExt, stream::iter};
 
 /// The `start_with` operator.
 pub trait StartWithExt<T>: Stream<Item = StreamItem<T>> + Sized {

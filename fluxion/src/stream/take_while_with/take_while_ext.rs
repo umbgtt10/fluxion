@@ -16,9 +16,9 @@ use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
+use futures::Stream;
 use futures::future::ready;
 use futures::stream::StreamExt;
-use futures::Stream;
 
 type PinnedStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'static>>;
 

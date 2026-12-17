@@ -10,8 +10,8 @@ use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::distinct_until_changed_by::distinct_until_changed_by_ext::DistinctUntilChangedByExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{
-    stream::{self, StreamExt},
     Stream,
+    stream::{self, StreamExt},
 };
 use std::hint::black_box;
 use tokio::runtime::Runtime;

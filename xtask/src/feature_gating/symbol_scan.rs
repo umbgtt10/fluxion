@@ -3,8 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use regex::escape;
 use regex::Regex;
+use regex::escape;
 
 // The pages rustdoc generated for a crate, searched for a symbol: present as a
 // re-export's anchor or as a link to its own trait, struct, type or enum page.

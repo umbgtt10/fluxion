@@ -4,9 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::cancellation_token::CancellationToken;
-use futures::{channel::mpsc::UnboundedSender, FutureExt};
+use futures::{FutureExt, channel::mpsc::UnboundedSender};
 use std::sync::atomic::{AtomicU64, Ordering};
-use tokio::time::{sleep, Duration};
+use tokio::time::{Duration, sleep};
 
 use crate::domain::models::Order;
 

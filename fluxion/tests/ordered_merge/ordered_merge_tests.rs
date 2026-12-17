@@ -4,7 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::ordered_merge::permutations::{
-    assert_every_permutation_merges_in_send_order, Channels, Merged,
+    Channels, Merged, assert_every_permutation_merges_in_send_order,
 };
 use anyhow::Result;
 use fluxion_rx::ordered_merge::ordered_merge::OrderedMergeExt;

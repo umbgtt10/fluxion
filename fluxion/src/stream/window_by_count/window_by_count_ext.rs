@@ -13,7 +13,7 @@ use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
-use futures::{future::ready, stream::once, Stream, StreamExt};
+use futures::{Stream, StreamExt, future::ready, stream::once};
 
 /// The [`window_by_count`](WindowByCountExt::window_by_count) operator, on every stream of
 /// [`StreamItem`]s.

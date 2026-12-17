@@ -8,8 +8,8 @@ use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::stream::distinct_until_changed::distinct_until_changed_ext::DistinctUntilChangedExt;
 use fluxion_test_utils::sequenced::Sequenced;
 use futures::{
-    stream::{self, StreamExt},
     Stream,
+    stream::{self, StreamExt},
 };
 use std::hint::black_box;
 use std::iter::repeat_n;

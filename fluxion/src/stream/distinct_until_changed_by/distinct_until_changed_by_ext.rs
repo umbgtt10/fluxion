@@ -11,8 +11,8 @@ use fluxion_core::fluxion_mutex::FluxionMutex;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
-use futures::stream::StreamExt;
 use futures::Stream;
+use futures::stream::StreamExt;
 
 /// The [`distinct_until_changed_by`](DistinctUntilChangedByExt::distinct_until_changed_by)
 /// operator, on every stream of [`StreamItem`]s.

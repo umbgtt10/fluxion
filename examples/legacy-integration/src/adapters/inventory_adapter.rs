@@ -9,7 +9,7 @@ use futures::{Stream, StreamExt};
 use tokio::spawn;
 use tokio::task::JoinHandle;
 
-use crate::domain::{events::UnifiedEvent, TimestampedEvent};
+use crate::domain::{TimestampedEvent, events::UnifiedEvent};
 use crate::legacy::file_watcher::LegacyFileWatcher;
 
 pub struct InventoryAdapter {

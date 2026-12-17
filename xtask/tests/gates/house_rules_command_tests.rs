@@ -91,5 +91,7 @@ fn run_with_the_tool_missing_returns_an_install_hint() {
     let result = command(&runner).run();
 
     // Assert
-    assert!(result.is_err_and(|error| error.to_string().contains("cargo install cargo-shuck4rust")));
+    assert!(
+        result.is_err_and(|error| error.to_string().contains("cargo install cargo-shuck4rust"))
+    );
 }

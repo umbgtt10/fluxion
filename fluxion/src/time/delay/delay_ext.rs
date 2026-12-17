@@ -81,7 +81,7 @@ where
     /// # }
     /// ```
     fn delay(self, duration: Duration)
-        -> impl Stream<Item = StreamItem<T>> + MaybeSend + MaybeSync;
+    -> impl Stream<Item = StreamItem<T>> + MaybeSend + MaybeSync;
 }
 
 impl<S, T> DelayExt<T, DefaultRuntime> for S

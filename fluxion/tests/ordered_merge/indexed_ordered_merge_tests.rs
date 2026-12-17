@@ -5,9 +5,9 @@
 
 use core::pin::Pin;
 use fluxion_rx::ordered_merge::indexed_ordered_merge::IndexedOrderedMerge;
-use futures::channel::mpsc::{unbounded, UnboundedReceiver};
+use futures::channel::mpsc::{UnboundedReceiver, unbounded};
 use futures::stream::unfold;
-use futures::{poll, Stream, StreamExt};
+use futures::{Stream, StreamExt, poll};
 
 #[tokio::test]
 async fn next_all_streams_ended_yields_none() {

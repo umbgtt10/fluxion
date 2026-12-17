@@ -8,9 +8,9 @@ use fluxion_core::fluxion::Fluxion;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
-use futures::future::ready;
 use futures::Stream;
 use futures::StreamExt;
+use futures::future::ready;
 
 /// The [`filter_ordered`](FilterOrderedExt::filter_ordered) operator, on every stream of
 /// [`StreamItem`]s.

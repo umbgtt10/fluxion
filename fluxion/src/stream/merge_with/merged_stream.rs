@@ -19,7 +19,7 @@ use fluxion_core::maybe_send_stream::MaybeSendStream;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_core::timestamped::Timestamped;
-use futures::stream::{empty, Empty, Stream, StreamExt};
+use futures::stream::{Empty, Stream, StreamExt, empty};
 use futures::task::{Context, Poll};
 use pin_project::pin_project;
 

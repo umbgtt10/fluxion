@@ -368,9 +368,11 @@ async fn test_with_latest_from_custom_selector() -> Result<()> {
     animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
-    assert!(unwrap_value(Some(result.unwrap_next(500).await))
-        .value()
-        .contains("Cat"));
+    assert!(
+        unwrap_value(Some(result.unwrap_next(500).await))
+            .value()
+            .contains("Cat")
+    );
 
     Ok(())
 }

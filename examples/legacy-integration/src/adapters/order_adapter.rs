@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::domain::{events::UnifiedEvent, TimestampedEvent};
+use crate::domain::{TimestampedEvent, events::UnifiedEvent};
 use crate::legacy::message_queue::LegacyMessageQueue;
 use fluxion_core::cancellation_token::CancellationToken;
 use futures::channel::mpsc::unbounded;

@@ -95,13 +95,13 @@ where
         self,
         others: Vec<IS>,
         filter: impl Fn(&CombinedState<T::Inner, T::Timestamp>) -> bool
-            + MaybeSend
-            + MaybeSync
-            + 'static,
+        + MaybeSend
+        + MaybeSync
+        + 'static,
     ) -> impl Stream<Item = StreamItem<CombinedState<T::Inner, T::Timestamp>>>
-           + Unpin
-           + MaybeSend
-           + MaybeSync
+    + Unpin
+    + MaybeSend
+    + MaybeSync
     where
         IS: IntoStream<Item = StreamItem<T>>,
         IS::Stream: Stream<Item = StreamItem<T>> + MaybeSend + MaybeSync + 'static,
@@ -126,13 +126,13 @@ where
         self,
         others: Vec<IS>,
         filter: impl Fn(&CombinedState<T::Inner, T::Timestamp>) -> bool
-            + MaybeSend
-            + MaybeSync
-            + 'static,
+        + MaybeSend
+        + MaybeSync
+        + 'static,
     ) -> impl Stream<Item = StreamItem<CombinedState<T::Inner, T::Timestamp>>>
-           + Unpin
-           + MaybeSend
-           + MaybeSync
+    + Unpin
+    + MaybeSend
+    + MaybeSync
     where
         IS: IntoStream<Item = StreamItem<T>>,
         IS::Stream: Stream<Item = StreamItem<T>> + MaybeSend + MaybeSync + 'static,
