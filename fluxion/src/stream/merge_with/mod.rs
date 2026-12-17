@@ -6,4 +6,6 @@
 //! Merges streams into one, mapping each value through a state they share.
 //! See [`MergedStream::merge_with`](merged_stream::MergedStream::merge_with).
 
+pub mod deferred_apply;
+pub mod deferred_value;
 pub mod merged_stream;

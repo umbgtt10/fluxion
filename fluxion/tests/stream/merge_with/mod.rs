@@ -3,4 +3,6 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+pub mod deferred_apply_tests;
+pub mod deferred_value_tests;
 pub mod merged_stream_tests;

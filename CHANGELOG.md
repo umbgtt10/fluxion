@@ -103,6 +103,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PartialOrd` `T: PartialOrd`.
 - `IndexedOrderedMerge`, so every merging operator, polled a stream again after it had ended: an input that panics
   there, as `futures::stream::unfold` does, panicked the merge. It fuses its inputs.
+- `merge_with` runs an input's function as its value leaves the merge, so the state changes in the order the results
+  are emitted; it ran as the value entered, and two values ready together changed the state in the order they were
+  polled. The merge carries each value as a `DeferredValue` (`stream::merge_with::deferred_value`) whose
+  `DeferredApply` makes the update.
+- `merge_with` keeps one function per input instead of cloning it for every value, so what the function captures lasts
+  from one value to the next; the function no longer needs `Clone`.
 
 ## [0.8.0] - 2026-01-13
 

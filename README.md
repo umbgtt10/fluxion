@@ -167,8 +167,8 @@ async fn main() -> Result<()> {
 
 ### Folding several streams into one state
 
-`merge_with` merges streams into a single state that every value updates, as a repository or an event-sourced
-aggregate does:
+`merge_with` merges streams into a single state that every value updates, in the order the values are emitted, as a
+repository or an event-sourced aggregate does:
 
 ```rust
 use anyhow::Result;
