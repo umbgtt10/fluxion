@@ -7,6 +7,7 @@ pub mod crap_gate;
 pub mod crap_sweep;
 pub mod deny_gate;
 pub mod dry_gate;
+pub mod example_gate;
 pub mod gate;
 pub mod gate_failure;
 pub mod grout_gate;

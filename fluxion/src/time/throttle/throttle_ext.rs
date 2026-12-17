@@ -17,6 +17,7 @@ use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::stream_item::StreamItem;
 use futures::Stream;
 
+/// The [`throttle`](ThrottleExt::throttle) operator.
 pub trait ThrottleExt<T, R>: Stream<Item = StreamItem<T>> + Sized
 where
     T: Fluxion,
@@ -24,26 +25,64 @@ where
     T::Timestamp: Debug + Ord + Copy + 'static,
     R: Runtime,
 {
-    /// Throttles the stream by the specified duration.
+    /// Emits a value at once, then drops the values that arrive in the next `duration`.
     ///
-    /// The throttle operator emits the first value, then ignores subsequent values
-    /// for the specified duration. After the duration expires, it accepts the next
-    /// value and repeats the process.
+    /// A value received outside a window is emitted at once and opens a window
+    /// of `duration`. Values received inside the window are dropped, not held:
+    /// nothing is emitted when it closes, and the first value after it opens
+    /// the next one. The window starts when the operator receives the value,
+    /// on the runtime's clock: the items' timestamps are not read. The stream
+    /// ends when the source ends.
     ///
-    /// This implements **leading throttle** semantics:
-    /// - When a value arrives and we are not throttling:
-    ///   - Emit the value immediately
-    ///   - Start the throttle timer
-    ///   - Ignore subsequent values until the timer expires
-    /// - When the timer expires:
-    ///   - We become ready to accept a new value
+    /// # Errors
     ///
-    /// Errors pass through immediately without throttling, to ensure timely
-    /// error propagation.
+    /// An error is emitted at once, inside a window or not, and neither opens
+    /// nor closes one. The stream goes on.
     ///
-    /// # Arguments
+    /// # Timestamps
     ///
-    /// * `duration` - The duration to ignore values after an emission
+    /// A value leaves with its own timestamp. The items' timestamp must be the
+    /// runtime's instant, `<DefaultRuntime as Runtime>::Instant`, as in
+    /// [`InstantTimestamped`](crate::time::instant_timestamped::InstantTimestamped).
+    ///
+    /// # Runtimes
+    ///
+    /// Every runtime; the timer is [`DefaultRuntime`]'s.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use fluxion_core::stream_item::StreamItem;
+    /// use fluxion_core::timestamped::Timestamped;
+    /// use fluxion_rx::runtime::impls::tokio::tokio_timer::TokioTimer;
+    /// use fluxion_rx::runtime::timer::Timer;
+    /// use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
+    /// use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
+    /// use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
+    /// use futures::{poll, StreamExt};
+    /// use std::time::Duration;
+    /// use tokio::time::sleep;
+    ///
+    /// # #[tokio::main(flavor = "current_thread", start_paused = true)]
+    /// # async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let (tx, rx) = async_channel::unbounded();
+    /// let mut throttled = rx.into_fluxion_stream().throttle(Duration::from_millis(100));
+    ///
+    /// tx.try_send(TokioTimestamped::new(1, TokioTimer.now()))?;
+    /// tx.try_send(TokioTimestamped::new(2, TokioTimer.now()))?;
+    /// let first = throttled.next().await;
+    /// assert_eq!(first.and_then(StreamItem::ok).map(Timestamped::into_inner), Some(1));
+    /// assert!(poll!(throttled.next()).is_pending());
+    ///
+    /// sleep(Duration::from_millis(100)).await;
+    /// tx.try_send(TokioTimestamped::new(3, TokioTimer.now()))?;
+    /// drop(tx);
+    /// let next = throttled.next().await;
+    /// assert_eq!(next.and_then(StreamItem::ok).map(Timestamped::into_inner), Some(3));
+    /// assert!(throttled.next().await.is_none());
+    /// # Ok(())
+    /// # }
+    /// ```
     fn throttle(
         self,
         duration: Duration,

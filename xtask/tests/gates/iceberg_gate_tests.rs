@@ -99,7 +99,9 @@ fn run_with_the_tool_missing_returns_an_install_hint() {
     let result = gate(&runner).run();
 
     // Assert
-    assert!(result.is_err_and(|error| error
-        .to_string()
-        .contains("cargo install cargo-iceberg4rust")));
+    assert!(result.is_err_and(|error| {
+        error
+            .to_string()
+            .contains("cargo install cargo-iceberg4rust")
+    }));
 }

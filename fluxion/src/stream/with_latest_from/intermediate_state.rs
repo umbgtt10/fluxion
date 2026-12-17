@@ -6,6 +6,8 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+/// The latest value of each stream, kept by
+/// [`with_latest_from`](crate::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt::with_latest_from).
 #[derive(Clone)]
 pub struct IntermediateState<T> {
     values: Vec<Option<T>>,

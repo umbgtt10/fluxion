@@ -3,15 +3,15 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::domain::{events::UnifiedEvent, repository::OrderAnalytics, TimestampedEvent};
+use crate::domain::{TimestampedEvent, events::UnifiedEvent, repository::OrderAnalytics};
 use crate::processing::event_handler::{print_final_analytics, process_event};
 use anyhow::Result;
 use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
 use futures::lock::Mutex as FutureMutex;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::Duration;
 use tokio::task::JoinHandle;
 use tokio::time::sleep;

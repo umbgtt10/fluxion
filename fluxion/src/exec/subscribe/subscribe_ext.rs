@@ -14,6 +14,7 @@ use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use futures::stream::{Stream, StreamExt};
 
+/// The [`subscribe`](SubscribeExt::subscribe) operator.
 #[cfg_attr(
     any(
         all(feature = "runtime-tokio", not(target_arch = "wasm32")),
@@ -28,28 +29,69 @@ use futures::stream::{Stream, StreamExt};
     feature = "runtime-async-std"
 )), async_trait(?Send))]
 pub trait SubscribeExt<T>: Stream<Item = T> + Sized {
-    /// Subscribes to the stream with an async handler, processing items sequentially.
+    /// Runs `on_next_func` on every item of the stream, one at a time, and
+    /// resolves when the stream ends.
     ///
-    /// This method consumes the stream and processes each item with the provided handler.
-    /// Items are processed in the order they arrive, with each item's handler completing
-    /// before the next item is processed.
+    /// Each item's handler is awaited before the next item is pulled, inline in
+    /// the task that awaits `subscribe`: nothing is spawned. Items reach the
+    /// handler as the stream yields them, a fluxion stream's `StreamItem::Error`
+    /// included. The stream must be `Unpin`; `Box::pin` one that is not.
     ///
-    /// # Behavior
+    /// The handler gets `cancellation_token`, or a new token if `None`;
+    /// `subscribe` never cancels it. It checks the token as each item arrives:
+    /// once it is cancelled, it drops that item and returns. A cancellation
+    /// interrupts neither a handler in flight nor the wait for the next item.
     ///
-    /// - Processes each stream item with the provided async handler sequentially
-    /// - Waits for handler completion before processing next item
-    /// - Continues until stream ends or cancellation token is triggered
-    /// - Errors from handlers are passed to the error callback
+    /// # Errors
     ///
-    /// # Arguments
+    /// An `Err` from `on_next_func` goes to the required `on_error_callback`,
+    /// and the next item is processed. `subscribe` always resolves to `Ok(())`.
     ///
-    /// * `on_next_func` - Async function called for each stream item
-    /// * `on_error_callback` - Error handler called when handler returns an error
-    /// * `cancellation_token` - Optional token to stop processing
+    /// # Timestamps
     ///
-    /// # See Also
+    /// None are read or set.
     ///
-    /// - `SubscribeLatestExt::subscribe_latest` - Cancels old work for new items, under the runtimes that spawn tasks
+    /// # Runtimes
+    ///
+    /// Every runtime. The future is `Send` with `runtime-tokio` (not on
+    /// `wasm32`), `runtime-smol` or `runtime-async-std`.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use fluxion_core::cancellation_token::CancellationToken;
+    /// use fluxion_rx::exec::subscribe::subscribe_ext::SubscribeExt;
+    /// use futures::lock::Mutex;
+    /// use futures::stream::iter;
+    /// use std::sync::atomic::{AtomicUsize, Ordering};
+    /// use std::sync::Arc;
+    ///
+    /// # #[tokio::main(flavor = "current_thread")]
+    /// # async fn main() {
+    /// let handled = Arc::new(Mutex::new(Vec::new()));
+    /// let failures = Arc::new(AtomicUsize::new(0));
+    /// let (sink, counter) = (handled.clone(), failures.clone());
+    /// let on_next = move |value: i32, _token: CancellationToken| {
+    ///     let sink = sink.clone();
+    ///     async move {
+    ///         if value % 2 == 0 {
+    ///             return Err(format!("{value} is even"));
+    ///         }
+    ///         sink.lock().await.push(value);
+    ///         Ok(())
+    ///     }
+    /// };
+    /// let on_error = move |_error: String| {
+    ///     counter.fetch_add(1, Ordering::SeqCst);
+    /// };
+    ///
+    /// let result = iter([1, 2, 3, 4, 5]).subscribe(on_next, on_error, None).await;
+    ///
+    /// assert!(result.is_ok());
+    /// assert_eq!(*handled.lock().await, [1, 3, 5]);
+    /// assert_eq!(failures.load(Ordering::SeqCst), 2);
+    /// # }
+    /// ```
     async fn subscribe<F, Fut, E, OnError>(
         self,
         on_next_func: F,

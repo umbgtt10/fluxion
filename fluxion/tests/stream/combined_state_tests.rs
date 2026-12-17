@@ -7,6 +7,32 @@ use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::combined_state::CombinedState;
 use fluxion_rx::stream::with_previous::WithPrevious;
+use std::cmp::Ordering;
+
+#[test]
+fn cmp_earlier_timestamp_with_larger_values_orders_first() {
+    // Arrange
+    let earlier = CombinedState::new(vec![(9, 1_u64)], 1_u64);
+
+    // Act
+    let later = CombinedState::new(vec![(1, 2_u64)], 2_u64);
+
+    // Assert
+    assert_eq!(earlier.cmp(&later), Ordering::Less);
+    assert_eq!(earlier.partial_cmp(&later), Some(Ordering::Less));
+}
+
+#[test]
+fn cmp_same_timestamp_orders_by_values() {
+    // Arrange
+    let smaller = CombinedState::new(vec![(1, 5_u64)], 5_u64);
+
+    // Act
+    let larger = CombinedState::new(vec![(2, 5_u64)], 5_u64);
+
+    // Assert
+    assert_eq!(smaller.cmp(&larger), Ordering::Less);
+}
 
 #[test]
 fn test_combined_state_clone() {

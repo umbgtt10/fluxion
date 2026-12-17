@@ -21,8 +21,8 @@ use fluxion_test_utils::helpers::{test_channel_with_errors, unwrap_value};
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[tokio::test]
 async fn subject_on_error_with_ordered_merge_skips_transient() -> Result<()> {

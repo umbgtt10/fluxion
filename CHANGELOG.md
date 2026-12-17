@@ -2,10 +2,25 @@
 
 All notable changes to the Fluxion project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en1.0.0/),
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.9.0] - 2026-12-17
+
+**Breaking.** [Migrating from 0.8 to 0.9](docs/guides/migrating-to-0.9.md) lists every change below and what to do:
+
+- eight crates become three: `fluxion-stream`, `fluxion-stream-time`, `fluxion-exec`, `fluxion-runtime` and
+  `fluxion-ordered-merge` are modules of `fluxion-rx`, and end at 0.8.0. Each of them, and the two retired earlier,
+  `fluxion-merge` and `fluxion-error`, has a last release, 0.9.0, with no code: its page says where the code went,
+  and building it fails with that message (`retired-crates/`);
+- nothing is re-exported: no prelude, and every import names the file that defines its item;
+- `partition` returns a record; `WithPrevious`, `InstantTimestamped` and `Sequenced` keep their fields private;
+  `fluxion-test-utils`' helpers are extension traits;
+- under **Fixed**, fixes that change behaviour without a compile error: the ordering of the combined types,
+  `merge_with`, `take_while_with`, `share`, `sample`, `timeout` and `TokioTimer::now` under a paused clock;
+- Rust 1.95 or later.
 
 ### Changed
 - **Three crates.** `fluxion-stream`, `fluxion-stream-time`, `fluxion-exec`, `fluxion-runtime` and
@@ -62,23 +77,76 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TestData::animal(species, legs)` and `TestData::plant(species, height)`. `DataVariant` is
   `fluxion_test_utils::data_variant::DataVariant`. `Person`, `Animal` and `Plant` are plain records without `new`:
   `Person { name, age }`.
-- The crate guides moved to `docs/modules/`, one per module.
-- **Rust 1.100.1.** The pinned toolchain moves from 1.91.1 to 1.100.1; Embassy still builds on nightly.
+- The merged crates' own READMEs and their module guides move to `docs/history/`; each operator's rustdoc replaces
+  them.
+- **Rust 1.100.1.** The pinned toolchain moves from 1.91.1 to 1.100.1. The Embassy tests run on a pinned nightly,
+  `nightly-2026-12-17`, which the justfile names and CI installs, where they ran on whichever nightly was installed.
+- **The 2024 edition.** The three crates and the examples move from the 2021 edition to the 2024 one.
 - **`FluxionMutex`.** `fluxion_core::fluxion_mutex::Mutex`, a re-export of parking_lot's `Mutex` with `std` and
   spin's without, is a type of its own: `fluxion_core::fluxion_mutex::FluxionMutex`, over the same two, with `new`
   and `lock`; the guard `lock` returns dereferences to the value.
 - **spin 0.12.** Without `std`, `FluxionMutex` holds spin 0.12's `Mutex`, and the Embassy runtime's
   `Runtime::Mutex` is spin 0.12's.
 - **parking_lot 0.13.** With `std`, `FluxionMutex` holds parking_lot 0.13's `Mutex`, and the tokio, smol, async-std
-  and WASM runtimes' `Runtime::Mutex` is parking_lot 0.13's. parking_lot 0.13 needs Rust 1.95 or later.
+  and WASM runtimes' `Runtime::Mutex` is parking_lot 0.13's. parking_lot 0.13 needs Rust 1.95 or later, so the three
+  crates declare `rust-version = "1.95"`: cargo names the version needed instead of failing inside parking_lot.
+- **Every example runs in `just stage2`**, through `cargo xtask examples`: embassy-sensors under QEMU, and the WASM
+  dashboard, which no check built before, for `wasm32`. The benchmarks are `just stage3`.
+- **The documentation, rewritten to the code.** Each operator's rustdoc, on its trait method, is its reference:
+  behaviour, errors, emitted timestamp, runtimes and an example that runs. Five guides in `docs/guides/` --
+  timestamps and ordering, errors, runtimes, composing operators, migrating from 0.8 -- and the README are doc tests. Seventeen
+  architecture decision records, `docs/ADRs/`, say why fluxion is built as it is; ADR-0001 records what the ordered
+  merge does: of the items ready together, the smallest timestamp first, never waiting for a stream that is pending.
+  `SECURITY.md` is new; `CONTRIBUTING.md` is rewritten; `ROADMAP.md`, rewritten, moves to `docs/` with `NOTICE.md`.
+- The three crates forbid unsafe code (`#![forbid(unsafe_code)]`).
 
 ### Removed
 - The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.
 - `ordered_merge_with_index`: `IndexedOrderedMerge::new(streams)` yields the same `(item, index)` pairs.
 - `WithPrevious::as_pair`: `previous()` and `current()` return the two values.
-- The benchmark results no longer live in the repository; `just bench` runs the benchmarks on demand.
+- The benchmark results no longer live in the repository; the benchmarks run on demand.
+- The markdown operator reference (`docs/modules/`, `FLUXION_OPERATOR_SUMMARY.md`), `INTEGRATION.md`,
+  `ERROR-HANDLING.md` and `fluxion/README.md`: the rustdoc and the guides replace them; the old text is in
+  `docs/history/`.
 - The README's examples are `fluxion-rx`'s doc tests, each a `main` on tokio's current-thread runtime, run under
   tokio, smol, async-std and Embassy; `cargo xtask readme`, which copied them from test files, is gone.
+
+### Fixed
+- `HasTimestamp::Timestamp` asks `Send + Sync` only where the `multi-threaded` feature does (`MaybeSend +
+  MaybeSync`): Embassy and WASM builds accept a timestamp that is not `Send`.
+- `CombinedState` and `WithPrevious` order by timestamp first -- `CombinedState` by its timestamp, then its values;
+  `WithPrevious` by `current`, then `previous`. A merge after `combine_latest` or `combine_with_previous` emitted them
+  in the order of their values.
+- `InstantTimestamped` (so `TokioTimestamped` and its siblings) and fluxion-test-utils' `Sequenced` order by timestamp,
+  then by value: `cmp` returns `Equal` only for items that are `==`. `Sequenced`'s `Ord` needs `T: Ord`, its
+  `PartialOrd` `T: PartialOrd`.
+- `IndexedOrderedMerge`, so every merging operator, polled a stream again after it had ended: an input that panics
+  there, as `futures::stream::unfold` does, panicked the merge. It fuses its inputs.
+- `merge_with` runs an input's function as its value leaves the merge, so the state changes in the order the results
+  are emitted; it ran as the value entered, and two values ready together changed the state in the order they were
+  polled. The merge carries each value as a `DeferredValue` (`stream::merge_with::deferred_value`) whose
+  `DeferredApply` makes the update.
+- `merge_with` keeps one function per input instead of cloning it for every value, so what the function captures lasts
+  from one value to the next; the function no longer needs `Clone`.
+- `take_while_with` ends when its predicate fails, as its name says. It dropped every later value but still passed
+  errors on, and ended only when both inputs had ended.
+- `share` reads its source from the first subscription. It read from the call, so on a multi-thread runtime the items
+  ready before the first `subscribe` could be lost.
+- `partition` and `share` look at their cancellation before their source, so once dropped they stop before reading
+  another item; `partition` kept reading a source that was always ready.
+- `subscribe_latest` returns when its token is cancelled while an item waits; its future never resolved. Waiting for
+  the handler, it listens before it checks, so a handler finishing in between cannot be missed.
+- `sample` emits a value at the end of the period it arrives in after a period with no value; it emitted it as soon as
+  it arrived, because the new timer was never polled. Once ended, it stays ended instead of polling its source again.
+- `sample` and `timeout` start their timer at the first poll, not in the call, so they may be called outside a Tokio
+  runtime; they panicked there.
+- `TokioTimer::now` reads tokio's clock, as its sleeps do, so under a paused clock stamps move only when the clock is
+  advanced; it read the system clock. Items stamped at the same paused instant now carry equal timestamps.
+- `runtime-wasm` builds off `wasm32`, where it brings no runtime; it failed to compile there. `WasmTimestamped` exists
+  wherever the WASM runtime does, whatever other runtime is on. `gloo-timers` and `js-sys` are `wasm32`-only
+  dependencies.
+- `with_latest_from` no longer asks that the result's timestamp convert from the source's (`From<T::Timestamp>`), a
+  bound it never used: a result may carry a timestamp of its own type.
 
 ## [0.8.0] - 2026-01-13
 
@@ -146,7 +214,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Embassy ecosystem**: ❌ No full-featured reactive streams library
 - **Fluxion**: ✅ Works everywhere, production-ready, extensively tested
 
-## [0.7.1] - Unreleased
+## [0.7.1] - Not Published
 
 ### Changed
 - **Embassy Sensors Example** (`examples/embassy-sensors`)
@@ -1513,7 +1581,7 @@ let pair = with_prev.as_pair();
 let guard = lock_or_error(&mutex, "context")?;
 ```
 
-See [Error Handling Guide](docs/ERROR-HANDLING.md) for comprehensive patterns.
+See [Error Handling Guide](docs/history/ERROR-HANDLING.md) for comprehensive patterns.
 
 ## [0.1.1] - 2025-11-16
 
@@ -1551,8 +1619,10 @@ See [Error Handling Guide](docs/ERROR-HANDLING.md) for comprehensive patterns.
 
 ---
 
-[Unreleased]: https://github.com/umbgtt10/fluxion/compare/v0.6.6...HEAD
-[0.6.6]: https://github.com/umbgtt10/fluxion/compare/v0.6.0...v0.6.6
+[Unreleased]: https://github.com/umbgtt10/fluxion/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/umbgtt10/fluxion/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/umbgtt10/fluxion/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/umbgtt10/fluxion/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/umbgtt10/fluxion/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/umbgtt10/fluxion/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/umbgtt10/fluxion/compare/v0.3.0...v0.4.0

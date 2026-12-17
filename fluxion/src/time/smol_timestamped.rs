@@ -6,4 +6,5 @@
 use crate::runtime::impls::smol::smol_runtime::SmolRuntime;
 use crate::time::instant_timestamped::InstantTimestamped;
 
+/// An [`InstantTimestamped`] for smol: its timestamp is a `std::time::Instant`.
 pub type SmolTimestamped<T> = InstantTimestamped<T, SmolRuntime>;

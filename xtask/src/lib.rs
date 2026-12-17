@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pub mod crap;
+pub mod examples;
 pub mod feature_gating;
 pub mod gates;
 pub mod process;

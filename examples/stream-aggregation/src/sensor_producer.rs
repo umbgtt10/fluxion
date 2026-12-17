@@ -8,7 +8,7 @@ use async_channel::Sender;
 use fluxion_core::cancellation_token::CancellationToken;
 use tokio::select;
 use tokio::task::JoinHandle;
-use tokio::time::{interval, Duration};
+use tokio::time::{Duration, interval};
 
 pub struct SensorProducer {
     cancel_token: CancellationToken,

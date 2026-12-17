@@ -12,7 +12,7 @@ use futures::{Stream, StreamExt};
 use tokio::spawn;
 use tokio::task::JoinHandle;
 
-use crate::domain::{events::UnifiedEvent, TimestampedEvent};
+use crate::domain::{TimestampedEvent, events::UnifiedEvent};
 use crate::legacy::database::LegacyDatabase;
 
 pub struct UserAdapter {
@@ -27,7 +27,7 @@ impl UserAdapter {
     pub fn start(
         &mut self,
         cancel_token: CancellationToken,
-    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin {
+    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin + use<> {
         let (user_tx, user_rx) = unbounded();
 
         let db = LegacyDatabase::new();

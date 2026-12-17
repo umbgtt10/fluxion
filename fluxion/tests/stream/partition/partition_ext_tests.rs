@@ -26,7 +26,30 @@ use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
+use futures::channel::oneshot;
+use futures::stream::repeat_with;
 use tokio::task::yield_now;
+
+#[tokio::test]
+async fn partition_both_streams_dropped_releases_an_always_ready_source() {
+    // Arrange
+    let (released_tx, released_rx) = oneshot::channel::<()>();
+    let source = repeat_with(move || {
+        let _held = &released_tx;
+        StreamItem::Value(Sequenced::new(1))
+    });
+    let Partitioned {
+        matching,
+        non_matching,
+    } = source.partition(|value: &i32| *value > 0);
+
+    // Act
+    drop(matching);
+    drop(non_matching);
+
+    // Assert
+    assert!(released_rx.await.is_err());
+}
 
 #[tokio::test]
 async fn test_filter_ordered_then_partition() -> Result<()> {

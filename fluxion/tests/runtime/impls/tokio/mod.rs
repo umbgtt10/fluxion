@@ -4,3 +4,4 @@
 // SPDX-License-Identifier: Apache-2.0
 
 pub mod tokio_runtime_tests;
+pub mod tokio_timer_tests;

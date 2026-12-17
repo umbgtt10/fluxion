@@ -9,7 +9,7 @@ use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStr
 use fluxion_rx::stream::partition::partition_ext::PartitionExt;
 use fluxion_rx::stream::partition::partitioned::Partitioned;
 use fluxion_test_utils::sequenced::Sequenced;
-use futures::{future::join, StreamExt};
+use futures::{StreamExt, future::join};
 use std::hint::black_box;
 use tokio::runtime::Runtime;
 

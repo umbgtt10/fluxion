@@ -6,23 +6,22 @@ A live WebAssembly dashboard demonstrating Fluxion's reactive stream operators w
 
 ### Prerequisites
 
-Ensure you have the following tools installed:
-- **Rust** (stable toolchain)
-- **wasm-pack**: `cargo install wasm-pack`
-- **Node.js** and **npm** (for the development server)
+- **Rust**, with the `wasm32-unknown-unknown` target: `rustup target add wasm32-unknown-unknown`
+- **trunk**, which builds the WASM module and the page: `cargo install trunk`
 
 ### Running the Dashboard
 
-From the project root, run:
+From this directory:
 
-```powershell
-.\scripts\run-dashboard.ps1
+```bash
+trunk serve --release --open
 ```
 
-This script will:
-1. Build the WASM module
-2. Start the development server
-3. Open the dashboard in your default browser at `http://localhost:8080`
+trunk builds into `dist/` and serves it at `http://127.0.0.1:8080`. On Windows, `.\scripts\run-dashboard.ps1`
+builds with trunk and serves `dist/` with Python's `http.server` on port 8080 instead.
+
+`cargo xtask examples`, at the repository root, builds the dashboard for `wasm32` with the other examples; nothing
+runs it in a browser there.
 
 ## Concept
 
@@ -129,7 +128,7 @@ This dashboard demonstrates 8 reactive stream operators. Each operator's behavio
 #### `combine_latest`
 **Purpose:** Merges multiple streams, emitting whenever any source produces a value.
 
-**Implementation:** [`src/processing/combined_stream.rs:35-44`](src/processing/combined_stream.rs#L35-L44)
+**Implementation:** [`src/processing/combined_stream.rs`](src/processing/combined_stream.rs)
 
 ```rust
 sensors
@@ -159,7 +158,7 @@ sensors
 #### `filter` (via `combine_latest` predicate)
 **Purpose:** Allows only values that satisfy a predicate to pass through.
 
-**Implementation:** [`src/processing/combined_stream.rs:44-47`](src/processing/combined_stream.rs#L44-L47)
+**Implementation:** [`src/processing/combined_stream.rs`](src/processing/combined_stream.rs)
 
 ```rust
 |state| {
@@ -175,7 +174,7 @@ sensors
 #### `map_ordered`
 **Purpose:** Transforms each value using a function while preserving order.
 
-**Implementation:** [`src/processing/combined_stream.rs:49-52`](src/processing/combined_stream.rs#L49-L52)
+**Implementation:** [`src/processing/combined_stream.rs`](src/processing/combined_stream.rs)
 
 ```rust
 .map_ordered(|state| {
@@ -195,7 +194,7 @@ All time operators are applied to the combined stream in [`src/processing/result
 #### `debounce` (700ms)
 **Purpose:** Emits a value only after the stream has been idle for the specified duration.
 
-**Implementation:** [`src/processing/result_streams.rs:42-51`](src/processing/result_streams.rs#L42-L51)
+**Implementation:** [`src/processing/result_streams.rs`](src/processing/result_streams.rs)
 
 ```rust
 self.combined_stream
@@ -212,7 +211,7 @@ self.combined_stream
 #### `delay` (1000ms)
 **Purpose:** Time-shifts all values by a fixed duration.
 
-**Implementation:** [`src/processing/result_streams.rs:54-63`](src/processing/result_streams.rs#L54-L63)
+**Implementation:** [`src/processing/result_streams.rs`](src/processing/result_streams.rs)
 
 ```rust
 self.combined_stream
@@ -229,7 +228,7 @@ self.combined_stream
 #### `sample` (1000ms)
 **Purpose:** Periodically emits the most recent value at fixed intervals.
 
-**Implementation:** [`src/processing/result_streams.rs:66-75`](src/processing/result_streams.rs#L66-L75)
+**Implementation:** [`src/processing/result_streams.rs`](src/processing/result_streams.rs)
 
 ```rust
 self.combined_stream
@@ -246,7 +245,7 @@ self.combined_stream
 #### `throttle` (800ms)
 **Purpose:** Enforces a maximum emission rate by dropping values that arrive too quickly.
 
-**Implementation:** [`src/processing/result_streams.rs:78-87`](src/processing/result_streams.rs#L78-L87)
+**Implementation:** [`src/processing/result_streams.rs`](src/processing/result_streams.rs)
 
 ```rust
 self.combined_stream
@@ -263,7 +262,7 @@ self.combined_stream
 #### `timeout` (2000ms)
 **Purpose:** Emits an error if no value arrives within the specified duration.
 
-**Implementation:** [`src/processing/result_streams.rs:90-99`](src/processing/result_streams.rs#L90-L99)
+**Implementation:** [`src/processing/result_streams.rs`](src/processing/result_streams.rs)
 
 ```rust
 self.combined_stream
@@ -299,10 +298,9 @@ wasm-dashboard/
 │       └── dashboard_sink.rs     # Trait definition
 ├── www/
 │   ├── styles.css                # Dashboard styling
-│   └── pkg/                      # Generated WASM (gitignored)
-├── index.html                    # HTML structure
+├── index.html                    # The page trunk builds from
 ├── scripts/
-│   └── run-dashboard.ps1         # Build & serve automation
+│   └── run-dashboard.ps1         # Build & serve, on Windows
 └── Cargo.toml
 ```
 

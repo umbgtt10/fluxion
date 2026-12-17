@@ -9,7 +9,7 @@ use futures::{Stream, StreamExt};
 use tokio::spawn;
 use tokio::task::JoinHandle;
 
-use crate::domain::{events::UnifiedEvent, TimestampedEvent};
+use crate::domain::{TimestampedEvent, events::UnifiedEvent};
 use crate::legacy::file_watcher::LegacyFileWatcher;
 
 pub struct InventoryAdapter {
@@ -24,7 +24,7 @@ impl InventoryAdapter {
     pub fn start(
         &mut self,
         cancel_token: CancellationToken,
-    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin {
+    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin + use<> {
         let (inventory_tx, inventory_rx) = unbounded();
 
         let fw = LegacyFileWatcher::new();

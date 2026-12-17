@@ -10,6 +10,7 @@ use fluxion_rx::time::tokio_timestamped::TokioTimestamped;
 use fluxion_test_utils::helpers::test_channel;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
+use futures::{StreamExt, poll};
 use std::time::Duration;
 use tokio::time::{advance, pause};
 
@@ -22,10 +23,12 @@ async fn poll_next_without_a_value_in_time_emits_a_timeout_error() {
         stream,
         Duration::from_millis(100),
     ));
+    let first_poll = poll!(timed.next());
 
     // Act
     advance(Duration::from_millis(100)).await;
 
     // Assert
+    assert!(first_poll.is_pending());
     assert!(matches!(timed.unwrap_next(100).await, StreamItem::Error(_)));
 }

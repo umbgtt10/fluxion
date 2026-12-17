@@ -19,8 +19,8 @@ use fluxion_test_utils::person::Person;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_receiver_ext::TestReceiverExt;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
-use futures::channel::mpsc::unbounded;
 use futures::StreamExt;
+use futures::channel::mpsc::unbounded;
 use std::time::Duration;
 use tokio::spawn;
 use tokio::time::{advance, pause};
@@ -239,6 +239,7 @@ async fn test_throttle_chained_with_take_while_with() -> Result<()> {
 
     // Act
     filter_tx.unbounded_send(TokioTimestamped::new(true, timer.now()))?;
+    advance(Duration::from_millis(1)).await;
     tx.unbounded_send(TokioTimestamped::new(TestData::person_alice(), timer.now()))?;
 
     // Assert

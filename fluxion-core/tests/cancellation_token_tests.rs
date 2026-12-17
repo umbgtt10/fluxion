@@ -4,12 +4,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::cancellation_token::CancellationToken;
+use futures::FutureExt;
 use futures::future::pending;
 use futures::select;
 use futures::task::noop_waker;
-use futures::FutureExt;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use tokio::spawn;
 use tokio::task::yield_now;
 

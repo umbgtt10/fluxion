@@ -5,8 +5,10 @@
 
 use crate::runtime::timer::Timer;
 use std::time::{Duration, Instant};
-use tokio::time::{sleep, Sleep};
+use tokio::time::{Instant as TokioInstant, Sleep, sleep};
 
+/// The tokio timer. It reads tokio's clock, as its sleeps do: under a paused
+/// clock, `now` moves only when the clock is advanced.
 #[derive(Clone, Debug, Default)]
 pub struct TokioTimer;
 
@@ -20,6 +22,6 @@ impl Timer for TokioTimer {
     }
 
     fn now(&self) -> Self::Instant {
-        Instant::now()
+        TokioInstant::now().into_std()
     }
 }

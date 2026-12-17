@@ -8,8 +8,8 @@
 
 use crate::domain::models::Inventory;
 use fluxion_core::cancellation_token::CancellationToken;
-use futures::{channel::mpsc::UnboundedSender, FutureExt};
-use tokio::time::{sleep, Duration};
+use futures::{FutureExt, channel::mpsc::UnboundedSender};
+use tokio::time::{Duration, sleep};
 
 pub struct LegacyFileWatcher;
 

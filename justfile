@@ -21,12 +21,17 @@ fmt_mode := if env('CI', '') != '' { '--check' } else { '' }
 # under all four at once, as the CI this replaces did.
 std_runtimes := "runtime-tokio,runtime-async-std,runtime-smol,runtime-wasm"
 
+# The nightly the Embassy tests run on, named here alone: CI installs
+# `just --evaluate nightly`. Moving it is a commit of its own, as for the
+# stable toolchain in rust-toolchain.toml.
+nightly := "nightly-2026-12-17"
+
 default:
     @just --list
 
-# Every test and every build check: docs/PLAN-0.9.0.md lists each check the
+# Every test and every build check: docs/history/PLAN-0.9.0.md lists each check the
 # PowerShell scripts and the CI workflow ran and where it went.
-stage1: format consistency builds lints tests runtimes wasm examples
+stage1: format consistency builds lints tests runtimes wasm
 
 # Formatting, the workspace's and the WASM dashboard's.
 format:
@@ -55,10 +60,12 @@ lints:
     cargo clippy --package fluxion-rx --all-targets --features "{{std_runtimes}}" -- -D warnings
     cargo clippy --all-features --lib --bins --examples --workspace -- -D warnings
 
-# The tests under the four host runtimes at once, and the doc tests.
+# The tests under the four host runtimes at once, and the doc tests; then
+# fluxion-core's without `multi-threaded`, as Embassy and WASM build it.
 tests:
     cargo nextest run --workspace --lib --bins --tests --examples --features "{{std_runtimes}}"
     cargo test --doc --workspace --features "{{std_runtimes}}"
+    cargo nextest run --package fluxion-core --no-default-features --features std --tests
 
 # fluxion-rx under one runtime alone: smol, then async-std, each spawning on its
 # own executor, then Embassy on nightly, one thread at a time -- with the
@@ -71,46 +78,28 @@ runtimes:
     cargo test --package fluxion-rx --features runtime-smol --no-default-features --doc readme
     cargo test --package fluxion-rx --features runtime-async-std --no-default-features --test all_tests
     cargo test --package fluxion-rx --features runtime-async-std --no-default-features --doc readme
-    cargo +nightly test --package fluxion-rx --features runtime-embassy --test all_tests -- --test-threads=1
-    cargo +nightly test --package fluxion-rx --features runtime-embassy --doc readme
-    cargo +nightly test --package fluxion-rx --features runtime-embassy --no-default-features --test all_tests -- --test-threads=1
-    cargo +nightly build --package fluxion-rx --no-default-features --features runtime-embassy
+    cargo +{{nightly}} test --package fluxion-rx --features runtime-embassy --test all_tests -- --test-threads=1
+    cargo +{{nightly}} test --package fluxion-rx --features runtime-embassy --doc readme
+    cargo +{{nightly}} test --package fluxion-rx --features runtime-embassy --no-default-features --test all_tests -- --test-threads=1
+    cargo +{{nightly}} build --package fluxion-rx --no-default-features --features runtime-embassy
 
 # fluxion-rx compiled to WASM, tested under Node.js.
 wasm:
     cargo xtask wasm
 
-examples: stream-aggregation legacy-integration embassy-sensors
-
-[working-directory: 'examples/stream-aggregation']
-stream-aggregation:
-    cargo run --release
-
-[working-directory: 'examples/legacy-integration']
-legacy-integration:
-    cargo run --release
-
-# Built for the Cortex-M4F; run for its 30-second demo under QEMU where QEMU is
-# installed, as the script this replaces did.
-[unix]
-[working-directory: 'examples/embassy-sensors']
-embassy-sensors:
-    cargo build --release --target thumbv7em-none-eabihf
-    if command -v qemu-system-arm >/dev/null; then timeout 35 qemu-system-arm -cpu cortex-m4 -machine mps2-an386 -nographic -semihosting-config enable=on,target=native -kernel target/thumbv7em-none-eabihf/release/embassy-sensors || test $? -eq 124; else echo "qemu-system-arm not found: embassy-sensors built, not run"; fi
-
-[windows]
-[working-directory: 'examples/embassy-sensors']
-embassy-sensors:
-    cargo build --release --target thumbv7em-none-eabihf
-
-# The house tools against their baselines: shape and style, design, tests,
-# duplication, CRAP, mirrored tests, file risk, unused dependencies and the
-# supply chain.
+# Every example run, then the house tools against their baselines: shape and
+# style, design, tests, duplication, CRAP, mirrored tests, file risk, unused
+# dependencies and the supply chain.
 stage2:
     cargo xtask stage2
 
-# On demand only: nothing commits benchmark results back.
-bench:
+# The examples alone: stream-aggregation and legacy-integration on the host,
+# embassy-sensors on the Cortex-M4F under QEMU, the WASM dashboard built.
+examples:
+    cargo xtask examples
+
+# The benchmarks, on demand only: nothing commits their results back.
+stage3:
     cargo bench -p fluxion-core -p fluxion-rx
 
 # On demand: an HTML coverage report.

@@ -8,6 +8,20 @@ use fluxion_test_utils::sequenced::Sequenced;
 use std::cmp::Ordering;
 
 #[test]
+fn cmp_same_timestamp_orders_by_value() {
+    // Arrange
+    let smaller = Sequenced::with_timestamp(1, 7);
+
+    // Act
+    let larger = Sequenced::with_timestamp(2, 7);
+
+    // Assert
+    assert_ne!(smaller, larger);
+    assert_eq!(smaller.cmp(&larger), Ordering::Less);
+    assert_eq!(smaller.partial_cmp(&larger), Some(Ordering::Less));
+}
+
+#[test]
 fn test_sequenced_clone_independence() {
     // Arrange
     let original = Sequenced::new(vec![1, 2, 3]);

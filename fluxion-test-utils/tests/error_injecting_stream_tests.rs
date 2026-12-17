@@ -6,7 +6,7 @@
 use fluxion_core::fluxion_error::FluxionError;
 use fluxion_core::stream_item::StreamItem;
 use fluxion_test_utils::{error_injecting_stream::ErrorInjectingStream, sequenced::Sequenced};
-use futures::{stream, StreamExt};
+use futures::{StreamExt, stream};
 
 #[tokio::test]
 async fn test_error_injection_at_position() {

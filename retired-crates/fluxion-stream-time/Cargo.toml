@@ -1,0 +1,13 @@
+[package]
+name = "fluxion-stream-time"
+version = "0.9.0"
+edition = "2024"
+authors = ["umberto.gotti@umbertogotti.dev"]
+license = "Apache-2.0"
+repository = "https://github.com/umbgtt10/fluxion"
+description = "Retired: fluxion-stream-time ended at 0.8.0; its code is fluxion-rx's `fluxion_rx::time` module."
+readme = "README.md"
+
+# A crate of its own, outside fluxion's workspace: its last release, published
+# once and never built by the workspace.
+[workspace]

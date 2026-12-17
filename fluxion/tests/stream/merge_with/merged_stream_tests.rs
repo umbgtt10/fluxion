@@ -20,7 +20,7 @@ use fluxion_test_utils::plant::Plant;
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
-use futures::{select, FutureExt, StreamExt};
+use futures::{FutureExt, StreamExt, select};
 use std::time::Duration;
 use tokio::spawn;
 use tokio::time::sleep;
@@ -133,6 +133,60 @@ impl Repository {
 }
 
 #[tokio::test]
+async fn merge_with_function_keeps_its_captures_across_values() -> Result<()> {
+    // Arrange
+    let (tx, stream) = test_channel::<Sequenced<u32>>();
+    let mut calls = 0_u32;
+    let mut merged = MergedStream::seed::<Sequenced<u32>>(()).merge_with(
+        stream,
+        move |_value: u32, _state: &mut ()| {
+            calls += 1;
+            calls
+        },
+    );
+    tx.unbounded_send(Sequenced::with_timestamp(10, 1))?;
+    let first = merged.unwrap_next(500).await;
+
+    // Act
+    tx.unbounded_send(Sequenced::with_timestamp(20, 2))?;
+    let second = merged.unwrap_next(500).await;
+
+    // Assert
+    assert_eq!(first.into_inner(), 1);
+    assert_eq!(second.into_inner(), 2);
+
+    Ok(())
+}
+
+#[tokio::test]
+async fn merge_with_values_ready_together_update_state_in_timestamp_order() -> Result<()> {
+    // Arrange
+    let (first_tx, first_stream) = test_channel::<Sequenced<u32>>();
+    let (second_tx, second_stream) = test_channel::<Sequenced<u32>>();
+    first_tx.unbounded_send(Sequenced::with_timestamp(5, 5))?;
+    second_tx.unbounded_send(Sequenced::with_timestamp(3, 3))?;
+    let mut merged = MergedStream::seed::<Sequenced<Vec<u32>>>(Vec::new())
+        .merge_with(first_stream, |value: u32, seen: &mut Vec<u32>| {
+            seen.push(value);
+            seen.clone()
+        })
+        .merge_with(second_stream, |value: u32, seen: &mut Vec<u32>| {
+            seen.push(value);
+            seen.clone()
+        });
+
+    // Act
+    let first = merged.unwrap_next(500).await;
+    let second = merged.unwrap_next(500).await;
+
+    // Assert
+    assert_eq!(first.into_inner(), vec![3]);
+    assert_eq!(second.into_inner(), vec![3, 5]);
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
     // Arrange
     // Merge a subject-driven plant stream with a secondary subject to apply a running height bonus.
@@ -156,9 +210,7 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
             other => other,
         })
         .into_stream()
-        .filter_ordered(
-            |item| !matches!(item, TestData::Plant(ref p) if p.species == "BonusMarker"),
-        );
+        .filter_ordered(|item| !matches!(item, TestData::Plant(p) if p.species == "BonusMarker"));
 
     // Act
     // Use explicit timestamps to enforce merge order: bonus first, then plant

@@ -2,9 +2,10 @@
 
 ## Meaning
 
-Fluxion is a Rust reactive streams library with **temporal ordering**: every operator processes items in timestamp
-order, not arrival order. It runs on Tokio (the default), smol, async-std, WASM and Embassy (`no_std` + `alloc`),
-with no `unsafe` code.
+Fluxion is a Rust reactive streams library with **temporal ordering**: items carry their timestamps, and operators that
+combine streams order them by timestamp (ADR-0001). It runs on Tokio (the default), smol, async-std, WASM and Embassy
+(`no_std` + `alloc`), with no `unsafe` code. Every decision it lives by is an ADR in `docs/ADRs/`; read the one that
+touches a change before making it.
 
 The crates are published on crates.io. Nothing is published, tagged or version-bumped without the owner's explicit go.
 
@@ -20,28 +21,31 @@ Run:
 If either gate is not green, the work is not complete. CI runs the same two commands.
 
 **Stage 1 is every test and every build check**: formatting, clippy, the `no_std` and embedded builds, the docs, the
-feature gating (`cargo xtask feature-gating`: each runtime exposes its operators and only those), and the tests under
-each runtime -- the four std runtimes, Embassy on nightly,
-WASM under Node.js -- with the doc tests and the examples, embassy-sensors under QEMU. `docs/PLAN-0.9.0.md` lists
-every check the PowerShell scripts ran and where it went; none was dropped.
+feature gating (`cargo xtask feature-gating`: each runtime exposes its operators and only those, and `runtime-wasm`
+builds off `wasm32`), and the tests under
+each runtime -- the four std runtimes, fluxion-core without `multi-threaded`, Embassy on nightly,
+WASM under Node.js -- with the doc tests (ADR-0013). The PowerShell scripts the stages replaced are in
+`docs/history/ci/`; none of their checks was dropped.
 
-**Stage 2 is `cargo xtask stage2`**: the house tools against their baselines, so it fails only on what a change adds.
+**Stage 2 is `cargo xtask stage2`**: every example run, then the house tools against their baselines, so it fails only
+on what a change adds.
 
 | gate | asks |
 |---|---|
+| examples (`cargo xtask examples`) | does every example build and run to its end: stream-aggregation and legacy-integration on the host, embassy-sensors on the Cortex-M4F under QEMU (`qemu-system-arm`), the WASM dashboard built for `wasm32` |
 | `cargo stern4rust` | do the house coding rules of shape and style hold |
 | `cargo grout4rust` | do the house design rules hold |
 | `cargo shuck4rust` | do the house test rules hold |
 | `cargo dry4rust` | did this change add duplicated code |
 | `cargo crap4rust` | is any function complex and untested |
-| `cargo twin4rust` | does every source file have a mirrored test file |
+| `cargo twin4rust` | does every xtask source file have a mirrored test file |
 | `cargo iceberg4rust` | is any file's private implementation risk too high |
 | `cargo shear` | is any dependency unused or misplaced |
 | `cargo deny` | do the dependencies carry an advisory, a refused licence or a foreign source |
 
 A baseline only shrinks: an entry removed is admitted, one added is not.
 
-Benchmarks run on demand only (`just bench`); nothing commits their results back.
+**Stage 3 is the benchmarks**, on demand only (`just stage3`); nothing commits their results back.
 
 Dependencies move in ripe4rust rounds (`just ripe`), each unit under the gates and in a commit of its own.
 
@@ -49,21 +53,24 @@ Dependencies move in ripe4rust rounds (`just ripe`), each unit under the gates a
 `cargo install cargo-stern4rust cargo-grout4rust cargo-shuck4rust cargo-dry4rust cargo-crap4rust cargo-twin4rust cargo-iceberg4rust cargo-ripe4rust`
 `cargo install --locked cargo-shear`
 `cargo install --locked cargo-deny --version 0.20.2`
-Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the nightly toolchain (Embassy).
+Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the nightly the justfile names (Embassy):
+`rustup toolchain install "$(just --evaluate nightly)" --profile minimal`.
 
 ## Architecture
 
 | crate | holds |
 |---|---|
-| `fluxion-core` | the traits (`HasTimestamp`, `Timestamped`), `StreamItem`, `FluxionError`, subjects; no runtime: one feature, `multi-threaded`, asks `Send + Sync` |
+| `fluxion-core` | the traits (`HasTimestamp`, `Timestamped`), `StreamItem`, `FluxionError`, subjects, `FluxionMutex`; no runtime: features `std`, `alloc`, and `multi-threaded`, which asks `Send + Sync` |
 | `fluxion-rx` | the library, by module: `stream` (the operators: `combine_latest`, `ordered_merge`, ...), `time` (debounce, throttle, delay, sample, timeout), `exec` (`subscribe`, `subscribe_latest`), `runtime` (the runtime abstraction and `FluxionTask`, which spawns on it), `ordered_merge` (a generic ordered merge) |
 | `fluxion-test-utils` | `Sequenced<T>` and the test fixtures |
 
-Its tests are one target, `fluxion/tests/all_tests.rs`, a folder a module. The README's examples are doc tests of
-`fluxion-rx`: `fluxion/src/readme.rs` includes the README, under `cfg(doctest)` alone.
-One ordered merge, `ordered_merge::indexed_ordered_merge::IndexedOrderedMerge`, under both `ordered_merge`'s
-`OrderedMerge` and the stream operators' `ordered_merge`. The docs and examples follow next (`docs/PLAN-0.9.0.md`,
-S6d).
+`retired-crates/` holds the last release, 0.9.0, of each crate fluxion ended: no code, a page saying where the code
+went, and a `compile_error!` saying the same. Each is a package outside the workspace, published once with
+`cargo publish --no-verify`; no gate builds it.
+
+Its tests are one target, `fluxion/tests/all_tests.rs`, a folder a module. One ordered merge,
+`ordered_merge::indexed_ordered_merge::IndexedOrderedMerge`, under both `ordered_merge`'s `OrderedMerge` and the stream
+operators' `ordered_merge`.
 
 ### HasTimestamp and Timestamped
 
@@ -77,8 +84,8 @@ through a stream like data, with no short-circuit, and `.on_error()` handles the
 
 ### Temporal ordering
 
-Operators buffer and reorder by timestamp through the ordered merge: an item arriving late with an earlier timestamp is
-sequenced before newer ones.
+Operators that combine streams merge them through the ordered merge (ADR-0001): one item held per stream, the smallest
+ready one first, never waiting for a stream that is pending. Order holds among the items ready together, not globally.
 
 ### Runtimes
 
@@ -86,6 +93,20 @@ Tokio is the default. The others are features: `runtime-smol`, `runtime-async-st
 RUSTSEC-2025-0052; kept for now), `runtime-wasm`, `runtime-embassy`. Under Embassy, `partition`, `share` and
 `subscribe_latest` are absent: they spawn tasks. The tokio, smol and async-std runtimes switch on `fluxion-core`'s
 `multi-threaded`.
+
+### Documentation (ADR-0016)
+
+| kind | home |
+|---|---|
+| what an operator or type does: behaviour, errors, emitted timestamp, runtimes, a runnable example | its rustdoc, on the trait method for an operator |
+| why fluxion is built the way it is | an ADR in `docs/ADRs/`, numbered, never renumbered or deleted |
+| how to use it across operators | a guide in `docs/guides/`, short |
+| what fluxion is and how to start | `README.md`, the crates.io page of `fluxion-rx` |
+| what changed | `CHANGELOG.md` |
+
+Every Rust block in the README and the guides is a doc test of `fluxion-rx`: `fluxion/src/readme.rs` and
+`fluxion/src/guides.rs` include them under `cfg(doctest)` alone. A change to an operator updates its rustdoc in the same
+commit. Retired text moves verbatim to `docs/history/`.
 
 ## Strict Rules
 
@@ -136,6 +157,7 @@ No `unsafe` code. No `.unwrap()`: the `?` operator or explicit handling.
 
 - integration tests only, under each crate's `tests/`, one test file per source file, named `<file>_tests.rs`
 - in `all_tests.rs`, test files referenced one by one, without `#[path = ...]`
+- test names: `<method>_<description>_<outcome>`, `<method>` the function called in Act
 - `// Arrange`, `// Act`, `// Assert`; `// Arrange & Act` or `// Act & Assert` where two coincide; one Arrange, but
   several Act/Assert pairs are allowed
 - no messages in assertions and no other comments: the name and the structure say it

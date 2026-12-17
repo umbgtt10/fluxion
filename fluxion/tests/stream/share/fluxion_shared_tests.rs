@@ -22,8 +22,9 @@ use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::StreamExt;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use tokio::task::yield_now;
 
 #[tokio::test]
 async fn drop_closes_subject_and_cancels_task() {
@@ -393,7 +394,7 @@ async fn shared_multiple_errors_propagate_in_order() -> Result<()> {
     // Assert
     assert!(matches!(
         sub.unwrap_next(500).await,
-        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
 
     assert!(matches!(
@@ -427,15 +428,15 @@ async fn shared_propagates_error_and_closes_all_subscribers() -> Result<()> {
     // Assert
     assert!(matches!(
         sub1.unwrap_next(500).await,
-        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
     assert!(matches!(
         sub2.unwrap_next(500).await,
-        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
     assert!(matches!(
         sub3.unwrap_next(500).await,
-        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
 
     assert!(matches!(
@@ -742,11 +743,11 @@ async fn shared_with_on_error_allows_selective_handling() -> Result<()> {
     // Assert
     assert!(matches!(
         tolerant.unwrap_next(500).await,
-        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
     assert!(matches!(
         strict.unwrap_next(500).await,
-        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(ref p) if p.name == "Alice")
+        StreamItem::Value(ref v) if matches!(v.value(), TestData::Person(p) if p.name == "Alice")
     ));
 
     // Note: After error, the shared stream closes, so we check strict first
@@ -1011,6 +1012,31 @@ async fn subscribe_after_close_returns_error() {
 
     // Assert
     assert!(matches!(result, Err(SubjectError::Closed)));
+}
+
+#[tokio::test]
+async fn subscribe_first_subscriber_receives_items_sent_before_it() -> Result<()> {
+    // Arrange
+    let (tx, source) = test_channel::<Sequenced<i32>>();
+    tx.unbounded_send(Sequenced::with_timestamp(1, 1))?;
+    tx.unbounded_send(Sequenced::with_timestamp(2, 2))?;
+    let shared = source.share();
+    yield_now().await;
+
+    // Act
+    let mut subscriber = shared.subscribe()?;
+
+    // Assert
+    assert_eq!(
+        subscriber.unwrap_next(500).await,
+        StreamItem::Value(Sequenced::with_timestamp(1, 1))
+    );
+    assert_eq!(
+        subscriber.unwrap_next(500).await,
+        StreamItem::Value(Sequenced::with_timestamp(2, 2))
+    );
+
+    Ok(())
 }
 
 #[tokio::test]

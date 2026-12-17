@@ -16,6 +16,7 @@ use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use futures::{Stream, StreamExt};
 
+/// The [`subscribe_latest`](SubscribeLatestExt::subscribe_latest) operator.
 #[cfg_attr(
     any(
         all(feature = "runtime-tokio", not(target_arch = "wasm32")),
@@ -30,27 +31,72 @@ use futures::{Stream, StreamExt};
     feature = "runtime-async-std"
 )), async_trait(?Send))]
 pub trait SubscribeLatestExt<T>: Stream<Item = T> + Sized {
-    /// Subscribes to the stream, automatically cancelling processing of older items when new items arrive.
+    /// Runs `on_next_func` on the latest item: items that arrive while a handler
+    /// runs replace one another, and the last of them is handled next.
     ///
-    /// This method is ideal for scenarios where you only care about processing the most recent
-    /// value and want to abandon work on outdated values.
+    /// An item that finds no handler running starts a task, spawned with
+    /// [`FluxionTask`], that runs the handler on it, then on the item waiting,
+    /// if any. A handler in flight is never cancelled, and at most one runs at
+    /// a time. `subscribe_latest` pulls the whole stream, then waits for the
+    /// handler in flight and the item waiting. The stream must be `Unpin`.
     ///
-    /// # Behavior
+    /// The handler gets `cancellation_token`, or a new token if `None`;
+    /// `subscribe_latest` never cancels it. Once it is cancelled, new items are
+    /// dropped and the item waiting is not handled, but the stream is still
+    /// pulled to its end, and the returned future resolves once the handler in
+    /// flight has finished.
     ///
-    /// - Only one processing task runs at a time per stream
-    /// - When a new item arrives during processing, it queues as "latest"
-    /// - After current processing completes, the latest queued item is processed
-    /// - Intermediate items between current and latest are discarded
+    /// # Errors
     ///
-    /// # Arguments
+    /// An `Err` from `on_next_func` goes to the required `on_error_callback`,
+    /// and the task goes on. `subscribe_latest` always resolves to `Ok(())`.
     ///
-    /// * `on_next_func` - Async function called for each item
-    /// * `on_error_callback` - Error handler for processing failures
-    /// * `cancellation_token` - Optional token to stop all processing
+    /// # Timestamps
     ///
-    /// # See Also
+    /// None are read or set.
     ///
-    /// - [`subscribe`](crate::exec::subscribe::subscribe_ext::SubscribeExt::subscribe) - Sequential processing of all items
+    /// # Runtimes
+    ///
+    /// Compiled with `runtime-tokio`, `runtime-smol` or `runtime-async-std`, or
+    /// on `wasm32`: not under Embassy alone, where a library cannot spawn.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use fluxion_core::cancellation_token::CancellationToken;
+    /// use fluxion_rx::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt;
+    /// use futures::lock::Mutex;
+    /// use std::sync::Arc;
+    /// use std::time::Duration;
+    /// use tokio::time::sleep;
+    ///
+    /// # #[tokio::main(flavor = "current_thread", start_paused = true)]
+    /// # async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let (tx, rx) = async_channel::unbounded::<i32>();
+    /// let handled = Arc::new(Mutex::new(Vec::new()));
+    /// let sink = handled.clone();
+    /// let on_next = move |value: i32, _token: CancellationToken| {
+    ///     let sink = sink.clone();
+    ///     async move {
+    ///         sleep(Duration::from_millis(100)).await;
+    ///         sink.lock().await.push(value);
+    ///         Ok::<(), String>(())
+    ///     }
+    /// };
+    /// let subscription =
+    ///     tokio::spawn(Box::pin(rx).subscribe_latest(on_next, |_: String| {}, None));
+    ///
+    /// tx.try_send(1)?;
+    /// sleep(Duration::from_millis(10)).await;
+    /// tx.try_send(2)?;
+    /// tx.try_send(3)?;
+    /// drop(tx);
+    ///
+    /// subscription.await??;
+    /// assert_eq!(*handled.lock().await, [1, 3]);
+    /// # Ok(())
+    /// # }
+    /// ```
     async fn subscribe_latest<F, Fut, E, OnError>(
         self,
         on_next_func: F,
@@ -119,6 +165,7 @@ where
                     let task = FluxionTask::spawn(|task_cancel| async move {
                         while let Some(item) = state_for_task.get_item().await {
                             if task_cancel.is_cancelled() || cancellation_token.is_cancelled() {
+                                state_for_task.abandon_processing().await;
                                 break;
                             }
 

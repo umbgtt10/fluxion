@@ -1,8 +1,8 @@
 name: CI
 
 # The same two commands as a local run: `just stage1` is every test and every
-# build check, `just stage2` the house tools against their baselines. The
-# toolchain is the one rust-toolchain.toml pins.
+# build check, `just stage2` every example run, then the house tools against
+# their baselines. The toolchain is the one rust-toolchain.toml pins.
 on:
   push:
     branches: [main]
@@ -28,15 +28,17 @@ jobs:
         with:
           node-version: 22
 
-      - name: Toolchains
+      - name: Toolchain
         shell: bash
-        run: |
-          rustup show active-toolchain
-          rustup toolchain install nightly --profile minimal
+        run: rustup show active-toolchain
 
       - name: Tools
         shell: bash
         run: cargo install --locked just cargo-nextest wasm-pack
+
+      - name: Nightly, as the justfile names it
+        shell: bash
+        run: rustup toolchain install "$(just --evaluate nightly)" --profile minimal
 
       - name: Cache cargo registry and target
         uses: actions/cache@v4
@@ -60,6 +62,8 @@ jobs:
 
       - name: Tools
         run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-system-arm
           rustup component add llvm-tools-preview
           cargo install --locked just cargo-llvm-cov cargo-shear
           cargo install --locked cargo-deny --version 0.20.2

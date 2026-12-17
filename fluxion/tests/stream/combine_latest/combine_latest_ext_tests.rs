@@ -19,10 +19,10 @@ use fluxion_test_utils::helpers::{test_channel, test_channel_with_errors, unwrap
 use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::TestData;
 use fluxion_test_utils::test_stream_ext::TestStreamExt;
-use futures::channel::mpsc::UnboundedSender;
 use futures::Stream;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use futures::channel::mpsc::UnboundedSender;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 static COMBINE_FILTER: fn(&CombinedState<TestData, u64>) -> bool = |_| true;
 static FILTER: fn(&CombinedState<TestData>) -> bool = |_: &CombinedState<TestData>| true;

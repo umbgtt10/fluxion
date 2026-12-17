@@ -5,10 +5,10 @@
 
 use crate::domain::models::User;
 use fluxion_core::cancellation_token::CancellationToken;
-use futures::channel::mpsc::UnboundedSender;
 use futures::FutureExt;
+use futures::channel::mpsc::UnboundedSender;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tokio::time::{sleep, Duration};
+use tokio::time::{Duration, sleep};
 
 pub struct LegacyDatabase {
     user_id_counter: AtomicU64,

@@ -62,12 +62,13 @@ fn gates_of_three_packages_keep_the_threshold_and_the_manifest() {
     }
     let calls = runner.calls();
     assert_eq!(calls.len(), 3);
-    assert!(calls.iter().all(|call| call
-        .windows(2)
-        .any(|pair| pair[0] == "--threshold" && pair[1] == "15")
-        && call
-            .windows(2)
-            .any(|pair| pair[0] == "--manifest-path" && pair[1] == "core/Cargo.toml")));
+    assert!(calls.iter().all(|call| {
+        call.windows(2)
+            .any(|pair| pair[0] == "--threshold" && pair[1] == "15")
+            && call
+                .windows(2)
+                .any(|pair| pair[0] == "--manifest-path" && pair[1] == "core/Cargo.toml")
+    }));
 }
 
 // crap4rust names the report it writes after every package it measures,

@@ -11,8 +11,8 @@ use fluxion_rx::time::delay::delay_ext::DelayExt;
 use fluxion_rx::time::sample::sample_ext::SampleExt;
 use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
-use futures::stream::Stream;
 use futures::StreamExt;
+use futures::stream::Stream;
 use std::pin::Pin;
 use std::time::Duration;
 

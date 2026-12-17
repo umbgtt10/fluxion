@@ -28,17 +28,25 @@ use crate::runtime::impls::tokio::tokio_runtime::TokioRuntime;
     not(feature = "runtime-smol"),
     not(feature = "runtime-async-std"),
     not(feature = "runtime-embassy"),
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
 use crate::runtime::impls::wasm::wasm_runtime::WasmRuntime;
 
 #[cfg(all(feature = "runtime-tokio", not(target_arch = "wasm32")))]
+/// The runtime whose timer the time operators use: in this build, tokio's.
+///
+/// The enabled runtime features choose it by precedence: tokio (not on
+/// `wasm32`), then smol, async-std, Embassy and WASM (on `wasm32` only).
 pub type DefaultRuntime = TokioRuntime;
 
 #[cfg(all(
     not(all(feature = "runtime-tokio", not(target_arch = "wasm32"))),
     feature = "runtime-smol"
 ))]
+/// The runtime whose timer the time operators use: in this build, smol's.
+///
+/// The enabled runtime features choose it by precedence: tokio (not on
+/// `wasm32`), then smol, async-std, Embassy and WASM (on `wasm32` only).
 pub type DefaultRuntime = SmolRuntime;
 
 #[cfg(all(
@@ -46,6 +54,10 @@ pub type DefaultRuntime = SmolRuntime;
     not(feature = "runtime-smol"),
     feature = "runtime-async-std"
 ))]
+/// The runtime whose timer the time operators use: in this build, async-std's.
+///
+/// The enabled runtime features choose it by precedence: tokio (not on
+/// `wasm32`), then smol, async-std, Embassy and WASM (on `wasm32` only).
 pub type DefaultRuntime = AsyncStdRuntime;
 
 #[cfg(all(
@@ -54,6 +66,10 @@ pub type DefaultRuntime = AsyncStdRuntime;
     not(feature = "runtime-async-std"),
     feature = "runtime-embassy"
 ))]
+/// The runtime whose timer the time operators use: in this build, Embassy's.
+///
+/// The enabled runtime features choose it by precedence: tokio (not on
+/// `wasm32`), then smol, async-std, Embassy and WASM (on `wasm32` only).
 pub type DefaultRuntime = EmbassyRuntime;
 
 #[cfg(all(
@@ -61,6 +77,10 @@ pub type DefaultRuntime = EmbassyRuntime;
     not(feature = "runtime-smol"),
     not(feature = "runtime-async-std"),
     not(feature = "runtime-embassy"),
-    feature = "runtime-wasm"
+    all(feature = "runtime-wasm", target_arch = "wasm32")
 ))]
+/// The runtime whose timer the time operators use: in this build, the WASM one.
+///
+/// The enabled runtime features choose it by precedence: tokio (not on
+/// `wasm32`), then smol, async-std, Embassy and WASM (on `wasm32` only).
 pub type DefaultRuntime = WasmRuntime;

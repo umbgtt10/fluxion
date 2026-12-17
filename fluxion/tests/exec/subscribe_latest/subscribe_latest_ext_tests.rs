@@ -10,9 +10,13 @@ use fluxion_test_utils::sequenced::Sequenced;
 use fluxion_test_utils::test_data::TestData;
 use futures::channel::mpsc::unbounded;
 use futures::lock::Mutex as FutureMutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use futures::poll;
+use futures::stream::iter;
+use std::convert::Infallible;
 use std::sync::Arc;
 use std::sync::Mutex as StdMutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::task::Poll;
 use tokio::spawn;
 use tokio::task::yield_now;
 use tokio_stream::StreamExt as _;
@@ -25,6 +29,28 @@ impl TestError {
     fn new(msg: impl Into<String>) -> Self {
         Self(msg.into())
     }
+}
+
+#[tokio::test]
+async fn subscribe_latest_cancelled_with_an_item_queued_returns() {
+    // Arrange
+    let token = CancellationToken::new();
+    let mut subscription = Box::pin(iter(vec![1, 2]).subscribe_latest(
+        |_item: i32, _token: CancellationToken| async { Ok::<(), Infallible>(()) },
+        |_error: Infallible| {},
+        Some(token.clone()),
+    ));
+    let first_poll = poll!(subscription.as_mut());
+
+    // Act
+    token.cancel();
+    let result = match first_poll {
+        Poll::Ready(result) => result,
+        Poll::Pending => subscription.await,
+    };
+
+    // Assert
+    assert!(result.is_ok());
 }
 
 #[tokio::test]
@@ -278,8 +304,8 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation() -> Result<
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurrent_processing(
-) -> Result<()> {
+async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurrent_processing()
+-> Result<()> {
     // Arrange
     let active_count = Arc::new(AtomicUsize::new(0));
     let max_concurrent = Arc::new(AtomicUsize::new(0));
@@ -367,8 +393,8 @@ async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_no_concurren
 }
 
 #[tokio::test]
-async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_token_empty_stream(
-) -> Result<()> {
+async fn test_subscribe_latest_no_skipping_no_error_no_cancellation_token_empty_stream()
+-> Result<()> {
     // Arrange
     let collected_items = Arc::new(FutureMutex::new(Vec::<TestData>::new()));
     let collected_items_clone = collected_items.clone();

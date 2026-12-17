@@ -51,8 +51,8 @@ use crate::subject_error::SubjectError;
 use alloc::boxed::Box;
 use alloc::sync::Arc;
 use alloc::vec::Vec;
-use async_channel::unbounded;
 use async_channel::Sender;
+use async_channel::unbounded;
 use core::pin::Pin;
 
 struct SubjectState<T> {

@@ -13,6 +13,10 @@ struct ProcessingState<T> {
     pub is_processing: bool,
 }
 
+/// The state [`subscribe_latest`] shares with the task it spawns: the item
+/// waiting, whether a handler is running, and the task's [`FluxionTask`].
+///
+/// [`subscribe_latest`]: crate::exec::subscribe_latest::subscribe_latest_ext::SubscribeLatestExt::subscribe_latest
 #[derive(Debug)]
 pub struct SubscribeLatestContext<T> {
     state: FutureMutex<ProcessingState<T>>,
@@ -21,6 +25,12 @@ pub struct SubscribeLatestContext<T> {
 }
 
 impl<T> SubscribeLatestContext<T> {
+    pub async fn abandon_processing(&self) {
+        let mut state = self.state.lock().await;
+        state.item = None;
+        state.is_processing = false;
+    }
+
     pub async fn enqueue_and_try_start_processing(&self, value: T) -> bool {
         let mut state = self.state.lock().await;
         state.item = Some(value);
@@ -69,13 +79,10 @@ impl<T> SubscribeLatestContext<T> {
 
     pub async fn wait_for_processing_complete(&self) {
         loop {
-            {
-                let state = self.state.lock().await;
-                if !state.is_processing {
-                    return;
-                }
-            }
             let listener = self.processing_complete.listen();
+            if !self.state.lock().await.is_processing {
+                return;
+            }
             listener.await;
         }
     }

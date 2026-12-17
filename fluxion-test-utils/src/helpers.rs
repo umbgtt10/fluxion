@@ -4,9 +4,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use fluxion_core::stream_item::StreamItem;
-use futures::channel::mpsc::{unbounded, UnboundedSender};
-use futures::stream::StreamExt;
 use futures::Stream;
+use futures::channel::mpsc::{UnboundedSender, unbounded};
+use futures::stream::StreamExt;
 
 /// Unwraps a `StreamItem::Value`, panicking if it's an error.
 ///
@@ -67,8 +67,8 @@ pub fn unwrap_value<T>(item: Option<StreamItem<T>>) -> T {
 /// // let item = unwrap_value(Some(stream.unwrap_next(500).await));
 /// # }
 /// ```
-pub fn test_channel<T: Send + 'static>(
-) -> (UnboundedSender<T>, impl Stream<Item = StreamItem<T>> + Send) {
+pub fn test_channel<T: Send + 'static>()
+-> (UnboundedSender<T>, impl Stream<Item = StreamItem<T>> + Send) {
     let (tx, rx) = unbounded();
     let stream = rx.map(StreamItem::Value);
     (tx, stream)

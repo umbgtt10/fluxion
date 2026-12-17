@@ -12,6 +12,14 @@ use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
 use pin_project::pin_project;
 
+/// One value in flight in a [`DelayStream`]: resolves to it, as a
+/// `StreamItem::Value`, when its sleep completes.
+///
+/// # Panics
+///
+/// Polled again after it resolved.
+///
+/// [`DelayStream`]: crate::time::delay::delay_stream::DelayStream
 #[pin_project]
 pub struct DelayFuture<T, R>
 where
@@ -28,6 +36,7 @@ where
     T: HasTimestamp<Timestamp = R::Instant>,
     R: Runtime,
 {
+    /// Holds `value` until `delay` completes.
     pub fn new(delay: <R::Timer as Timer>::Sleep, value: T) -> Self {
         Self {
             delay,

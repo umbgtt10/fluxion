@@ -7,9 +7,9 @@ use super::DashboardSink;
 use fluxion_core::cancellation_token::CancellationToken;
 use std::cell::RefCell;
 use std::rc::Rc;
-use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
-use web_sys::{console, window, Document, HtmlButtonElement, HtmlElement};
+use wasm_bindgen::prelude::*;
+use web_sys::{Document, HtmlButtonElement, HtmlElement, console, window};
 
 pub struct DashboardUI {
     sensor1_window: HtmlElement,

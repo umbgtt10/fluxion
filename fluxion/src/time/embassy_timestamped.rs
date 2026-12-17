@@ -6,4 +6,5 @@
 use crate::runtime::impls::embassy::embassy_runtime::EmbassyRuntime;
 use crate::time::instant_timestamped::InstantTimestamped;
 
+/// An [`InstantTimestamped`] for Embassy: its timestamp is an `EmbassyInstant`.
 pub type EmbassyTimestamped<T> = InstantTimestamped<T, EmbassyRuntime>;

@@ -83,6 +83,7 @@ One branch, one revertable commit per slice, stages 1 and 2 green after each fro
 | S8 | dependencies, in ripe4rust rounds |
 | S9 | the history rewrite and force push (confirmed by the owner right before) |
 | S10 | release 0.9.0 (the owner's go); the README's dependency versions by hand (S7d4) |
+| S11 | every example run by `cargo xtask examples`, the first part of `just stage2`; the benchmarks become `just stage3` |
 
 ## S3, as built
 
@@ -618,7 +619,7 @@ test data and the rest of grout4rust's; S7e7 the dry4rust group.
   `impl DerefMut<Target = T>`, the two guards being different types. Its three tests were written first and failed
   for want of it. The eleven operators, `FluxionSubject` and three test files hold it; two of those test files had
   imported `MutexLike` only because `Arc<parking_lot::Mutex<T>>` implements it, and no longer do.
-- `docs/FUTURE_ARCHITECTURE.md`'s plan stands: the operators on their runtime's `Runtime::Mutex`, and
+- `FUTURE_ARCHITECTURE.md`'s plan, now ADR-0017, stands: the operators on their runtime's `Runtime::Mutex`, and
   `FluxionMutex` gone, in 0.11. `CLAUDE.md`'s no-shims rule says what the gate does not catch.
 
 ## S8, the dependencies, in rounds
@@ -715,6 +716,52 @@ choice: strip the reports and keep the code history, and delete the nine old bra
   collected the old objects.
 - The local branches and tags moved onto the rewritten history; this branch's tree is unchanged.
 - For S10: the merge brings `main` the on-demand `bench.yml`, after which the Benchmarks workflow can be enabled again.
+
+## S11, as built (2026-12-16)
+
+- The owner asked for every example to run in stage 2, from one xtask action as the old `build.ps1` did, and for the
+  benchmarks to move to stage 3 or later.
+- `cargo xtask examples` runs `xtask::examples::example_catalogue::ExampleCatalogue`'s four examples, each an
+  `ExampleGate` of build and run steps, each step an `Invocation` the `CommandRunner` runs from the example's directory,
+  killed past its time limit:
+  - stream-aggregation and legacy-integration: `cargo build --release`, then `cargo run --release` within 120 s.
+  - embassy-sensors: built for `thumbv7em-none-eabihf`, then run on QEMU's mps2-an386 within 60 s. The firmware
+    exits through semihosting after its 30-second demo, so a run past the limit fails; the recipe it replaces
+    accepted `timeout`'s 124. `qemu-system-arm` missing fails the gate instead of skipping the run.
+  - wasm-dashboard: built for `wasm32-unknown-unknown`. Nothing built it before; it is a browser page, so nothing
+    here runs it.
+- `just stage2` is `cargo xtask stage2`: the examples first, then the house tools. Stage 1 no longer runs them.
+  `just examples` runs them alone; `just stage3` is the benchmarks, on demand as `just bench` was.
+- CI's stage-2 job installs `qemu-system-arm`.
+- A time limit counts in ticks of an injected `Ticker`: `SystemTicker` sleeps one period per tick, and the test's
+  `NoWaitTicker` does not, so the time-limit test waits for nothing (grout4rust's `injected-time`, shuck4rust's
+  `timeless-tests`).
+- xtask's tests 135 to 152: the gate's five, the catalogue's five, the runner's three (the time limit on unix only,
+  stopping a `sleep 30`), the two failures' three, the ticker's one.
+
+## B, the bugs D2 found, in slices (owner, 2026-12-17: "fix all the bugs first")
+
+D2's rustdoc pass recorded them in `PLAN-DOCS.md`. Each slice writes its tests first and sees them fail, brings the
+rustdoc, the guides and the ADRs to the new behaviour, adds a CHANGELOG `### Fixed` entry, and passes stage 1 and
+stage 2.
+
+| slice | fixes |
+|---|---|
+| B1 | fluxion-core: `Cancelled`'s `unwrap`; `HasTimestamp::Timestamp` bound by `MaybeSend + MaybeSync`, proved by a fluxion-core run without `multi-threaded`; `#![forbid(unsafe_code)]` in the three crates |
+| B2 | an ordering agrees with equality: `InstantTimestamped` and fluxion-test-utils' `Sequenced` compare the timestamp, then the value; `CombinedState` and `WithPrevious` compare the timestamp first |
+| B3 | `IndexedOrderedMerge` stops polling a stream that has ended |
+| B4 | `merge_with` runs its function as a value leaves the merge, on one function shared by every value |
+| B5 | `take_while_with` ends when its predicate fails |
+| B6 | `partition` and `share` look at their cancellation before their source; `share` reads its source from its first subscription |
+| B7 | `subscribe_latest` goes idle when cancelled with an item queued, and listens before it checks |
+| B8 | `sample` re-arms its timer after an empty period and stays ended; `sample` and `timeout` start their timers at the first poll |
+| B9 | `TokioTimer::now` reads tokio's clock, paused or not |
+| B10 | `runtime-wasm` compiles off `wasm32`; `WasmTimestamped` exists wherever `WasmRuntime` does |
+| B11 | `with_latest_from`'s unused bound; the two test names that say more than their tests check |
+
+Not bugs, left as they are: under tokio, `partition` and `share` spawn when called, so they need a runtime, as
+`tokio::spawn` does; the five WASM runtime tests wait on the browser's timer, which has no virtual clock, like the two
+smol `delay` tests.
 
 ## Open points
 

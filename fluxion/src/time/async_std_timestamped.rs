@@ -6,4 +6,5 @@
 use crate::runtime::impls::async_std::async_std_runtime::AsyncStdRuntime;
 use crate::time::instant_timestamped::InstantTimestamped;
 
+/// An [`InstantTimestamped`] for async-std: its timestamp is a `std::time::Instant`.
 pub type AsyncStdTimestamped<T> = InstantTimestamped<T, AsyncStdRuntime>;

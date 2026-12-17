@@ -32,6 +32,25 @@ fn to_string_of_a_broken_rule_says_so() {
 }
 
 #[test]
+fn to_string_of_a_failed_example_names_its_command_and_exit_code() {
+    // Arrange
+    let failure = GateFailure::ExampleFailed {
+        example: String::from("stream-aggregation"),
+        command: String::from("cargo run --release"),
+        exit_code: Some(101),
+    };
+
+    // Act
+    let shown = failure.to_string();
+
+    // Assert
+    assert_eq!(
+        shown,
+        "example stream-aggregation: `cargo run --release` exited with code 101"
+    );
+}
+
+#[test]
 fn to_string_of_a_failure_to_launch_is_the_launch_failures() {
     // Arrange
     let failure = GateFailure::Launch(LaunchFailure::new("cargo", "denied"));
@@ -55,6 +74,20 @@ fn to_string_of_a_file_above_the_ceiling_names_the_ceiling() {
 
     // Assert
     assert_eq!(shown, "a file is at or above the ceiling of 5");
+}
+
+#[test]
+fn to_string_of_a_missing_program_names_it() {
+    // Arrange
+    let failure = GateFailure::ProgramMissing {
+        program: String::from("qemu-system-arm"),
+    };
+
+    // Act
+    let shown = failure.to_string();
+
+    // Assert
+    assert_eq!(shown, "qemu-system-arm is not on the PATH");
 }
 
 #[test]
@@ -100,6 +133,25 @@ fn to_string_of_added_duplication_names_the_baseline() {
 
     // Assert
     assert_eq!(shown, "duplication was added beyond dry4rust-baseline.json");
+}
+
+#[test]
+fn to_string_of_an_example_stopped_before_it_exited_says_so() {
+    // Arrange
+    let failure = GateFailure::ExampleFailed {
+        example: String::from("embassy-sensors"),
+        command: String::from("qemu-system-arm -kernel firmware"),
+        exit_code: None,
+    };
+
+    // Act
+    let shown = failure.to_string();
+
+    // Assert
+    assert_eq!(
+        shown,
+        "example embassy-sensors: `qemu-system-arm -kernel firmware` was stopped before it exited"
+    );
 }
 
 #[test]

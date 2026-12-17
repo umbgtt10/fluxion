@@ -11,9 +11,15 @@ use core::task::{Context, Poll};
 use core::time::Duration;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::stream_item::StreamItem;
-use futures::Stream;
+use futures::stream::Fuse;
+use futures::{Stream, StreamExt};
 use pin_project::pin_project;
 
+/// The stream behind [`SampleExt::sample`], which returns it boxed, on
+/// [`DefaultRuntime`].
+///
+/// [`SampleExt::sample`]: crate::time::sample::sample_ext::SampleExt::sample
+/// [`DefaultRuntime`]: crate::time::default_runtime::DefaultRuntime
 #[pin_project]
 pub struct SampleStream<S, T, R>
 where
@@ -22,12 +28,11 @@ where
     R: Runtime,
 {
     #[pin]
-    stream: S,
+    stream: Fuse<S>,
     duration: Duration,
     #[pin]
     sleep: Option<<R::Timer as Timer>::Sleep>,
     pending_value: Option<StreamItem<T>>,
-    is_done: bool,
 }
 
 impl<S, T, R> SampleStream<S, T, R>
@@ -36,13 +41,15 @@ where
     T: HasTimestamp<Timestamp = R::Instant>,
     R: Runtime,
 {
+    /// Samples `stream` every `duration` on the timer of runtime `R`; the first
+    /// period starts at the first poll. Once `stream` has ended it is not polled
+    /// again.
     pub fn new(stream: S, duration: Duration) -> Self {
         Self {
-            stream,
+            stream: stream.fuse(),
             duration,
-            sleep: Some(R::Timer::default().sleep_future(duration)),
+            sleep: None,
             pending_value: None,
-            is_done: false,
         }
     }
 }
@@ -58,10 +65,6 @@ where
     fn poll_next(self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         let mut this = self.project();
 
-        if *this.is_done && this.pending_value.is_none() {
-            return Poll::Ready(None);
-        }
-
         loop {
             match this.stream.as_mut().poll_next(cx) {
                 Poll::Ready(Some(item)) => match item {
@@ -73,7 +76,6 @@ where
                     }
                 },
                 Poll::Ready(None) => {
-                    *this.is_done = true;
                     return Poll::Ready(None);
                 }
                 Poll::Pending => {
@@ -82,22 +84,24 @@ where
             }
         }
 
-        if let Some(sleep) = this.sleep.as_mut().as_pin_mut() {
-            match sleep.poll(cx) {
-                Poll::Ready(_) => {
-                    this.sleep
-                        .set(Some(R::Timer::default().sleep_future(*this.duration)));
+        if this.sleep.is_none() {
+            this.sleep
+                .set(Some(R::Timer::default().sleep_future(*this.duration)));
+        }
 
-                    if let Some(value) = this.pending_value.take() {
-                        Poll::Ready(Some(value))
-                    } else {
+        match this.sleep.as_mut().as_pin_mut().map(|sleep| sleep.poll(cx)) {
+            Some(Poll::Ready(_)) => {
+                this.sleep
+                    .set(Some(R::Timer::default().sleep_future(*this.duration)));
+                match this.pending_value.take() {
+                    Some(value) => Poll::Ready(Some(value)),
+                    None => {
+                        cx.waker().wake_by_ref();
                         Poll::Pending
                     }
                 }
-                Poll::Pending => Poll::Pending,
             }
-        } else {
-            unreachable!("sleep future should always be Some after initialization")
+            _ => Poll::Pending,
         }
     }
 }

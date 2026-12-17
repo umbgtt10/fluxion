@@ -34,6 +34,10 @@ fn compilations_build_fluxion_rx_under_each_runtime() {
                 package: String::from("fluxion-rx"),
                 features: String::from("runtime-embassy"),
             },
+            Compilation {
+                package: String::from("fluxion-rx"),
+                features: String::from("runtime-wasm"),
+            },
         ]
     );
 }

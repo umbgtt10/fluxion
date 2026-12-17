@@ -1,65 +1,38 @@
-# Stream Aggregation Example
+# Stream aggregation
 
-> **Part of [Fluxion](../../README.md)** - A reactive stream processing library for Rust
+> Part of [Fluxion](../../README.md), a reactive streams library for Rust.
 
-A practical example demonstrating event-driven data aggregation using Fluxion stream operators.
+Three producers emit their own timestamped events: sensor readings, metrics and system events. An aggregator folds
+the three streams into one and a consumer prints the result. The example stops after five seconds, or at Ctrl+C.
 
-## Overview
+## The pipeline
 
-This example shows how to build a real-time data aggregation system that:
-
-- Combines multiple event streams (sensor readings, alerts, commands)
-- Maintains aggregated state using `combine_latest`
-- Handles temporal ordering of events
-- Processes events asynchronously with backpressure
-
-## Architecture
-
-```
-┌─────────────┐
-│   Sensors   │──┐
-└─────────────┘  │
-                 ├──► combine_latest ──► Aggregator ──► Output
-┌─────────────┐  │
-│   Alerts    │──┤
-└─────────────┘  │
-                 │
-┌─────────────┐  │
-│  Commands   │──┘
-└─────────────┘
-```
-
-## Key Concepts
-
-### Event Aggregation
-
-The aggregator combines multiple streams using `combine_latest`, which:
-- Maintains latest value from each stream
-- Emits aggregated state on any stream update
-- Preserves temporal ordering via sequence numbers
-
-### Stream Combination
+`src/aggregator/aggregation_task.rs`:
 
 ```rust
-let aggregated = sensor_stream
-    .combine_latest(alert_stream)
-    .combine_latest(command_stream)
-    .map(|combined| process_events(combined));
+sensor_stream
+    .combine_latest(vec![metrics_stream, events_stream], |_| true)
+    .map_ordered(create_aggregated_event)
+    .filter_ordered(|agg| agg.temperature.is_some_and(|t| (150..=300).contains(&t)))
+    .subscribe_latest(handler, |_| {}, Some(cancel_token))
 ```
 
-## Running the Example
+- Each producer's channel becomes a stream of one event type through `into_fluxion_stream_map`.
+- `combine_latest` emits the latest event of each stream once all three have one, ordered by the events' own
+  timestamps.
+- `map_ordered` builds an `AggregatedEvent`; `filter_ordered` keeps readings between 15.0 and 30.0 °C.
+- `subscribe_latest` hands the newest event to the consumer, dropping any that arrive while it is busy.
+- A `CancellationToken` stops the producers, the aggregator and the consumer.
+
+## Running it
+
+From this directory:
 
 ```bash
-cargo run --package rabbitmq-aggregator-example
+cargo run --release
 ```
 
-## Use Cases
-
-This pattern is useful for:
-- IoT sensor data aggregation
-- Real-time analytics dashboards
-- Event-driven monitoring systems
-- Multi-source data fusion
+`cargo xtask examples`, at the repository root, builds and runs it with the other examples; `just stage2` runs that.
 
 ## License
 

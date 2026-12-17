@@ -368,9 +368,11 @@ async fn test_with_latest_from_custom_selector() -> Result<()> {
     animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
 
     // Assert
-    assert!(unwrap_value(Some(result.unwrap_next(500).await))
-        .value()
-        .contains("Cat"));
+    assert!(
+        unwrap_value(Some(result.unwrap_next(500).await))
+            .value()
+            .contains("Cat")
+    );
 
     Ok(())
 }
@@ -611,6 +613,23 @@ async fn test_with_latest_from_primary_completes_early() -> Result<()> {
 }
 
 #[tokio::test]
+async fn test_with_latest_from_primary_emits_first_no_output() -> Result<()> {
+    // Arrange
+    let (animal_tx, animal_stream) = test_channel();
+    let (_person_tx, person_stream) = test_channel();
+
+    let mut result = animal_stream.with_latest_from(person_stream, result_selector);
+
+    // Act
+    animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
+
+    // Assert
+    assert!(result.next().now_or_never().is_none());
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_with_latest_from_propagates_primary_error() -> Result<()> {
     // Arrange
     let (primary_tx, primary_stream) = test_channel_with_errors::<Sequenced<TestData>>();
@@ -728,6 +747,27 @@ async fn test_with_latest_from_propagates_secondary_error() -> Result<()> {
 }
 
 #[tokio::test]
+async fn test_with_latest_from_result_with_its_own_timestamp_type_is_emitted() -> Result<()> {
+    // Arrange
+    let (primary_tx, primary) = test_channel::<Sequenced<i32>>();
+    let (other_tx, other) = test_channel::<Sequenced<i32>>();
+    let mut result = primary.with_latest_from(other, |state: &CombinedState<i32, u64>| {
+        CombinedState::new(vec![(state.values()[0] + state.values()[1], 7_u32)], 7_u32)
+    });
+
+    // Act
+    other_tx.unbounded_send(Sequenced::with_timestamp(2, 1))?;
+    primary_tx.unbounded_send(Sequenced::with_timestamp(3, 2))?;
+
+    // Assert
+    let emitted = unwrap_value(Some(result.unwrap_next(500).await));
+    assert_eq!(emitted.values(), vec![5]);
+    assert_eq!(emitted.timestamp(), 7_u32);
+
+    Ok(())
+}
+
+#[tokio::test]
 async fn test_with_latest_from_secondary_completes_early() -> Result<()> {
     // Arrange
     let (animal_tx, animal_stream) = test_channel();
@@ -765,13 +805,13 @@ async fn test_with_latest_from_secondary_completes_early() -> Result<()> {
 #[tokio::test]
 async fn test_with_latest_from_secondary_emits_first_no_output() -> Result<()> {
     // Arrange
-    let (animal_tx, animal_stream) = test_channel();
-    let (_person_tx, person_stream) = test_channel();
+    let (_animal_tx, animal_stream) = test_channel();
+    let (person_tx, person_stream) = test_channel();
 
     let mut result = animal_stream.with_latest_from(person_stream, result_selector);
 
     // Act
-    animal_tx.unbounded_send(Sequenced::new(TestData::animal_cat()))?;
+    person_tx.unbounded_send(Sequenced::new(TestData::person_alice()))?;
 
     // Assert
     assert!(result.next().now_or_never().is_none());

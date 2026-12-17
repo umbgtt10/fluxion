@@ -10,6 +10,18 @@ use core::ops::Deref;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
 
+/// A value stamped with an instant of runtime `R`'s clock: the item the time
+/// operators take.
+///
+/// The time operators require the items' timestamp to be
+/// `<DefaultRuntime as Runtime>::Instant`, which `InstantTimestamped<T, DefaultRuntime>`
+/// has; `TokioTimestamped`, `SmolTimestamped`, `AsyncStdTimestamped`,
+/// `EmbassyTimestamped` and `WasmTimestamped` name it for each runtime. The
+/// stamp is the caller's, given to [`new`](Self::new), usually from the
+/// runtime's [`Timer::now`](crate::runtime::timer::Timer::now).
+///
+/// It orders by timestamp, then by value, and two items are `==` when their
+/// timestamps and their values are. It dereferences to the value.
 #[derive(Debug)]
 pub struct InstantTimestamped<T, R: Runtime> {
     value: T,
@@ -29,10 +41,12 @@ where
 }
 
 impl<T, R: Runtime> InstantTimestamped<T, R> {
+    /// Stamps `value` with `timestamp`.
     pub fn new(value: T, timestamp: R::Instant) -> Self {
         Self { value, timestamp }
     }
 
+    /// The value, without its timestamp.
     pub fn value(&self) -> &T {
         &self.value
     }
@@ -77,7 +91,10 @@ where
     T: PartialOrd,
 {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        self.timestamp.partial_cmp(&other.timestamp)
+        match self.timestamp.partial_cmp(&other.timestamp) {
+            Some(Ordering::Equal) => self.value.partial_cmp(&other.value),
+            ordering => ordering,
+        }
     }
 }
 
@@ -86,7 +103,9 @@ where
     T: Ord,
 {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.timestamp.cmp(&other.timestamp)
+        self.timestamp
+            .cmp(&other.timestamp)
+            .then_with(|| self.value.cmp(&other.value))
     }
 }
 

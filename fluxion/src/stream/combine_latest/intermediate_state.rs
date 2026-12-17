@@ -10,6 +10,9 @@ use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_sync::MaybeSync;
 use fluxion_core::timestamped::Timestamped;
 
+/// The latest value of each stream, kept by
+/// [`combine_latest`](crate::stream::combine_latest::combine_latest_ext::CombineLatestExt::combine_latest)
+/// to build each `CombinedState` from.
 #[derive(Clone, Debug)]
 pub struct IntermediateState<V>
 where

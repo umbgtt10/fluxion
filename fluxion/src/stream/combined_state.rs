@@ -8,25 +8,32 @@ use core::fmt::Debug;
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
 
-/// State container holding the latest values from multiple combined streams.
+/// The latest value of each combined stream, each with its own timestamp.
 ///
-/// Used by operators that combine multiple streams such as [`combine_latest`](crate::stream::combine_latest::combine_latest_ext::CombineLatestExt::combine_latest),
-/// [`with_latest_from`](crate::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt::with_latest_from), and
-/// [`emit_when`](crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when).
+/// [`combine_latest`](crate::stream::combine_latest::combine_latest_ext::CombineLatestExt::combine_latest)
+/// emits it; the selector of
+/// [`with_latest_from`](crate::stream::with_latest_from::with_latest_from_ext::WithLatestFromExt::with_latest_from)
+/// and the filter of [`emit_when`](crate::stream::emit_when::emit_when_ext::EmitWhenExt::emit_when)
+/// receive it. The values are in the order of the streams, the stream the operator was called on
+/// first. The state's own timestamp, which [`HasTimestamp::timestamp`] returns, is the timestamp
+/// of the item whose arrival produced it -- not necessarily the largest of the pairs. As a
+/// [`Timestamped`] item it is its own inner value.
 ///
-/// Each value is paired with its original timestamp, enabling detection of
-/// transient states when combining multiple subscribers from the same shared source.
+/// It orders by its timestamp, then by its values, so a merge further down a pipeline emits
+/// the states ready together in timestamp order.
 ///
-/// # Examples
+/// # Example
 ///
 /// ```
+/// use fluxion_core::has_timestamp::HasTimestamp;
 /// use fluxion_rx::stream::combined_state::CombinedState;
 ///
-/// let state = CombinedState::new(vec![(1, 100u64), (2, 100u64), (3, 100u64)], 100u64);
-/// assert_eq!(state.values().len(), 3);
-/// assert_eq!(state.values()[0], 1);
-/// // All timestamps match - this is a stable state
-/// assert!(state.timestamps().iter().all(|ts| *ts == 100));
+/// let state = CombinedState::new(vec![(1, 100_u64), (2, 105_u64), (3, 95_u64)], 105_u64);
+///
+/// assert_eq!(state.len(), 3);
+/// assert_eq!(state.values(), vec![1, 2, 3]);
+/// assert_eq!(state.timestamps(), vec![100, 105, 95]);
+/// assert_eq!(state.timestamp(), 105);
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct CombinedState<V, TS = u64>
@@ -34,10 +41,11 @@ where
     V: Clone + Debug + Ord,
     TS: Clone + Debug + Ord,
 {
-    /// Values paired with their individual timestamps
-    state: Vec<(V, TS)>,
-    /// The maximum timestamp (for Timestamped trait compatibility)
+    /// The timestamp of the item whose arrival produced this state; declared first, so the
+    /// derived order compares it first.
     timestamp: TS,
+    /// The values, one per stream, each with its own timestamp.
+    state: Vec<(V, TS)>,
 }
 
 impl<V, TS> CombinedState<V, TS>
@@ -45,36 +53,44 @@ where
     V: Clone + Debug + Ord,
     TS: Clone + Debug + Ord,
 {
-    /// Creates a new CombinedState with the given vector of value-timestamp pairs and max timestamp.
+    /// A state of the given value-timestamp pairs, one per stream, carrying `timestamp`.
     pub fn new(state: Vec<(V, TS)>, timestamp: TS) -> Self {
         Self { state, timestamp }
     }
 
-    /// Returns true if there are no streams in the combined state.
+    /// Whether the state holds no value.
     pub fn is_empty(&self) -> bool {
         self.state.is_empty()
     }
 
-    /// Returns the number of streams in the combined state.
+    /// The number of values: one per combined stream.
     pub fn len(&self) -> usize {
         self.state.len()
     }
 
-    /// Returns a slice of the raw value-timestamp pairs.
+    /// The values, each with its own timestamp, in the order of the streams.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use fluxion_rx::stream::combined_state::CombinedState;
+    ///
+    /// let state = CombinedState::new(vec![("open", 7_u64), ("72%", 9_u64)], 9_u64);
+    ///
+    /// assert_eq!(state.pairs(), &[("open", 7), ("72%", 9)]);
+    /// ```
     pub fn pairs(&self) -> &[(V, TS)] {
         &self.state
     }
 
-    /// Returns the values as a vector of timestamps.
-    ///
+    /// The values' own timestamps, in the order of the streams.
     pub fn timestamps(&self) -> Vec<TS> {
         self.state.iter().map(|(_, ts)| ts.clone()).collect()
     }
 
-    /// Returns the values as a vector.
+    /// The values, in the order of the streams, without their timestamps.
     ///
-    /// If you need access to individual timestamps, use [`pairs()`](Self::pairs) or
-    /// [`timestamps()`](Self::timestamps) instead.
+    /// [`pairs`](Self::pairs) and [`timestamps`](Self::timestamps) give the timestamps.
     pub fn values(&self) -> Vec<V> {
         self.state.iter().map(|(v, _)| v.clone()).collect()
     }

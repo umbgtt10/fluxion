@@ -11,9 +11,9 @@ use fluxion_rx::stream::merge_with::merged_stream::MergedStream;
 use futures::{Stream, StreamExt};
 
 use super::{
+    TimestampedEvent,
     events::UnifiedEvent,
     models::{Inventory, Order, User},
-    TimestampedEvent,
 };
 
 #[derive(Debug, Clone, Default)]

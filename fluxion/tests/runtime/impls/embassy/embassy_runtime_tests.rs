@@ -3,7 +3,7 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
-use async_channel::{unbounded, Sender};
+use async_channel::{Sender, unbounded};
 use core::pin::Pin;
 use embassy_executor::Executor;
 use embassy_time::{Duration as EmbassyDuration, MockDriver};
@@ -16,7 +16,7 @@ use fluxion_rx::time::embassy_timestamped::EmbassyTimestamped;
 use fluxion_rx::time::sample::sample_ext::SampleExt;
 use fluxion_rx::time::throttle::throttle_ext::ThrottleExt;
 use fluxion_rx::time::timeout::timeout_ext::TimeoutExt;
-use futures::stream::{unfold, Stream};
+use futures::stream::{Stream, unfold};
 use futures::{FutureExt, StreamExt};
 use std::panic;
 use std::time::Duration;

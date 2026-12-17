@@ -8,7 +8,7 @@ use criterion::{BenchmarkId, Criterion, Throughput};
 use fluxion_rx::stream::into_fluxion_stream::into_fluxion_stream::IntoFluxionStream;
 use fluxion_rx::stream::share::share_ext::ShareExt;
 use fluxion_test_utils::sequenced::Sequenced;
-use futures::{future::join_all, StreamExt};
+use futures::{StreamExt, future::join_all};
 use std::hint::black_box;
 use tokio::runtime::Runtime;
 
