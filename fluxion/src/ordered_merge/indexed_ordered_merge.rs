@@ -6,7 +6,8 @@
 use alloc::vec::Vec;
 use core::pin::Pin;
 use core::task::{Context, Poll};
-use futures::Stream;
+use futures::stream::Fuse;
+use futures::{Stream, StreamExt};
 
 /// Merges streams by their items' `Ord`, yielding each item with the index of its stream.
 ///
@@ -19,9 +20,8 @@ use futures::Stream;
 /// stream is pending, and ends when every stream has ended and nothing is held (ADR-0001). The
 /// stream operators that merge streams are built on it.
 ///
-/// A stream that has ended is polled again on later polls, so each input must keep returning
-/// `None` after its end; one that panics there, as `futures::stream::unfold` does, needs
-/// `.fuse()` first.
+/// A stream that has ended is not polled again, so an input that must not be polled after its
+/// end, as `futures::stream::unfold`, needs no `.fuse()`.
 ///
 /// # Errors
 ///
@@ -68,7 +68,7 @@ use futures::Stream;
 /// # }
 /// ```
 pub struct IndexedOrderedMerge<S: Stream> {
-    streams: Vec<S>,
+    streams: Vec<Fuse<S>>,
     buffered: Vec<Option<S::Item>>,
 }
 
@@ -77,6 +77,7 @@ impl<S: Stream> IndexedOrderedMerge<S> {
     #[must_use]
     pub fn new(streams: Vec<S>) -> Self {
         let buffered = streams.iter().map(|_| None).collect();
+        let streams = streams.into_iter().map(StreamExt::fuse).collect();
         Self { streams, buffered }
     }
 }

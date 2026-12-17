@@ -157,7 +157,7 @@ These are not doc problems. They are recorded here so a slice or the owner can t
 D2's rustdoc pass on the operators found, each checked by a throwaway test and documented as it behaves:
 
 - `IndexedOrderedMerge` polls a stream again after it has ended: a `futures::stream::unfold` input panics. The docs
-  tell callers to `.fuse()` such streams.
+  tell callers to `.fuse()` such streams. Fixed in B3.
 - `merge_with` runs its state function when a value enters the merge, not when it leaves: two values ready together
   update the state in poll order, not timestamp order.
 - `merge_with` clones its state function for every value, so a closure's own mutable captures reset each time.

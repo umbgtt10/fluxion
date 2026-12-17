@@ -18,7 +18,8 @@ Every operator that merges streams merges them through `IndexedOrderedMerge`:
 - each poll fills the empty slots of the streams that are ready, then yields the smallest item held, with the index of
   its stream;
 - equal items come from the lower index first;
-- it never waits for a stream that is pending, and ends when every stream has ended and nothing is held.
+- it never waits for a stream that is pending, polls no stream again once it has ended, and ends when every stream
+  has ended and nothing is held.
 
 `StreamItem` orders an error before every value, so an error held beside values leaves first. `OrderedMerge` is the
 same merge without the index. The users are `combine_latest`, `with_latest_from`, `emit_when`, `take_latest_when`,

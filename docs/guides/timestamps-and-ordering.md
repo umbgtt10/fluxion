@@ -106,7 +106,8 @@ assert_eq!(unwrap_value(merged.next().await).timestamp(), 3);
 # }
 ```
 
-A source that cannot be polled after it has ended needs `.fuse()` before it joins a merge.
+A merge stops polling a source once it has ended, so a source that must not be polled after its end needs no
+`.fuse()`.
 
 ## Combining streams
 

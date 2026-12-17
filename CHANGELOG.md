@@ -101,6 +101,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `InstantTimestamped` (so `TokioTimestamped` and its siblings) and fluxion-test-utils' `Sequenced` order by timestamp,
   then by value: `cmp` returns `Equal` only for items that are `==`. `Sequenced`'s `Ord` needs `T: Ord`, its
   `PartialOrd` `T: PartialOrd`.
+- `IndexedOrderedMerge`, so every merging operator, polled a stream again after it had ended: an input that panics
+  there, as `futures::stream::unfold` does, panicked the merge. It fuses its inputs.
 
 ## [0.8.0] - 2026-01-13
 
