@@ -148,10 +148,11 @@ The slices landed as three commits, each on a tree with stage 1 and stage 2 gree
 
 These are not doc problems. They are recorded here so a slice or the owner can take them up:
 
-- `fluxion-core/src/cancelled.rs:42` unwraps, despite the no-unwrap rule.
-- `HasTimestamp::Timestamp` requires `Send + Sync` unconditionally, unlike the `MaybeSend` bounds elsewhere.
-- Neither `lib.rs` has `#![forbid(unsafe_code)]`.
-- Three WASM runtime tests sleep.
+- `fluxion-core/src/cancelled.rs:42` unwraps, despite the no-unwrap rule. Fixed in B1.
+- `HasTimestamp::Timestamp` requires `Send + Sync` unconditionally, unlike the `MaybeSend` bounds elsewhere. Fixed in
+  B1.
+- Neither `lib.rs` has `#![forbid(unsafe_code)]`. Fixed in B1, in fluxion-test-utils too.
+- Three WASM runtime tests sleep. Five do, on the browser's timer, which has no virtual clock: left (`PLAN-0.9.0.md`, B).
 
 D2's rustdoc pass on the operators found, each checked by a throwaway test and documented as it behaves:
 

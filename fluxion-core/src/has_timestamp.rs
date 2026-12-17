@@ -3,6 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::maybe_send::MaybeSend;
+use crate::maybe_sync::MaybeSync;
 use core::fmt::Debug;
 
 /// A minimal trait for types that have an intrinsic timestamp for stream ordering.
@@ -79,6 +81,6 @@ use core::fmt::Debug;
 /// }
 /// ```
 pub trait HasTimestamp {
-    type Timestamp: Ord + Copy + Send + Sync + Debug;
+    type Timestamp: Ord + Copy + MaybeSend + MaybeSync + Debug;
     fn timestamp(&self) -> Self::Timestamp;
 }

@@ -739,6 +739,30 @@ choice: strip the reports and keep the code history, and delete the nine old bra
 - xtask's tests 135 to 152: the gate's five, the catalogue's five, the runner's three (the time limit on unix only,
   stopping a `sleep 30`), the two failures' three, the ticker's one.
 
+## B, the bugs D2 found, in slices (owner, 2026-12-17: "fix all the bugs first")
+
+D2's rustdoc pass recorded them in `PLAN-DOCS.md`. Each slice writes its tests first and sees them fail, brings the
+rustdoc, the guides and the ADRs to the new behaviour, adds a CHANGELOG `### Fixed` entry, and passes stage 1 and
+stage 2.
+
+| slice | fixes |
+|---|---|
+| B1 | fluxion-core: `Cancelled`'s `unwrap`; `HasTimestamp::Timestamp` bound by `MaybeSend + MaybeSync`, proved by a fluxion-core run without `multi-threaded`; `#![forbid(unsafe_code)]` in the three crates |
+| B2 | an ordering agrees with equality: `InstantTimestamped` and fluxion-test-utils' `Sequenced` compare the timestamp, then the value; `CombinedState` and `WithPrevious` compare the timestamp first |
+| B3 | `IndexedOrderedMerge` stops polling a stream that has ended |
+| B4 | `merge_with` runs its function as a value leaves the merge, on one function shared by every value |
+| B5 | `take_while_with` ends when its predicate fails |
+| B6 | `partition` and `share` look at their cancellation before their source; `share` reads its source from its first subscription |
+| B7 | `subscribe_latest` goes idle when cancelled with an item queued, and listens before it checks |
+| B8 | `sample` re-arms its timer after an empty period and stays ended; `sample` and `timeout` start their timers at the first poll |
+| B9 | `TokioTimer::now` reads tokio's clock, paused or not |
+| B10 | `runtime-wasm` compiles off `wasm32`; `WasmTimestamped` exists wherever `WasmRuntime` does |
+| B11 | `with_latest_from`'s unused bound; the two test names that say more than their tests check |
+
+Not bugs, left as they are: under tokio, `partition` and `share` spawn when called, so they need a runtime, as
+`tokio::spawn` does; the five WASM runtime tests wait on the browser's timer, which has no virtual clock, like the two
+smol `delay` tests.
+
 ## Open points
 
 - **The smol and async-std spawn paths were never tested** -- closed in S6b: their runs spawn on their own executors.

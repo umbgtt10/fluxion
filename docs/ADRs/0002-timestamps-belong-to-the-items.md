@@ -28,8 +28,8 @@ An item carries its own timestamp, set where it enters the pipeline; fluxion nev
 
 - Ordering follows event time, not arrival time, and replays and tests are deterministic.
 - The producer must stamp: a stream of bare values needs a wrapper first.
-- `HasTimestamp::Timestamp` requires `Send + Sync` outright, unlike the `MaybeSend` bounds elsewhere -- open, see
-  `docs/PLAN-DOCS.md`.
+- `HasTimestamp::Timestamp` is bound by `MaybeSend + MaybeSync` (ADR-0005), so a single-threaded build accepts a
+  timestamp that is not `Send`.
 
 ## Alternatives
 

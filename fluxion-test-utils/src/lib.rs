@@ -3,6 +3,8 @@
 // http://www.apache.org/licenses/LICENSE-2.0
 // SPDX-License-Identifier: Apache-2.0
 
+#![forbid(unsafe_code)]
+
 pub mod animal;
 pub mod data_variant;
 pub mod error_injecting_stream;

@@ -22,7 +22,7 @@ If either gate is not green, the work is not complete. CI runs the same two comm
 
 **Stage 1 is every test and every build check**: formatting, clippy, the `no_std` and embedded builds, the docs, the
 feature gating (`cargo xtask feature-gating`: each runtime exposes its operators and only those), and the tests under
-each runtime -- the four std runtimes, Embassy on nightly,
+each runtime -- the four std runtimes, fluxion-core without `multi-threaded`, Embassy on nightly,
 WASM under Node.js -- with the doc tests (ADR-0013). The PowerShell scripts the stages replaced are in
 `docs/history/ci/`; none of their checks was dropped.
 

@@ -12,8 +12,8 @@ bounds and once without, and a `cfg` picked one.
 ## Decision
 
 `fluxion-core` defines `MaybeSend` and `MaybeSync`. They mean `Send` and `Sync` when its `multi-threaded` feature is on
-and the target is not `wasm32`, and nothing otherwise. Every operator, `Fluxion` and `FluxionSubject` is defined once,
-with these bounds. `fluxion-rx`'s tokio, smol and async-std features switch `multi-threaded` on.
+and the target is not `wasm32`, and nothing otherwise. Every operator, `Fluxion`, `FluxionSubject` and
+`HasTimestamp::Timestamp` is defined once, with these bounds. `fluxion-rx`'s tokio, smol and async-std features switch `multi-threaded` on.
 
 ## Consequences
 
@@ -27,4 +27,5 @@ with these bounds. `fluxion-rx`'s tokio, smol and async-std features switch `mul
 
 ## Evidence
 
-- `fluxion-core/src/maybe_send.rs`, `maybe_sync.rs`, `fluxion-core/Cargo.toml`
+- `fluxion-core/src/maybe_send.rs`, `maybe_sync.rs`, `has_timestamp.rs`, `fluxion-core/Cargo.toml`
+- `fluxion-core/tests/has_timestamp_tests.rs`, run without `multi-threaded` by `just tests`

@@ -79,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   architecture decision records, `docs/ADRs/`, say why fluxion is built as it is; ADR-0001 records what the ordered
   merge does: of the items ready together, the smallest timestamp first, never waiting for a stream that is pending.
   `SECURITY.md` is new; `CONTRIBUTING.md` and `ROADMAP.md` are rewritten.
+- The three crates forbid unsafe code (`#![forbid(unsafe_code)]`).
 
 ### Removed
 - The preludes, `fluxion_rx::prelude` and `fluxion_rx::stream::prelude`: import each trait from its file.
@@ -90,6 +91,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `docs/history/`.
 - The README's examples are `fluxion-rx`'s doc tests, each a `main` on tokio's current-thread runtime, run under
   tokio, smol, async-std and Embassy; `cargo xtask readme`, which copied them from test files, is gone.
+
+### Fixed
+- `HasTimestamp::Timestamp` asks `Send + Sync` only where the `multi-threaded` feature does (`MaybeSend +
+  MaybeSync`): Embassy and WASM builds accept a timestamp that is not `Send`.
 
 ## [0.8.0] - 2026-01-13
 

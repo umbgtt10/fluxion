@@ -55,10 +55,12 @@ lints:
     cargo clippy --package fluxion-rx --all-targets --features "{{std_runtimes}}" -- -D warnings
     cargo clippy --all-features --lib --bins --examples --workspace -- -D warnings
 
-# The tests under the four host runtimes at once, and the doc tests.
+# The tests under the four host runtimes at once, and the doc tests; then
+# fluxion-core's without `multi-threaded`, as Embassy and WASM build it.
 tests:
     cargo nextest run --workspace --lib --bins --tests --examples --features "{{std_runtimes}}"
     cargo test --doc --workspace --features "{{std_runtimes}}"
+    cargo nextest run --package fluxion-core --no-default-features --features std --tests
 
 # fluxion-rx under one runtime alone: smol, then async-std, each spawning on its
 # own executor, then Embassy on nightly, one thread at a time -- with the

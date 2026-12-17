@@ -31,17 +31,13 @@ impl<'a> Future for Cancelled<'a> {
             return Poll::Ready(());
         }
 
-        if self.listener.is_none() {
-            self.listener = Some(self.token.listen());
+        let token = self.token;
+        let listener = self.listener.get_or_insert_with(|| token.listen());
 
-            if self.token.is_cancelled() {
-                return Poll::Ready(());
-            }
+        if token.is_cancelled() {
+            return Poll::Ready(());
         }
 
-        match Pin::new(self.listener.as_mut().unwrap()).poll(cx) {
-            Poll::Ready(()) => Poll::Ready(()),
-            Poll::Pending => Poll::Pending,
-        }
+        Pin::new(listener).poll(cx)
     }
 }

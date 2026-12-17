@@ -57,6 +57,7 @@
 //! [`Timestamped`]: fluxion_core::timestamped::Timestamped
 
 #![cfg_attr(not(feature = "std"), no_std)]
+#![forbid(unsafe_code)]
 #![allow(clippy::multiple_crate_versions, clippy::doc_markdown)]
 
 extern crate alloc;
