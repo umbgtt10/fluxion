@@ -164,10 +164,10 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
 - `take_while_with` does not end when its predicate fails: it drops the values, still passes errors, and ends only
   when both inputs end.
 - `CombinedState`'s derived `Ord` compares the values first and the timestamp last, so a later merge orders the
-  states by value.
+  states by value. Fixed in B2.
 - `with_latest_from`'s bound `R::Timestamp: From<T::Timestamp>` is never used.
 - `WithPrevious`'s derived `Ord` compares `previous` before `current`, so it too orders by value, not by timestamp:
-  in an ordered merge `WithPrevious(None, ts 10)` comes before `WithPrevious(Some(ts 1), ts 2)`.
+  in an ordered merge `WithPrevious(None, ts 10)` comes before `WithPrevious(Some(ts 1), ts 2)`. Fixed in B2.
 - `partition`'s task polls the source before its cancellation (`select` is biased to the first future): once both
   streams are dropped, a source that is always ready is never released. `share` avoids it: dropping it closes the
   subject.
@@ -181,7 +181,7 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
   tick; and it polls an ended source again while it holds a value.
 - `sample` and `timeout` build their timer in `new`, so under Tokio they panic outside a runtime.
 - `InstantTimestamped`'s `Ord` compares the timestamp only while `PartialEq` compares the value too, against std's
-  rule that `cmp == Equal` agrees with `==`; a test asserts it.
+  rule that `cmp == Equal` agrees with `==`; a test asserts it. Fixed in B2.
 - `TokioTimer::now()` reads `std::time::Instant`, so stamps ignore tokio's paused clock while the timers follow it.
 - `--no-default-features --features runtime-wasm` does not compile off `wasm32`; `WasmTimestamped` is absent when
   `runtime-tokio` is on too, though `DefaultRuntime` is then WASM's.

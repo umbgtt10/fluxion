@@ -7,6 +7,8 @@ use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
 use fluxion_rx::stream::combined_state::CombinedState;
 use fluxion_rx::stream::with_previous::WithPrevious;
+use fluxion_test_utils::sequenced::Sequenced;
+use std::cmp::Ordering;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct TestItem<T> {
@@ -38,6 +40,40 @@ impl<T: Clone + Send + Sync + 'static> Timestamped for TestItem<T> {
     fn into_inner(self) -> Self::Inner {
         self.value
     }
+}
+
+#[test]
+fn cmp_later_current_without_previous_orders_after() {
+    // Arrange
+    let without_previous = WithPrevious::new(None, Sequenced::with_timestamp(1, 10));
+
+    // Act
+    let with_previous = WithPrevious::new(
+        Some(Sequenced::with_timestamp(1, 1)),
+        Sequenced::with_timestamp(2, 2),
+    );
+
+    // Assert
+    assert_eq!(without_previous.cmp(&with_previous), Ordering::Greater);
+    assert_eq!(
+        without_previous.partial_cmp(&with_previous),
+        Some(Ordering::Greater)
+    );
+}
+
+#[test]
+fn cmp_same_current_orders_by_previous() {
+    // Arrange
+    let first = WithPrevious::new(None, Sequenced::with_timestamp(5, 5));
+
+    // Act
+    let later = WithPrevious::new(
+        Some(Sequenced::with_timestamp(4, 4)),
+        Sequenced::with_timestamp(5, 5),
+    );
+
+    // Assert
+    assert_eq!(first.cmp(&later), Ordering::Less);
 }
 
 #[test]
@@ -171,7 +207,7 @@ fn test_with_previous_ord() {
 
     // Assert
     assert!(wp1 < wp2);
-    assert!(wp2 < wp3);
+    assert!(wp3 < wp2);
 }
 
 #[test]

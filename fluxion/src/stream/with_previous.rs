@@ -12,8 +12,8 @@ use fluxion_core::timestamped::Timestamped;
 ///
 /// Its timestamp is `current`'s. As a [`Timestamped`] item it stands for `current` alone:
 /// `into_inner` returns `current`'s inner value and drops `previous`, and `with_timestamp` builds
-/// one with no `previous`. The derived `Ord` compares `previous` first, then `current`: it is not
-/// the order of the timestamps.
+/// one with no `previous`. It orders by `current`, then by `previous`: for items that order by
+/// their timestamp, as fluxion's own do, that is the order of the timestamps.
 ///
 /// # Example
 ///
@@ -35,14 +35,14 @@ use fluxion_core::timestamped::Timestamped;
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct WithPrevious<T> {
-    previous: Option<T>,
     current: T,
+    previous: Option<T>,
 }
 
 impl<T> WithPrevious<T> {
     /// A pair of `current` and the value before it, `None` for the first value.
     pub fn new(previous: Option<T>, current: T) -> Self {
-        Self { previous, current }
+        Self { current, previous }
     }
 
     /// The value this pair was emitted for.

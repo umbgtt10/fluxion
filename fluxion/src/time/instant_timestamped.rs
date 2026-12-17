@@ -20,9 +20,8 @@ use fluxion_core::timestamped::Timestamped;
 /// stamp is the caller's, given to [`new`](Self::new), usually from the
 /// runtime's [`Timer::now`](crate::runtime::timer::Timer::now).
 ///
-/// It orders by timestamp alone, but two items are `==` only when their
-/// timestamps and their values are: two items with one timestamp and different
-/// values compare `Equal` without being `==`. It dereferences to the value.
+/// It orders by timestamp, then by value, and two items are `==` when their
+/// timestamps and their values are. It dereferences to the value.
 #[derive(Debug)]
 pub struct InstantTimestamped<T, R: Runtime> {
     value: T,
@@ -92,7 +91,10 @@ where
     T: PartialOrd,
 {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        self.timestamp.partial_cmp(&other.timestamp)
+        match self.timestamp.partial_cmp(&other.timestamp) {
+            Some(Ordering::Equal) => self.value.partial_cmp(&other.value),
+            ordering => ordering,
+        }
     }
 }
 
@@ -101,7 +103,9 @@ where
     T: Ord,
 {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.timestamp.cmp(&other.timestamp)
+        self.timestamp
+            .cmp(&other.timestamp)
+            .then_with(|| self.value.cmp(&other.value))
     }
 }
 

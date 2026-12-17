@@ -29,6 +29,9 @@ same merge without the index. The users are `combine_latest`, `with_latest_from`
 - Order holds among the items ready together, not globally: an item that arrives after a later-stamped one has left
   comes out after it.
 - Within one stream, items keep their arrival order; no operator on a single stream reorders.
+- "Smallest" is the items' `Ord`. fluxion's timestamped types -- `InstantTimestamped`, `CombinedState`, `WithPrevious`
+  and fluxion-test-utils' `Sequenced` -- order by timestamp first, then by value, as their `==` compares; a user's type
+  should order the same way.
 - No latency is added waiting for a slow stream, and a silent stream stalls nothing. Memory is one item per stream.
 
 ## Alternatives
@@ -42,5 +45,6 @@ same merge without the index. The users are `combine_latest`, `with_latest_from`
 ## Evidence
 
 - `fluxion/src/ordered_merge/indexed_ordered_merge.rs`, `fluxion/src/ordered_merge/ordered_merge.rs`
-- `fluxion-core/src/stream_item.rs` (`Ord`)
+- `fluxion-core/src/stream_item.rs` (`Ord`); the `Ord` of `fluxion/src/time/instant_timestamped.rs`,
+  `fluxion/src/stream/combined_state.rs`, `fluxion/src/stream/with_previous.rs`, `fluxion-test-utils/src/sequenced.rs`
 - the 2025 draft: `docs/history/ADR-001-draft-ordered-merge-temporal-ordering-semantics.md`

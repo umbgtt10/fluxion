@@ -5,24 +5,15 @@
 
 use fluxion_core::has_timestamp::HasTimestamp;
 use fluxion_core::timestamped::Timestamped;
-use std::cmp::Ordering;
 use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
 
 static GLOBAL_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Sequenced<T> {
-    value: T,
     timestamp: u64,
+    value: T,
 }
-
-impl<T: PartialEq> PartialEq for Sequenced<T> {
-    fn eq(&self, other: &Self) -> bool {
-        self.value == other.value && self.timestamp == other.timestamp
-    }
-}
-
-impl<T: Eq> Eq for Sequenced<T> {}
 
 impl<T> Sequenced<T> {
     pub fn new(value: T) -> Self {
@@ -74,23 +65,5 @@ where
 
     fn with_timestamp(value: Self::Inner, timestamp: Self::Timestamp) -> Self {
         Self::with_timestamp(value, timestamp)
-    }
-}
-
-impl<T> PartialOrd for Sequenced<T>
-where
-    T: Eq,
-{
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
-
-impl<T> Ord for Sequenced<T>
-where
-    T: Eq,
-{
-    fn cmp(&self, other: &Self) -> Ordering {
-        self.timestamp.cmp(&other.timestamp)
     }
 }

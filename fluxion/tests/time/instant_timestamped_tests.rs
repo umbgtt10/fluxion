@@ -195,9 +195,8 @@ fn test_instant_timestamped_ordering_same_timestamp() {
     let item2: InstantTimestamped<i32, TokioRuntime> = InstantTimestamped::new(100, instant);
 
     // Assert
-    // Same timestamp = equal ordering
-    assert_eq!(item1.partial_cmp(&item2), Some(Ordering::Equal));
-    assert_eq!(item1.cmp(&item2), Ordering::Equal);
+    assert_eq!(item1.partial_cmp(&item2), Some(Ordering::Less));
+    assert_eq!(item1.cmp(&item2), Ordering::Less);
 }
 
 #[test]

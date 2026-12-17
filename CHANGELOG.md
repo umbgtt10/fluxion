@@ -95,6 +95,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - `HasTimestamp::Timestamp` asks `Send + Sync` only where the `multi-threaded` feature does (`MaybeSend +
   MaybeSync`): Embassy and WASM builds accept a timestamp that is not `Send`.
+- `CombinedState` and `WithPrevious` order by timestamp first -- `CombinedState` by its timestamp, then its values;
+  `WithPrevious` by `current`, then `previous`. A merge after `combine_latest` or `combine_with_previous` emitted them
+  in the order of their values.
+- `InstantTimestamped` (so `TokioTimestamped` and its siblings) and fluxion-test-utils' `Sequenced` order by timestamp,
+  then by value: `cmp` returns `Equal` only for items that are `==`. `Sequenced`'s `Ord` needs `T: Ord`, its
+  `PartialOrd` `T: PartialOrd`.
 
 ## [0.8.0] - 2026-01-13
 

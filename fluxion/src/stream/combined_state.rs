@@ -19,8 +19,8 @@ use fluxion_core::timestamped::Timestamped;
 /// of the item whose arrival produced it -- not necessarily the largest of the pairs. As a
 /// [`Timestamped`] item it is its own inner value.
 ///
-/// Its `Ord` is derived: it compares the values first and the timestamp last, so a merge
-/// further down a pipeline orders `CombinedState`s by their values, not by their timestamps.
+/// It orders by its timestamp, then by its values, so a merge further down a pipeline emits
+/// the states ready together in timestamp order.
 ///
 /// # Example
 ///
@@ -41,10 +41,11 @@ where
     V: Clone + Debug + Ord,
     TS: Clone + Debug + Ord,
 {
+    /// The timestamp of the item whose arrival produced this state; declared first, so the
+    /// derived order compares it first.
+    timestamp: TS,
     /// The values, one per stream, each with its own timestamp.
     state: Vec<(V, TS)>,
-    /// The timestamp of the item whose arrival produced this state.
-    timestamp: TS,
 }
 
 impl<V, TS> CombinedState<V, TS>
