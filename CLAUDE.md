@@ -53,7 +53,8 @@ Dependencies move in ripe4rust rounds (`just ripe`), each unit under the gates a
 `cargo install cargo-stern4rust cargo-grout4rust cargo-shuck4rust cargo-dry4rust cargo-crap4rust cargo-twin4rust cargo-iceberg4rust cargo-ripe4rust`
 `cargo install --locked cargo-shear`
 `cargo install --locked cargo-deny --version 0.20.2`
-Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the nightly toolchain (Embassy).
+Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the nightly the justfile names (Embassy):
+`rustup toolchain install "$(just --evaluate nightly)" --profile minimal`.
 
 ## Architecture
 

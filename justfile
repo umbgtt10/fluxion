@@ -21,6 +21,11 @@ fmt_mode := if env('CI', '') != '' { '--check' } else { '' }
 # under all four at once, as the CI this replaces did.
 std_runtimes := "runtime-tokio,runtime-async-std,runtime-smol,runtime-wasm"
 
+# The nightly the Embassy tests run on, named here alone: CI installs
+# `just --evaluate nightly`. Moving it is a commit of its own, as for the
+# stable toolchain in rust-toolchain.toml.
+nightly := "nightly-2026-12-17"
+
 default:
     @just --list
 
@@ -73,10 +78,10 @@ runtimes:
     cargo test --package fluxion-rx --features runtime-smol --no-default-features --doc readme
     cargo test --package fluxion-rx --features runtime-async-std --no-default-features --test all_tests
     cargo test --package fluxion-rx --features runtime-async-std --no-default-features --doc readme
-    cargo +nightly test --package fluxion-rx --features runtime-embassy --test all_tests -- --test-threads=1
-    cargo +nightly test --package fluxion-rx --features runtime-embassy --doc readme
-    cargo +nightly test --package fluxion-rx --features runtime-embassy --no-default-features --test all_tests -- --test-threads=1
-    cargo +nightly build --package fluxion-rx --no-default-features --features runtime-embassy
+    cargo +{{nightly}} test --package fluxion-rx --features runtime-embassy --test all_tests -- --test-threads=1
+    cargo +{{nightly}} test --package fluxion-rx --features runtime-embassy --doc readme
+    cargo +{{nightly}} test --package fluxion-rx --features runtime-embassy --no-default-features --test all_tests -- --test-threads=1
+    cargo +{{nightly}} build --package fluxion-rx --no-default-features --features runtime-embassy
 
 # fluxion-rx compiled to WASM, tested under Node.js.
 wasm:

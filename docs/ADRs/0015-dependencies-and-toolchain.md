@@ -12,7 +12,8 @@ Dependencies drift, and an upgrade can break a runtime that the tests on the dev
 - **Dependencies move in ripe4rust rounds** (`just ripe`). Each upgrade unit is a commit of its own, with
   `just stage1` and `just stage2` green.
 - **The toolchain is pinned** in `rust-toolchain.toml` (1.100.1, with the embedded and WASM targets). The Embassy
-  tests run on nightly.
+  tests run on a dated nightly, named once in the justfile (`nightly`), which CI installs; moving it is a commit
+  of its own.
 - **async-std is kept.** It is discontinued, and cargo-deny accepts its two advisories, RUSTSEC-2025-0052 and
   RUSTSEC-2026-0441, with their reasons until the runtime goes.
 
@@ -23,4 +24,4 @@ Dependencies drift, and an upgrade can break a runtime that the tests on the dev
 
 ## Evidence
 
-- `Cargo.toml` (`[workspace.metadata.ripe4rust]`), `rust-toolchain.toml`, `deny.toml`
+- `Cargo.toml` (`[workspace.metadata.ripe4rust]`), `rust-toolchain.toml`, `justfile` (`nightly`), `deny.toml`

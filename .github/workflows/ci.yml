@@ -28,15 +28,17 @@ jobs:
         with:
           node-version: 22
 
-      - name: Toolchains
+      - name: Toolchain
         shell: bash
-        run: |
-          rustup show active-toolchain
-          rustup toolchain install nightly --profile minimal
+        run: rustup show active-toolchain
 
       - name: Tools
         shell: bash
         run: cargo install --locked just cargo-nextest wasm-pack
+
+      - name: Nightly, as the justfile names it
+        shell: bash
+        run: rustup toolchain install "$(just --evaluate nightly)" --profile minimal
 
       - name: Cache cargo registry and target
         uses: actions/cache@v4

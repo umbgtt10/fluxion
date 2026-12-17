@@ -14,7 +14,8 @@ cargo install --locked cargo-shear
 cargo install --locked cargo-deny --version 0.20.2
 ```
 
-The Embassy tests need a nightly toolchain (`rustup toolchain install nightly`). The WASM tests need Node.js, and
+The Embassy tests need the nightly the justfile names
+(`rustup toolchain install "$(just --evaluate nightly)" --profile minimal`). The WASM tests need Node.js, and
 the embassy-sensors example needs QEMU's `qemu-system-arm`.
 
 ## The gates
