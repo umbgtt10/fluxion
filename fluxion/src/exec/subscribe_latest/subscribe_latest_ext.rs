@@ -43,8 +43,8 @@ pub trait SubscribeLatestExt<T>: Stream<Item = T> + Sized {
     /// The handler gets `cancellation_token`, or a new token if `None`;
     /// `subscribe_latest` never cancels it. Once it is cancelled, new items are
     /// dropped and the item waiting is not handled, but the stream is still
-    /// pulled to its end. If it is cancelled while an item waits, the returned
-    /// future never resolves.
+    /// pulled to its end, and the returned future resolves once the handler in
+    /// flight has finished.
     ///
     /// # Errors
     ///
@@ -165,6 +165,7 @@ where
                     let task = FluxionTask::spawn(|task_cancel| async move {
                         while let Some(item) = state_for_task.get_item().await {
                             if task_cancel.is_cancelled() || cancellation_token.is_cancelled() {
+                                state_for_task.abandon_processing().await;
                                 break;
                             }
 

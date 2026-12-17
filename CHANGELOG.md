@@ -115,6 +115,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ready before the first `subscribe` could be lost.
 - `partition` and `share` look at their cancellation before their source, so once dropped they stop before reading
   another item; `partition` kept reading a source that was always ready.
+- `subscribe_latest` returns when its token is cancelled while an item waits; its future never resolved. Waiting for
+  the handler, it listens before it checks, so a handler finishing in between cannot be missed.
 
 ## [0.8.0] - 2026-01-13
 

@@ -10,6 +10,25 @@ use futures::FutureExt;
 use std::pin::pin;
 
 #[tokio::test]
+async fn abandon_processing_with_an_item_queued_goes_idle() {
+    // Arrange
+    let context = SubscribeLatestContext::default();
+    context.enqueue_and_try_start_processing(1).await;
+    context.enqueue_and_try_start_processing(2).await;
+
+    // Act
+    context.abandon_processing().await;
+
+    // Assert
+    assert!(context
+        .wait_for_processing_complete()
+        .now_or_never()
+        .is_some());
+    assert!(context.enqueue_and_try_start_processing(3).await);
+    assert_eq!(context.get_item().await, Some(3));
+}
+
+#[tokio::test]
 async fn enqueue_and_try_start_processing_idle_context_starts_processing() {
     // Arrange
     let context = SubscribeLatestContext::default();

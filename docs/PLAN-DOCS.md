@@ -176,7 +176,7 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
 - Under Tokio, `partition` and `share` panic outside a runtime, as `tokio::spawn` does; now documented.
 - `subscribe_latest` never returns if its token is cancelled while an item waits: the task breaks without clearing
   `is_processing` (reproduced with a paused clock). Its `wait_for_processing_complete` checks the flag before it
-  listens, so a notify in between could be missed on a multi-thread runtime (read, not reproduced).
+  listens, so a notify in between could be missed on a multi-thread runtime (read, not reproduced). Fixed in B7.
 - `sample` does not poll its new timer after an empty period, so the next value leaves when it arrives, not at the
   tick; and it polls an ended source again while it holds a value.
 - `sample` and `timeout` build their timer in `new`, so under Tokio they panic outside a runtime.
