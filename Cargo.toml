@@ -8,7 +8,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 rust-version = "1.95"
 authors = ["umberto.gotti@umbertogotti.dev"]
@@ -59,8 +59,8 @@ wasm-bindgen-test = "0.3"
 wasm-bindgen-futures = "0.4"
 
 # Internal workspace dependencies
-fluxion-core = { version = "0.8.0", path = "fluxion-core", default-features = false }
-fluxion-test-utils = { version = "0.8.0", path = "fluxion-test-utils" }
+fluxion-core = { version = "0.9.0", path = "fluxion-core", default-features = false }
+fluxion-test-utils = { version = "0.9.0", path = "fluxion-test-utils" }
 
 [workspace.metadata.ripe4rust]
 gates = ["just stage1", "just stage2"]

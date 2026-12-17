@@ -18,14 +18,14 @@ without a compile error. [Migrating from 0.8 to 0.9](docs/guides/migrating-to-0.
 
 ```toml
 [dependencies]
-fluxion-rx = "0.8.0"
-fluxion-core = "0.8.0"
+fluxion-rx = "0.9.0"
+fluxion-core = "0.9.0"
 async-channel = "2.5"
 futures = "0.3"
 tokio = { version = "1.49", features = ["macros", "rt-multi-thread"] }
 
 [dev-dependencies]
-fluxion-test-utils = "0.8.0"
+fluxion-test-utils = "0.9.0"
 anyhow = "1.0"
 ```
 
@@ -33,7 +33,7 @@ tokio is the default runtime. Another one is a feature away, with the default fe
 [the runtimes guide](docs/guides/runtimes.md):
 
 ```toml
-fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime-smol"] }
+fluxion-rx = { version = "0.9.0", default-features = false, features = ["runtime-smol"] }
 ```
 
 Every import names the file that defines the item, as the examples below show. Each example is a doc test of

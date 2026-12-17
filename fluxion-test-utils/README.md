@@ -7,7 +7,7 @@ wait a bounded time. A dev-dependency:
 
 ```toml
 [dev-dependencies]
-fluxion-test-utils = "0.8.0"
+fluxion-test-utils = "0.9.0"
 ```
 
 ## What it holds

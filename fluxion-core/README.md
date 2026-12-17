@@ -7,7 +7,7 @@ producer that only stamps items or sends into a subject needs nothing else.
 
 ```toml
 [dependencies]
-fluxion-core = "0.8.0"
+fluxion-core = "0.9.0"
 ```
 
 ## What it holds

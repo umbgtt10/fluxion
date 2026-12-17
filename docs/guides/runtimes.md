@@ -21,7 +21,7 @@ Turn off the default features to pick another one:
 
 ```toml
 [dependencies]
-fluxion-rx = { version = "0.8.0", default-features = false, features = ["runtime-smol"] }
+fluxion-rx = { version = "0.9.0", default-features = false, features = ["runtime-smol"] }
 ```
 
 With more than one turned on, the time operators use the first of tokio (not on `wasm32`), smol, async-std, Embassy

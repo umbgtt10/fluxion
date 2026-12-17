@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-17
+
 **Breaking.** [Migrating from 0.8 to 0.9](docs/guides/migrating-to-0.9.md) lists every change below and what to do:
 
 - eight crates become three: `fluxion-stream`, `fluxion-stream-time`, `fluxion-exec`, `fluxion-runtime` and
@@ -1617,7 +1619,8 @@ See [Error Handling Guide](docs/history/ERROR-HANDLING.md) for comprehensive pat
 
 ---
 
-[Unreleased]: https://github.com/umbgtt10/fluxion/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/umbgtt10/fluxion/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/umbgtt10/fluxion/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/umbgtt10/fluxion/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/umbgtt10/fluxion/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/umbgtt10/fluxion/compare/v0.5.0...v0.6.0
