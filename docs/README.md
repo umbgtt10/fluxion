@@ -2,7 +2,7 @@
 
 | where | what |
 |---|---|
-| [`guides/`](guides/) | how to use fluxion across operators: [timestamps and ordering](guides/timestamps-and-ordering.md), [errors](guides/errors.md), [runtimes](guides/runtimes.md), [composing operators](guides/composing-operators.md); every Rust block is a doc test |
+| [`guides/`](guides/) | how to use fluxion across operators: [timestamps and ordering](guides/timestamps-and-ordering.md), [errors](guides/errors.md), [runtimes](guides/runtimes.md), [composing operators](guides/composing-operators.md), and [migrating from 0.8 to 0.9](guides/migrating-to-0.9.md); every Rust block is a doc test |
 | [`ADRs/`](ADRs/README.md) | why fluxion is built the way it is, one decision per record |
 | the rustdoc, on [docs.rs](https://docs.rs/fluxion-rx) | the reference: each operator's behaviour, errors, emitted timestamp, runtimes and an example |
 | [`ROADMAP.md`](ROADMAP.md) | where fluxion goes next, and what an operator needs to join |

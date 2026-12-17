@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+**Breaking.** [Migrating from 0.8 to 0.9](docs/guides/migrating-to-0.9.md) lists every change below and what to do:
+
+- eight crates become three: `fluxion-stream`, `fluxion-stream-time`, `fluxion-exec`, `fluxion-runtime` and
+  `fluxion-ordered-merge` are modules of `fluxion-rx`, and end at 0.8.0;
+- nothing is re-exported: no prelude, and every import names the file that defines its item;
+- `partition` returns a record; `WithPrevious`, `InstantTimestamped` and `Sequenced` keep their fields private;
+  `fluxion-test-utils`' helpers are extension traits;
+- under **Fixed**, fixes that change behaviour without a compile error: the ordering of the combined types,
+  `merge_with`, `take_while_with`, `share`, `sample`, `timeout` and `TokioTimer::now` under a paused clock;
+- Rust 1.95 or later.
+
 ### Changed
 - **Three crates.** `fluxion-stream`, `fluxion-stream-time`, `fluxion-exec`, `fluxion-runtime` and
   `fluxion-ordered-merge` are modules of `fluxion-rx`: `fluxion_rx::stream`, `fluxion_rx::time`, `fluxion_rx::exec`,
@@ -76,8 +87,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Every example runs in `just stage2`**, through `cargo xtask examples`: embassy-sensors under QEMU, and the WASM
   dashboard, which no check built before, for `wasm32`. The benchmarks are `just stage3`.
 - **The documentation, rewritten to the code.** Each operator's rustdoc, on its trait method, is its reference:
-  behaviour, errors, emitted timestamp, runtimes and an example that runs. Four guides in `docs/guides/` --
-  timestamps and ordering, errors, runtimes, composing operators -- and the README are doc tests. Seventeen
+  behaviour, errors, emitted timestamp, runtimes and an example that runs. Five guides in `docs/guides/` --
+  timestamps and ordering, errors, runtimes, composing operators, migrating from 0.8 -- and the README are doc tests. Seventeen
   architecture decision records, `docs/ADRs/`, say why fluxion is built as it is; ADR-0001 records what the ordered
   merge does: of the items ready together, the smallest timestamp first, never waiting for a stream that is pending.
   `SECURITY.md` is new; `CONTRIBUTING.md` is rewritten; `ROADMAP.md`, rewritten, moves to `docs/` with `NOTICE.md`.

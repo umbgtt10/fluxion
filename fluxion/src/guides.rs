@@ -7,3 +7,4 @@
 #![doc = include_str!("../../docs/guides/errors.md")]
 #![doc = include_str!("../../docs/guides/runtimes.md")]
 #![doc = include_str!("../../docs/guides/composing-operators.md")]
+#![doc = include_str!("../../docs/guides/migrating-to-0.9.md")]

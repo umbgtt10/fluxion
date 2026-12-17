@@ -11,6 +11,9 @@ streams order their inputs by those timestamps, and an error travels down a pipe
 it. It runs on tokio, smol, async-std, WASM and Embassy (`no_std` + `alloc`), picked by a cargo feature, and has no
 `unsafe` code.
 
+**Upgrading from 0.8?** 0.9 merges the eight crates into three and moves every import; some fixes change behaviour
+without a compile error. [Migrating from 0.8 to 0.9](docs/guides/migrating-to-0.9.md) lists each change.
+
 ## Getting started
 
 ```toml
@@ -483,7 +486,8 @@ All 29 run on tokio, smol, async-std and WASM; on Embassy, the three that spawn 
 
 - **Guides**, each with examples that run as doc tests:
   [timestamps and ordering](docs/guides/timestamps-and-ordering.md), [errors](docs/guides/errors.md),
-  [runtimes](docs/guides/runtimes.md) and [composing operators](docs/guides/composing-operators.md).
+  [runtimes](docs/guides/runtimes.md) and [composing operators](docs/guides/composing-operators.md); and
+  [migrating from 0.8 to 0.9](docs/guides/migrating-to-0.9.md).
 - **[Architecture decisions](docs/ADRs/README.md)**: why fluxion is built the way it is.
 - **The crates**: [fluxion-core](fluxion-core/README.md), the traits and types with no runtime, and
   [fluxion-test-utils](fluxion-test-utils/README.md), the test helpers.
