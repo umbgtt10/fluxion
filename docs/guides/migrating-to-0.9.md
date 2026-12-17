@@ -25,6 +25,9 @@ each is a module of `fluxion-rx` or `fluxion-core` now:
 | `fluxion-merge` (ended at 0.2.1) | `fluxion_rx::stream::merge_with` |
 | `fluxion-error` (ended at 0.1.1) | `fluxion_core::fluxion_error` |
 
+Each of the seven has a last release, 0.9.0, with no code: its page names the module above, and building it fails
+with the same message. Their earlier versions stay on crates.io and keep working.
+
 ```toml
 [dependencies]
 fluxion-rx = "0.9"

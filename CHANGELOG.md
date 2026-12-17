@@ -10,7 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 **Breaking.** [Migrating from 0.8 to 0.9](docs/guides/migrating-to-0.9.md) lists every change below and what to do:
 
 - eight crates become three: `fluxion-stream`, `fluxion-stream-time`, `fluxion-exec`, `fluxion-runtime` and
-  `fluxion-ordered-merge` are modules of `fluxion-rx`, and end at 0.8.0;
+  `fluxion-ordered-merge` are modules of `fluxion-rx`, and end at 0.8.0. Each of them, and the two retired earlier,
+  `fluxion-merge` and `fluxion-error`, has a last release, 0.9.0, with no code: its page says where the code went,
+  and building it fails with that message (`retired-crates/`);
 - nothing is re-exported: no prelude, and every import names the file that defines its item;
 - `partition` returns a record; `WithPrevious`, `InstantTimestamped` and `Sequenced` keep their fields private;
   `fluxion-test-utils`' helpers are extension traits;

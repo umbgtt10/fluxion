@@ -64,6 +64,10 @@ Node.js (the WASM tests), QEMU's `qemu-system-arm` (embassy-sensors), and the ni
 | `fluxion-rx` | the library, by module: `stream` (the operators: `combine_latest`, `ordered_merge`, ...), `time` (debounce, throttle, delay, sample, timeout), `exec` (`subscribe`, `subscribe_latest`), `runtime` (the runtime abstraction and `FluxionTask`, which spawns on it), `ordered_merge` (a generic ordered merge) |
 | `fluxion-test-utils` | `Sequenced<T>` and the test fixtures |
 
+`retired-crates/` holds the last release, 0.9.0, of each crate fluxion ended: no code, a page saying where the code
+went, and a `compile_error!` saying the same. Each is a package outside the workspace, published once with
+`cargo publish --no-verify`; no gate builds it.
+
 Its tests are one target, `fluxion/tests/all_tests.rs`, a folder a module. One ordered merge,
 `ordered_merge::indexed_ordered_merge::IndexedOrderedMerge`, under both `ordered_merge`'s `OrderedMerge` and the stream
 operators' `ordered_merge`.
