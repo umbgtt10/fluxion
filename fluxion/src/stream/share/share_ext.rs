@@ -18,9 +18,9 @@ pub trait ShareExt<T: Clone + MaybeSend + MaybeSync + 'static>:
     ///
     /// The call spawns a task on the selected runtime
     /// ([`FluxionTask`](crate::runtime::fluxion_task::FluxionTask)); under Tokio it must be made
-    /// inside a runtime. The task reads the source whether or not anyone has subscribed, and
-    /// sends each item to the subscribers of the moment: a subscriber receives only what is read
-    /// after it subscribed, and an item read while nobody is subscribed is lost. Each subscriber
+    /// inside a runtime. The task starts reading the source at the first subscription, then
+    /// sends each item to the subscribers of the moment: a later subscriber receives only what is
+    /// read after it subscribed, and an item read while nobody is subscribed is lost. Each subscriber
     /// has its own unbounded buffer and its own clone of each item. When the source ends, every
     /// subscriber ends after the items it holds, and subscribing fails with
     /// `SubjectError::Closed`. Dropping the `FluxionShared` closes it the same way and cancels the

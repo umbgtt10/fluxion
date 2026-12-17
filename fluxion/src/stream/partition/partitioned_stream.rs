@@ -21,7 +21,7 @@ type InnerStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> + 'stati
 /// One of the two streams of a [`Partitioned`](crate::stream::partition::partitioned::Partitioned).
 ///
 /// It shares the routing task with the other stream. When both are dropped the task is
-/// cancelled: it stops once the source has no item ready, and drops the source.
+/// cancelled: it stops before it reads another item, and drops the source.
 ///
 /// # Example
 ///

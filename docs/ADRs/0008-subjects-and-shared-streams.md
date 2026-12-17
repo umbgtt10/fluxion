@@ -16,8 +16,9 @@ Pushing values into a pipeline by hand, and feeding one source to several consum
   - It assigns no timestamps: the caller sends items already stamped (ADR-0002).
   - Subscribing after `close` returns `SubjectError::Closed`. A subscriber that has gone is dropped on the next send.
   - `error()` sends the error, then closes.
-- **`share()`.** It returns `FluxionShared`, a spawned task forwarding one source to a subject. It ends at the
-  source's first error, and is not available under Embassy (ADR-0004).
+- **`share()`.** It returns `FluxionShared`, a spawned task forwarding one source to a subject. The task starts
+  reading at the first subscription, so the first subscriber misses nothing; it ends at the source's first error, and
+  is not available under Embassy (ADR-0004).
 
 ## Consequences
 

@@ -6,6 +6,7 @@
 use crate::runtime::fluxion_task::FluxionTask;
 use alloc::boxed::Box;
 use core::pin::Pin;
+use fluxion_core::cancellation_token::CancellationToken;
 use fluxion_core::fluxion_subject::FluxionSubject;
 use fluxion_core::maybe_send::MaybeSend;
 use fluxion_core::maybe_send_stream::MaybeSendStream;
@@ -23,40 +24,48 @@ pub type SharedBoxStream<T> = Pin<Box<dyn MaybeSendStream<Item = StreamItem<T>> 
 /// A source read once by a spawned task, whose items every subscriber receives: what
 /// [`share`](crate::stream::share::share_ext::ShareExt::share) returns.
 ///
-/// The task forwards each item to a [`FluxionSubject`]. It closes at the source's end or first
-/// error, and when the `FluxionShared` is dropped, which also cancels the task.
+/// The task starts reading at the first subscription and forwards each item to a
+/// [`FluxionSubject`]. It closes at the source's end or first error, and when the
+/// `FluxionShared` is dropped, which also cancels the task.
 pub struct FluxionShared<T: Clone + MaybeSend + MaybeSync + 'static> {
     subject: FluxionSubject<T>,
+    awaiting_subscriber: CancellationToken,
     _task: FluxionTask,
 }
 
 impl<T: Clone + MaybeSend + MaybeSync + 'static> FluxionShared<T> {
-    /// Spawns the task reading `source`; [`share`](crate::stream::share::share_ext::ShareExt::share)
-    /// calls this.
+    /// Spawns the task that reads `source` from the first subscription;
+    /// [`share`](crate::stream::share::share_ext::ShareExt::share) calls this.
     pub fn new<S>(source: S) -> Self
     where
         S: Stream<Item = StreamItem<T>> + Unpin + MaybeSend + MaybeSync + 'static,
     {
         let subject = FluxionSubject::new();
         let subject_clone = subject.clone();
+        let awaiting_subscriber = CancellationToken::new();
+        let first_subscription = awaiting_subscriber.clone();
 
         let task = FluxionTask::spawn(|cancel| async move {
-            let mut stream = source;
-            while let Either::Left((stream_item, _)) =
-                select(stream.next(), cancel.cancelled()).await
+            if let Either::Right(_) =
+                select(cancel.cancelled(), first_subscription.cancelled()).await
             {
-                match stream_item {
-                    Some(StreamItem::Value(v)) => {
-                        if subject_clone.next(v).is_err() {
+                let mut stream = source;
+                while let Either::Right((stream_item, _)) =
+                    select(cancel.cancelled(), stream.next()).await
+                {
+                    match stream_item {
+                        Some(StreamItem::Value(v)) => {
+                            if subject_clone.next(v).is_err() {
+                                break;
+                            }
+                        }
+                        Some(StreamItem::Error(e)) => {
+                            let _ = subject_clone.error(e);
                             break;
                         }
-                    }
-                    Some(StreamItem::Error(e)) => {
-                        let _ = subject_clone.error(e);
-                        break;
-                    }
-                    None => {
-                        break;
+                        None => {
+                            break;
+                        }
                     }
                 }
             }
@@ -65,6 +74,7 @@ impl<T: Clone + MaybeSend + MaybeSync + 'static> FluxionShared<T> {
 
         Self {
             subject,
+            awaiting_subscriber,
             _task: task,
         }
     }
@@ -98,7 +108,8 @@ impl<T: Clone + MaybeSend + MaybeSync + 'static> FluxionShared<T> {
         self.subject.is_closed()
     }
 
-    /// A new subscriber, which receives the items read from now on.
+    /// A new subscriber, which receives the items read from now on; the first one starts the
+    /// reading.
     ///
     /// # Errors
     ///
@@ -136,7 +147,9 @@ impl<T: Clone + MaybeSend + MaybeSync + 'static> FluxionShared<T> {
     /// # }
     /// ```
     pub fn subscribe(&self) -> Result<SharedBoxStream<T>, SubjectError> {
-        Ok(Box::pin(self.subject.subscribe()?))
+        let subscriber = self.subject.subscribe()?;
+        self.awaiting_subscriber.cancel();
+        Ok(Box::pin(subscriber))
     }
 
     /// The number of subscribers; one that has been dropped leaves at the next item sent.

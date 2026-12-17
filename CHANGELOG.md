@@ -111,6 +111,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from one value to the next; the function no longer needs `Clone`.
 - `take_while_with` ends when its predicate fails, as its name says. It dropped every later value but still passed
   errors on, and ended only when both inputs had ended.
+- `share` reads its source from the first subscription. It read from the call, so on a multi-thread runtime the items
+  ready before the first `subscribe` could be lost.
+- `partition` and `share` look at their cancellation before their source, so once dropped they stop before reading
+  another item; `partition` kept reading a source that was always ready.
 
 ## [0.8.0] - 2026-01-13
 

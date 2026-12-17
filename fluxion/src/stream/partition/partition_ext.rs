@@ -32,8 +32,8 @@ where
     /// one of the two streams; the predicate receives the value's inner value. Both streams exist
     /// before the task starts, so no value is lost, and each buffers what its consumer has not
     /// read yet, without bound. Dropping one stream discards what is routed to it; the other goes
-    /// on. Dropping both cancels the task, which stops once the source has no item ready, and
-    /// drops the source. Both streams end when the source ends.
+    /// on. Dropping both cancels the task, which stops before it reads another item, and drops
+    /// the source. Both streams end when the source ends.
     ///
     /// # Errors
     ///
@@ -112,8 +112,8 @@ where
 
         let task = FluxionTask::spawn(|cancel| async move {
             let mut stream = self;
-            while let Either::Left((stream_item, _)) =
-                select(stream.next(), cancel.cancelled()).await
+            while let Either::Right((stream_item, _)) =
+                select(cancel.cancelled(), stream.next()).await
             {
                 match stream_item {
                     Some(StreamItem::Value(value)) => {

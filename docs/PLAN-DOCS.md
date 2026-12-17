@@ -170,9 +170,9 @@ D2's rustdoc pass on the operators found, each checked by a throwaway test and d
   in an ordered merge `WithPrevious(None, ts 10)` comes before `WithPrevious(Some(ts 1), ts 2)`. Fixed in B2.
 - `partition`'s task polls the source before its cancellation (`select` is biased to the first future): once both
   streams are dropped, a source that is always ready is never released. `share` avoids it: dropping it closes the
-  subject.
+  subject. Fixed in B6.
 - `share` on a multi-thread runtime may lose items between `share()` and the first `subscribe()`: its task starts
-  reading at once.
+  reading at once. Fixed in B6.
 - Under Tokio, `partition` and `share` panic outside a runtime, as `tokio::spawn` does; now documented.
 - `subscribe_latest` never returns if its token is cancelled while an item waits: the task breaks without clearing
   `is_processing` (reproduced with a paused clock). Its `wait_for_processing_complete` checks the flag before it

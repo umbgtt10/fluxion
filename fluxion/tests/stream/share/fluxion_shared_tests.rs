@@ -24,6 +24,7 @@ use fluxion_test_utils::test_stream_ext::TestStreamExt;
 use futures::StreamExt;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use tokio::task::yield_now;
 
 #[tokio::test]
 async fn drop_closes_subject_and_cancels_task() {
@@ -1011,6 +1012,31 @@ async fn subscribe_after_close_returns_error() {
 
     // Assert
     assert!(matches!(result, Err(SubjectError::Closed)));
+}
+
+#[tokio::test]
+async fn subscribe_first_subscriber_receives_items_sent_before_it() -> Result<()> {
+    // Arrange
+    let (tx, source) = test_channel::<Sequenced<i32>>();
+    tx.unbounded_send(Sequenced::with_timestamp(1, 1))?;
+    tx.unbounded_send(Sequenced::with_timestamp(2, 2))?;
+    let shared = source.share();
+    yield_now().await;
+
+    // Act
+    let mut subscriber = shared.subscribe()?;
+
+    // Assert
+    assert_eq!(
+        subscriber.unwrap_next(500).await,
+        StreamItem::Value(Sequenced::with_timestamp(1, 1))
+    );
+    assert_eq!(
+        subscriber.unwrap_next(500).await,
+        StreamItem::Value(Sequenced::with_timestamp(2, 2))
+    );
+
+    Ok(())
 }
 
 #[tokio::test]
