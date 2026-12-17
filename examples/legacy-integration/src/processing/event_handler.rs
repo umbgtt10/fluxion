@@ -27,7 +27,7 @@ pub fn process_event(event: &UnifiedEvent, event_count: u32, analytics: &OrderAn
             if let Some((product_id, count)) = analytics
                 .orders_by_product
                 .iter()
-                .max_by_key(|(_, &count)| count)
+                .max_by_key(|&(_, &count)| count)
             {
                 println!(
                     "   ?? Most ordered product: #{} ({} orders)",

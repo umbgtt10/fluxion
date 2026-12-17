@@ -27,7 +27,7 @@ impl UserAdapter {
     pub fn start(
         &mut self,
         cancel_token: CancellationToken,
-    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin {
+    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin + use<> {
         let (user_tx, user_rx) = unbounded();
 
         let db = LegacyDatabase::new();

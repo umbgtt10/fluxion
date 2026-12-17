@@ -24,7 +24,7 @@ impl InventoryAdapter {
     pub fn start(
         &mut self,
         cancel_token: CancellationToken,
-    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin {
+    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin + use<> {
         let (inventory_tx, inventory_rx) = unbounded();
 
         let fw = LegacyFileWatcher::new();

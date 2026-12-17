@@ -35,7 +35,7 @@ async fn subject_take_while_with_stops_on_short_plants() -> Result<()> {
 
     let mut stream = src_rx.take_while_with(
         gate.subscribe().unwrap(),
-        |plant| matches!(plant, TestData::Plant(ref p) if p.height >= 100),
+        |plant| matches!(plant, TestData::Plant(p) if p.height >= 100),
     );
 
     // Act

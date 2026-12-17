@@ -133,10 +133,10 @@ async fn test_filter_then_ordered_merge_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 7))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 7))
     );
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Animal(ref a) if a.legs == 8))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Animal(a) if a.legs == 8))
     );
 
     Ok(())
@@ -218,17 +218,17 @@ async fn test_ordered_merge_chained_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 10))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 10))
     );
     assert!(matches!(
         result.unwrap_next(100).await,
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 20))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 20))
     );
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 30))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 30))
     );
 
     Ok(())
@@ -463,10 +463,10 @@ async fn test_ordered_merge_error_after_filter() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 2))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 2))
     );
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 4))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 4))
     );
 
     Ok(())
@@ -702,13 +702,13 @@ async fn test_ordered_merge_filter_map_chain() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Person(ref p) if p.age == 1)
+        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Person(p) if p.age == 1)
     );
     assert!(
-        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Animal(ref a) if a.legs == 2)
+        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Animal(a) if a.legs == 2)
     );
     assert!(
-        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Person(ref p) if p.age == 3)
+        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Person(p) if p.age == 3)
     );
 
     Ok(())
@@ -781,7 +781,7 @@ async fn test_ordered_merge_map_filter_chain_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 6))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 6))
     );
 
     Ok(())
@@ -816,11 +816,11 @@ async fn test_ordered_merge_map_preserves_timestamps() -> Result<()> {
     // Assert
     let first = result.unwrap_next(200).await;
     assert_eq!(first.timestamp(), 5);
-    assert!(matches!(&first.into_inner(), TestData::Person(ref p) if p.age == 20));
+    assert!(matches!(&first.into_inner(), TestData::Person(p) if p.age == 20));
 
     let second = result.unwrap_next(200).await;
     assert_eq!(second.timestamp(), 10);
-    assert!(matches!(&second.into_inner(), TestData::Person(ref p) if p.age == 40));
+    assert!(matches!(&second.into_inner(), TestData::Person(p) if p.age == 40));
 
     Ok(())
 }
@@ -1332,10 +1332,10 @@ async fn test_ordered_merge_then_filter_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 30))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 30))
     );
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 40))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 40))
     );
 
     Ok(())
@@ -1402,10 +1402,10 @@ async fn test_ordered_merge_then_map_with_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 20))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 20))
     );
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 30))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 30))
     );
 
     Ok(())
@@ -1491,10 +1491,10 @@ async fn test_ordered_merge_three_streams_filter_map_errors() -> Result<()> {
         StreamItem::Error(_)
     ));
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(ref p) if p.age == 1))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Person(p) if p.age == 1))
     );
     assert!(
-        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Animal(ref a) if a.legs == 2))
+        matches!(&result.unwrap_next(100).await, StreamItem::Value(v) if matches!(v.value(), TestData::Animal(a) if a.legs == 2))
     );
 
     Ok(())
@@ -1573,13 +1573,13 @@ async fn test_ordered_merge_three_streams_with_filter() -> Result<()> {
 
     // Assert
     assert!(
-        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Person(ref p) if p.age == 3)
+        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Person(p) if p.age == 3)
     );
     assert!(
-        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Animal(ref a) if a.legs == 6)
+        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Animal(a) if a.legs == 6)
     );
     assert!(
-        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Person(ref p) if p.age == 9)
+        matches!(&result.unwrap_next(200).await.into_inner(), TestData::Person(p) if p.age == 9)
     );
 
     Ok(())

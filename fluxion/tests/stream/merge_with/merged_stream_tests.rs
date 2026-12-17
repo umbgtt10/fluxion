@@ -210,9 +210,7 @@ async fn subject_merge_with_stateful_height_bonus() -> Result<()> {
             other => other,
         })
         .into_stream()
-        .filter_ordered(
-            |item| !matches!(item, TestData::Plant(ref p) if p.species == "BonusMarker"),
-        );
+        .filter_ordered(|item| !matches!(item, TestData::Plant(p) if p.species == "BonusMarker"));
 
     // Act
     // Use explicit timestamps to enforce merge order: bonus first, then plant

@@ -23,7 +23,7 @@ impl OrderAdapter {
     pub fn start(
         &mut self,
         cancel_token: CancellationToken,
-    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin {
+    ) -> impl Stream<Item = TimestampedEvent> + Send + Unpin + use<> {
         let (order_tx, order_rx) = unbounded();
 
         let mq = LegacyMessageQueue::new();

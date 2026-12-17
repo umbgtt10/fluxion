@@ -64,6 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `Person { name, age }`.
 - The crate guides moved to `docs/modules/`, one per module.
 - **Rust 1.100.1.** The pinned toolchain moves from 1.91.1 to 1.100.1; Embassy still builds on nightly.
+- **The 2024 edition.** The three crates and the examples move from the 2021 edition to the 2024 one.
 - **`FluxionMutex`.** `fluxion_core::fluxion_mutex::Mutex`, a re-export of parking_lot's `Mutex` with `std` and
   spin's without, is a type of its own: `fluxion_core::fluxion_mutex::FluxionMutex`, over the same two, with `new`
   and `lock`; the guard `lock` returns dereferences to the value.

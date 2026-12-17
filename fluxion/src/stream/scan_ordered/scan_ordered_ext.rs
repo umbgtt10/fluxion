@@ -109,7 +109,7 @@ where
     {
         let state = Arc::new(FluxionMutex::new((initial, accumulator)));
 
-        let result = self.then(move |item| {
+        self.then(move |item| {
             let state = Arc::clone(&state);
             ready(match item {
                 StreamItem::Value(value) => {
@@ -117,14 +117,12 @@ where
                     let inner = value.into_inner();
 
                     let mut guard = state.lock();
-                    let (acc, ref mut f) = &mut *guard;
+                    let (acc, f) = &mut *guard;
                     let output = f(acc, &inner);
                     StreamItem::Value(Out::with_timestamp(output, timestamp.into()))
                 }
                 StreamItem::Error(e) => StreamItem::Error(e),
             })
-        });
-
-        result
+        })
     }
 }

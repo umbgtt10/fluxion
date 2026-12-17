@@ -1,7 +1,7 @@
 [package]
 name = "wasm-dashboard"
 version = "0.8.0"
-edition = "2021"
+edition = "2024"
 license = "Apache-2.0"
 
 # Independent workspace for target-specific rust-analyzer support

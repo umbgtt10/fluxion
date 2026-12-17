@@ -63,14 +63,14 @@ where
         let mut this = self.project();
 
         loop {
-            if *this.throttling {
-                if let Some(sleep) = this.sleep.as_mut().as_pin_mut() {
-                    match sleep.poll(cx) {
-                        Poll::Ready(_) => {
-                            *this.throttling = false;
-                        }
-                        Poll::Pending => {}
+            if *this.throttling
+                && let Some(sleep) = this.sleep.as_mut().as_pin_mut()
+            {
+                match sleep.poll(cx) {
+                    Poll::Ready(_) => {
+                        *this.throttling = false;
                     }
+                    Poll::Pending => {}
                 }
             }
 

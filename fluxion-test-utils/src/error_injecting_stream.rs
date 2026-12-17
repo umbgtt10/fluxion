@@ -76,14 +76,14 @@ where
     type Item = StreamItem<S::Item>;
 
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        if let Some(error_pos) = self.inject_error_at {
-            if self.count == error_pos {
-                self.inject_error_at = None;
-                self.count += 1;
-                return Poll::Ready(Some(StreamItem::Error(FluxionError::stream_error(
-                    "Injected test error",
-                ))));
-            }
+        if let Some(error_pos) = self.inject_error_at
+            && self.count == error_pos
+        {
+            self.inject_error_at = None;
+            self.count += 1;
+            return Poll::Ready(Some(StreamItem::Error(FluxionError::stream_error(
+                "Injected test error",
+            ))));
         }
 
         match Pin::new(&mut self.inner).poll_next(cx) {

@@ -74,16 +74,16 @@ where
                 return Poll::Ready(None);
             }
 
-            if this.pending_value.is_some() {
-                if let Some(sleep) = this.sleep.as_mut().as_pin_mut() {
-                    match sleep.poll(cx) {
-                        Poll::Ready(_) => {
-                            this.sleep.set(None);
-                            let item = this.pending_value.take();
-                            return Poll::Ready(item);
-                        }
-                        Poll::Pending => {}
+            if this.pending_value.is_some()
+                && let Some(sleep) = this.sleep.as_mut().as_pin_mut()
+            {
+                match sleep.poll(cx) {
+                    Poll::Ready(_) => {
+                        this.sleep.set(None);
+                        let item = this.pending_value.take();
+                        return Poll::Ready(item);
                     }
+                    Poll::Pending => {}
                 }
             }
 
